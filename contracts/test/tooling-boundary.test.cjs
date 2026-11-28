@@ -17,12 +17,12 @@ const { root, dependencyRequire, versions, compile, sha256 } = require('../lib/r
 const { Wallet, TypedDataEncoder, verifyTypedData, id } = dependencyRequire('ethers');
 
 test('pinned compiler and patched tooling retain the original source and callable contract ABI', () => {
-  assert.equal(versions.solc, '0.8.26');
+  assert.equal(versions.solc, '0.8.39');
   assert.equal(versions.ethers, '6.17.0');
   const source = fs.readFileSync(path.join(root, 'src/EveLearningRewardsResearch.sol'), 'utf8');
-  assert.equal(sha256(source.replace(/\r\n/g, '\n')), '767ce9dd116940f79043268dd867dfd82434666d2ccf9c42df35f3922d0a4743');
+  assert.equal(sha256(source.replace(/\r\n/g, '\n')), 'cb9802fcca684a4635e55ef82974135bae931a20b95a978993e28b2c158ecd6a');
   const result = compile();
-  assert.match(result.compiler, /^0\.8\.26\+/);
+  assert.match(result.compiler, /^0\.8\.39\+/);
   assert(result.artifact.evm.bytecode.object.length > 0);
   const claim = result.artifact.abi.find(row => row.type === 'function' && row.name === 'claim');
   assert.deepEqual(claim.inputs[0].components.map(row => [row.name, row.type]), [
