@@ -12,7 +12,7 @@ export default defineConfig({
       type: 'edr-simulated',
       chainType: 'l1',
       chainId: 31337,
-      hardfork: 'shanghai',
+      hardfork: 'cancun',
       // Return a failed transaction hash so ethers can inspect its status-0 receipt.
       throwOnTransactionFailures: false,
       accounts: {

@@ -12,7 +12,7 @@ const dependencyRoot = path.resolve(process.env.EVE_DEPENDENCY_ROOT || root);
 const dependencyRequire = createRequire(path.join(dependencyRoot, 'package.json'));
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const expected = { solc: '0.8.26', ethers: '6.17.0', hardhat: '3.21.2', openzeppelin: '4.9.6' };
+const expected = { solc: '0.8.39', ethers: '6.17.0', hardhat: '3.22.0', openzeppelin: '5.6.1' };
 
 function packageDirectory(name) {
   let directory = path.dirname(dependencyRequire.resolve(name));
@@ -61,7 +61,7 @@ function compile() {
     language: 'Solidity',
     sources: { [sourceName]: { content: readBound(sourcePath(sourceName), sourceName) } },
     settings: {
-      optimizer: { enabled: true, runs: 200 }, evmVersion: 'shanghai',
+      optimizer: { enabled: true, runs: 200 }, evmVersion: 'cancun',
       outputSelection: { '*': { '*': ['abi', 'evm.bytecode.object', 'evm.deployedBytecode.object', 'metadata'] } },
     },
   };
