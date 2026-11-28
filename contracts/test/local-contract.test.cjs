@@ -72,13 +72,13 @@ test.before(async () => {
     abi: compiled.artifact.abi, bytecode: '0x' + compiled.artifact.evm.bytecode.object,
     deployedBytecode: '0x' + compiled.artifact.evm.deployedBytecode.object,
   }, null, 2) + '\n');
-  // The local-only config binds chain 31337, Shanghai and three fresh funded accounts.
+  // The local-only config binds chain 31337, Cancun and three fresh funded accounts.
   const { network } = await import(pathToFileURL(dependencyRequire.resolve('hardhat')).href);
   evm = await network.create({ network: 'eveLocal' });
   assert.equal(evm.networkName, 'eveLocal');
   assert.equal(evm.networkConfig.type, 'edr-simulated');
   assert.equal(evm.networkConfig.chainType, 'l1');
-  assert.equal(evm.networkConfig.hardfork, 'shanghai');
+  assert.equal(evm.networkConfig.hardfork, 'cancun');
   assert.equal(evm.networkConfig.forking, undefined);
   assert.equal(evm.networkConfig.url, undefined);
   assert.equal(await evm.provider.request({ method: 'eth_chainId' }), `0x${CHAIN_ID.toString(16)}`);
@@ -98,7 +98,7 @@ test.after(async () => {
     state: checks.length === 18 && checks.every(c => c.status === 'PASS') && sourceIntegrity.every(s => s.unchanged)
       && blockedNetworkAttempts.length === 0 ? '18_NAMED_LOCAL_CHECKS_PASS' : 'INCOMPLETE_OR_FAILED',
     recordedAt: new Date().toISOString(), scope: 'IN_PROCESS_EVM_ONLY', checks,
-    compiler: compiled?.compiler, versions, node: process.version, evmVersion: 'shanghai', chainId: CHAIN_ID,
+    compiler: compiled?.compiler, versions, node: process.version, evmVersion: 'cancun', chainId: CHAIN_ID,
     illustrativeTestParameters: { standardCapEve: '100', capBoundaryEve: '20', rewardPerClaimEve: '10', tokenomicsAgreed: false },
     sources: compiled?.sources, sourceIntegrity,
     localFiles: localFiles.map(name => ({ name, sha256: sha256(fs.readFileSync(path.join(root, name))) })),
@@ -116,7 +116,7 @@ test.after(async () => {
       'No bridges, crosschain supply accounting, rewards valuation or public-chain deployment.',
       'No pause mechanism, emergency recovery or per-voucher revocation; role revocation blocks that signer.',
       'No gas sponsorship; zero transfer tax is separate from network gas fees.',
-      'OpenZeppelin is the locally inspected 4.9.6 snapshot, not a claim of latest release or dependency audit.',
+      'OpenZeppelin is the locally inspected 5.6.1 snapshot; broader dependency behavior requires its own review.',
     ],
   };
   fs.writeFileSync(path.join(output, 'test-receipt.json'), JSON.stringify(receipt, null, 2) + '\n');
@@ -177,7 +177,7 @@ check('10 wrong chain and named signing domain reject', async () => {
 });
 check('11 hard cap rejects the next reward and rolls back nonce and lesson state', async () => {
   const c = await deploy(REWARD * 2n); await claim(c, learner, await voucher(c)); await claim(c, learner, await voucher(c));
-  const v = await voucher(c); await rejected(c, learner, v, 'ERC20Capped: cap exceeded');
+  const v = await voucher(c); await rejected(c, learner, v, 'ERC20ExceededCap');
   await assert.rejects(async () => {
     await sent(c.connect(learner).claim(v.value, v.signature, { gasLimit: 500000n }));
   }, error => error.code === 'CALL_EXCEPTION');
@@ -211,7 +211,7 @@ check('15 different learners can each claim the same lesson; no person-uniquenes
 });
 check('16 empty lessons and malformed signatures reject', async () => {
   const c = await deploy(); await rejected(c, learner, await voucher(c, { lessonId: ZeroHash }), 'EmptyLesson');
-  const v = await voucher(c); v.signature = '0x1234'; await rejected(c, learner, v, 'ECDSA: invalid signature length');
+  const v = await voucher(c); v.signature = '0x1234'; await rejected(c, learner, v, 'ECDSAInvalidSignatureLength');
 });
 check('17 no payable purchase surface, public mint function, receive or fallback in ABI', async () => {
   const abi = compiled.artifact.abi;
