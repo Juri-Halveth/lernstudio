@@ -41,7 +41,7 @@ Exakte direkte Abhängigkeiten:
 | --- | --- |
 | `@openzeppelin/contracts` | `4.9.6` |
 | `ethers` | `6.17.0` |
-| `hardhat` | `3.21.2` |
+| `hardhat` | `3.22.0` |
 | `solc` | `0.8.26` |
 
 Der [aktuelle EDR-Adapterreview](DEPENDENCY_REVIEW_20261101.md) bindet Ersatz und Tests; der [Ganache-Review vom 24.10.](DEPENDENCY_REVIEW_20261024.md) bleibt als historischer Beleg erhalten. `npm run test:tooling` prüft Compiler, Signaturpfad und die EVM-Root-Grenze; die 18 Transaktionstests bleiben eine getrennte Abnahme. Die Compiler-Helfer `tmp` und `follow-redirects` sind auf 0.2.7 und 1.16.2 gebunden. Hardhats `zod` wird wegen [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) auf 4.6.7 überschrieben; dieser Major-Override ist nur für den benannten Harness-Pfad geprüft.
