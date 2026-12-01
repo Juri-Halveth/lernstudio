@@ -3,6 +3,7 @@
    ========================================================= */
 (function () {
   "use strict";
+  if (window.halvethOpeningAtlas) return;
 
   const THEME_KEY = "ls_theme";
   const C = window.CURRICULUM;
@@ -347,6 +348,8 @@
       <p class="local-note">${activeUser ? 'Dein Lernstand wird in deinem Konto gespeichert. Auf einem anderen Gerät meldest du dich mit derselben E-Mail-Adresse an.' : 'Dein Lernstand bleibt in diesem Browser. Eine Sicherung schützt ihn vor gelöschten Browserdaten. Ein Konto ist freiwillig; Gast- und Kontostand bleiben getrennt.'}</p>
       <p class="local-note">Die Dateisicherung enthält dein Lernprofil und deine Abschlüsse. Marketing-Brief, Suchvorschau und Checklisten werden separat im Browser oder im angemeldeten Konto gespeichert.</p>
       <div class="profile-actions"><button class="btn" id="pp-export" type="button">Sicherung herunterladen</button><button class="btn" id="pp-import" type="button">Sicherung laden</button></div>
+      <p class="local-note">Für den Wechsel zu gratis-lernen.de kannst du zusätzlich eigene Codeentwürfe aus diesem Tab, Ankunftsaufgaben und dein Marketingprojekt mitnehmen. Die heruntergeladene JSON-Datei enthält diese privaten Texte im Klartext.</p>
+      <button class="btn" id="pp-transfer" type="button">Umzugsdatei herunterladen</button>
       <p id="profileMessage" data-account-status role="status">${esc(accountMessage)}</p>
       <button class="text-button" id="pp-sync" type="button">Speicherung erneut versuchen</button>
       <button class="btn primary profile-primary" id="profileReady" type="button">Profil fertig · Weiterlernen</button>
@@ -367,6 +370,33 @@
     dialog.querySelectorAll("[data-color]").forEach(b => b.addEventListener("click", () => { state.color = b.dataset.color; update(); }));
     dialog.querySelectorAll("[data-accessory]").forEach(b => b.addEventListener("click", () => { state.accessory = b.dataset.accessory; update(); }));
     dialog.querySelector("#pp-export").addEventListener("click", exportProgress);
+    dialog.querySelector("#pp-transfer").addEventListener("click", async () => {
+      const current = accountEpoch;
+      try {
+        const { makeLegacyTransfer } = await import("./gratis-lernen/profile.mjs");
+        if (current !== accountEpoch || !dialog.open) return;
+        const scope = activeUser || "guest";
+        const selected = (store, key) => {
+          const raw = store.getItem(key);
+          if (!raw) return null;
+          if (raw.length > 200000) throw Error();
+          return JSON.parse(raw);
+        };
+        const file = makeLegacyTransfer(state, {
+          drafts: selected(sessionStorage,"lernstudio_code_drafts:" + scope),
+          expedition: selected(localStorage,"lernstudio_expedition_v1:" + scope),
+          marketing: mktgGet()
+        });
+        const url = URL.createObjectURL(new Blob([file], {type:"application/json"}));
+        const link = document.createElement("a");
+        link.href = url; link.download = "lernstudio-umzug.json";
+        document.body.append(link); link.click(); link.remove();
+        setTimeout(() => URL.revokeObjectURL(url),2000);
+        setAccountMessage("Umzugsdatei erstellt. Öffne sie im lokalen Profil auf gratis-lernen.de.");
+      } catch {
+        setAccountMessage("Die vollständige Umzugsdatei konnte nicht erstellt werden. Deine vorhandenen Daten bleiben im Lernstudio.");
+      }
+    });
     dialog.querySelector("#pp-import").addEventListener("click", importProgress);
     dialog.querySelector("#pp-sync").addEventListener("click", syncFortschrittJetzt);
     dialog.querySelector("#pp-logout").addEventListener("click", logout);

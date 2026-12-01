@@ -1347,3 +1347,11 @@ body.lesson-focus-active .beatlesson .beat-stage > .lesson-reader-card{width:100
   .lesson-visual-controls{grid-template-columns:1fr}.lesson-visual-next{width:100%;justify-content:center;white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){.lv-node rect,.lesson-visual summary::after{transition:none}}
+
+/* Keep the legacy profile and its device-transfer control reachable with a pointer. */
+body:has(#acctBtn, #studioProfile) > .hub-navigation:not(.hub-navigation--embedded) {
+  position: relative;
+  inset: auto;
+  width: fit-content;
+  margin: 4px 12px 4px auto;
+}
