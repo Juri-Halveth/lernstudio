@@ -56,6 +56,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
         run: node werkzeug/browser-gratis-offline.cjs
+      - name: Operate the signal circuit in all four languages
+        env:
+          NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
+        run: node werkzeug/browser-signalstation.cjs
   contracts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
