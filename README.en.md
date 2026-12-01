@@ -4,9 +4,9 @@
 
 **Concise project guide · EN / RU**
 
-A free learning platform with interactive lessons, a dedicated AI learning path, exercises and customizable animal avatars. Published lessons are directly available without a required account, purchase or subscription. Existing accounts remain optional; without one, progress stays in the browser.
+Free lessons in German, English, Arabic and Russian. In the airlock, two switches select a fan, lamp or door. Guests can start immediately. An optional wallet signature opens a local learning profile.
 
-[**Open Lernstudio directly**](https://juri-halveth.github.io/lernstudio/) · [Original technical documentation](README.md) · [Source code](https://github.com/Juri-Halveth/lernstudio/tree/main)
+[**Open Lernstudio directly**](https://gratis-lernen.de/) · [Original technical documentation](README.md) · [Source code](https://github.com/Juri-Halveth/lernstudio/tree/main)
 
 The repository connects the website, deployment tools, content contracts and technical checks. Historical ISC permissions and new protected HALVETH contributions have different recorded terms. Project work documentation remains distinct from institutional qualifications.
 
