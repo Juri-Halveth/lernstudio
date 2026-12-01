@@ -58,6 +58,7 @@ jobs:
     needs: prepare
     runs-on: ubuntu-latest
     permissions:
+      actions: read
       contents: read
       pages: write
       id-token: write
@@ -73,6 +74,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          python3 werkzeug/pi_release_status.py --check --expect-commit "$GITHUB_SHA"
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/domain.yml/runs" -f head_sha="$GITHUB_SHA" -f branch=main -f status=success --jq '.workflow_runs[0].id // empty')
+          test -n "$run"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name gratis-lernen-de --dir "$RUNNER_TEMP/edition"
+          python3 werkzeug/check-live-edition.py "$RUNNER_TEMP/edition/gratis-lernen.de.zip" "$GITHUB_SHA"
       - name: Replace existing Pages site with the transfer page
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
