@@ -1,5 +1,6 @@
 """Local release and rollback checks with an in-memory FTP/HTTPS host."""
 import io
+from email.message import Message
 from pathlib import Path, PurePosixPath
 import re
 import runpy
@@ -7,6 +8,7 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
+from urllib.response import addinfourl
 
 MOD = runpy.run_path(str(Path(__file__).with_name("deploy-gratis-lernen.py")))["deploy"].__globals__
 REV = "a" * 64
@@ -21,6 +23,8 @@ class Fixture:
         self.dirs = {"."}
         self.events = []
         self.bad_public = None
+        self.checked_entries = []
+        self.missing_policy = None
 
     def mlsd(self, folder, facts):
         for path, kind in [(p,"dir") for p in self.dirs if p!="."] + [(p,"file") for p in self.files]:
@@ -52,8 +56,12 @@ class Fixture:
     def delete(self,name):
         del self.files[name]
 
-    def public(self,path,host="gratis-lernen.de",limit=None):
+    def public(self,path,host="gratis-lernen.de",limit=None,*,canonical_entry=False):
         _,current=MOD["parse_config"](self.files.get(".htaccess"))
+        if canonical_entry:
+            self.checked_entries.append((host, path))
+            if (host, path) == self.missing_policy:
+                raise ValueError("Missing cache revalidation")
         if current and path==self.bad_public:
             return b"mismatch"
         if current and path == "index.htm":
@@ -103,6 +111,8 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(ftp.files["index.html"],b"original")
         self.assertEqual(ftp.public(""),b"new")
         self.assertEqual(ftp.public("index.htm"),b"new")
+        self.assertCountEqual(ftp.checked_entries, [(host, path) for host in MOD["DOMAINS"]
+                                                    for path in ("", "index.htm", "index.html")])
         self.assertEqual(ftp.files["index.htm"],b"legacy entry")
         self.assertFalse(any("proof-" in x or ".ht-halveth-" in x for x in ftp.files))
 
@@ -127,6 +137,35 @@ class ReleaseTest(unittest.TestCase):
         self.route(ftp)
         self.route(ftp)
         self.assertEqual(sum(event==("rename",".htaccess") for event in ftp.events),1)
+
+    def test_missing_policy_on_www_alias_restores_previous_edition(self):
+        ftp = Fixture()
+        self.route(ftp)
+        previous = ftp.files[".htaccess"]
+        ftp.missing_policy = ("www.gratis-lernen.de", "index.htm")
+        with patch.dict(MOD, public=ftp.public), self.assertRaisesRegex(ValueError, "cache revalidation"):
+            MOD["deploy"](ftp, FILES, "b" * 64, MOD["EMPTY_SHA"], "activate")
+        self.assertEqual(ftp.files[".htaccess"], previous)
+        self.assertEqual(ftp.public("index.htm"), b"new")
+
+    def test_browser_url_requires_unqualified_revalidation_in_response(self):
+        url = "https://gratis-lernen.de/"
+        for values, expected in (([], False), (["max-age=600"], False),
+                                 (['no-cache="Set-Cookie"'], False),
+                                 (["private", "No-Cache, no-transform"], True)):
+            with self.subTest(values=values), patch("urllib.request.build_opener") as opener:
+                headers = Message()
+                for value in values:
+                    headers.add_header("Cache-Control", value)
+                opener.return_value.open.return_value = addinfourl(io.BytesIO(b"page"), headers, url, 200)
+                if expected:
+                    self.assertEqual(MOD["public"]("", canonical_entry=True), b"page")
+                else:
+                    with self.assertRaisesRegex(ValueError, "cache revalidation"):
+                        MOD["public"]("", canonical_entry=True)
+                request = opener.return_value.open.call_args.args[0]
+                self.assertEqual(request.full_url, url)
+                self.assertIsNone(request.get_header("Cache-control"))
 
     def test_unapproved_baseline_and_wrong_www_stop_before_writing(self):
         ftp=Fixture()
