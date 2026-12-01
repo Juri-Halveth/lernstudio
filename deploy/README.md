@@ -1,6 +1,6 @@
 # Gratis lernen bei ALL-INKL
 
-Die Lernplattform wird unter **https://gratis-lernen.de/** betrieben. Das
+Öffentliche Zieladresse der Lernplattform ist **https://gratis-lernen.de/**. Das
 einzige Quellrepository ist **https://github.com/Juri-Halveth/lernstudio**.
 
 ## Domainpaket bauen
@@ -63,29 +63,9 @@ bleibt als nachgelagerte Datei aus dieser Liste heraus.
 
 ## Umzug der früheren Webadressen
 
-Der reguläre Build liefert das Lernspiel ausschließlich für ALL-INKL.
-`.github/workflows/umzug.yml` wird separat von Hand gestartet.
-Bei **preview** entstehen zwei kleine Überleitungspakete für die bestehenden
-Projektadressen. Sie bieten den neuen Einstieg, eine lokale Profilrettung und
-den Abbau alter Offline-Worker.
+Das Lernspiel wird für ALL-INKL gebaut. Der manuelle Workflow `umzug.yml` erzeugt mit **preview** das Artefakt **lernort-umzug** mit den getrennten Ordnern `lernstudio` und `mein-lernportal`. Die Seiten darin übersetzen bekannte Lesezeichen und bieten einen Export alter lokaler Lernstände an. **verify-domain** vergleicht zusätzlich die öffentlich ausgelieferten Dateien mit der geprüften ZIP desselben Commits.
 
-**replace-existing-pages** prüft die bereits bestehende Lernstudio-Adresse
-und die Domain-ZIP zum aktuellen Git-Hauptzweig. Von gratis-lernen.de ruft
-der Workflow jede öffentliche Paketdatei und für jede `index.html` auch die
-Verzeichnisadresse per HTTPS ab. Dazu gehören die Startseite unter `/`,
-der Versionsbeleg und alle JavaScript-Module. Jede Antwort muss innerhalb
-der archivierten Dateigröße bytegenau passen. Die Apache-Konfiguration
-`gratis-lernen/.htaccess` ist serverintern. Eine fehlende oder abweichende
-öffentliche Datei stoppt die Umschaltung und die vorhandene Pages-Ausgabe bleibt erreichbar.
-Beim bisherigen Portal kann das Artefakt **umzug-mein-lernportal** separat
-dessen bisherige Veröffentlichung ablösen. Beide Umzugspakete stammen aus
-diesem Quellrepository.
-
-Direkt gespeicherte Lektionslinks behalten eine bekannte Ziellektion
-und unterstützte Sprache. Liegen bereits lokale Lernstände vor, bleibt
-die Exportauswahl auf der alten Herkunft sichtbar. Zugangscodes und
-Sitzungstokens werden beim Wechsel verworfen. Vor der Abschaltung des
-alten Kontozugangs die vorgesehenen persönlichen Exporte abschließen.
+Die Übernahme dieser Umzugsseiten auf die bisherigen Adressen steht aus. Dort brauchen Inhaber alter E-Mail-Konten weiterhin ihren angemeldeten Export. Die Geräteprofile, der bereits geprüfte Übertragungsweg und die offenen Prüfungen sind in [Lernstand umziehen](lernstand-umzug.md) beschrieben.
 
 ## Browserprüfung
 
