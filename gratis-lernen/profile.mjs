@@ -71,6 +71,8 @@ function recognizedLegacy(raw) {
     return allowed(["format",...names]) && names.every(k=>typeof v[k]==="string" && [...v[k]].length<=40)
       && !/[\p{Cc}\p{Cs}\u202A-\u202E\u2066-\u2069]/u.test(names.map(k=>v[k]).join(""));
   }
+  if(v.format==="gratis-lernen.archived-completions.v1")
+    return allowed(["format","completed"]) && Array.isArray(v.completed) && v.completed.length<=20000 && v.completed.every(validId);
   if(v.format==="lernstudio.archived-marks")
     return allowed(["format","unmapped","perfect","lastLesson"]) && Array.isArray(v.unmapped) && v.unmapped.every(validId) && Array.isArray(v.perfect) && v.perfect.every(validId) && (v.lastLesson===null || validId(v.lastLesson));
   return false;
@@ -376,7 +378,14 @@ export function createProfile(options = {}) {
       }
     }
     const allowed = validIds ? new Set(validIds) : null;
-    if (ids.length > 20000 || ids.some(id => !validId(id) || (allowed && !allowed.has(id)))) throw error("INVALID_PROGRESS");
+    if (ids.length > 20000 || ids.some(id => !validId(id))) throw error("INVALID_PROGRESS");
+    if (allowed) {
+      const unmapped = [...new Set(ids.filter(id => !allowed.has(id)))].sort();
+      if (unmapped.length) {
+        incoming.push(JSON.stringify({format:"gratis-lernen.archived-completions.v1",completed:unmapped}));
+        ids = ids.filter(id => allowed.has(id));
+      }
+    }
     loadMeta();
     const old = archives.get(active) ?? [];
     const joined = checkedArchive([...new Set([...old,...incoming])]);

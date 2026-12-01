@@ -264,3 +264,17 @@ test("same-origin guest selection retains separate-generation marks and only thi
   assert.equal(archive.find(x=>x.drafts).drafts.python,"print(2)");
   assert.deepEqual(archive.find(x=>x.format==="lernstudio.eltern.progress"),parent);
 });
+test("when a Pages edition has an additional ID, import known progress and archive the exact older name",async()=>{
+  const {profile:old}=setup({crypto:globalThis.crypto});
+  old.setIdentity({alias:"Pages"});
+  old.complete("einstieg-0-1");old.complete("retired-game-stage");
+  const validIds=["einstieg-0-1"];
+  const file=await old.exportEncrypted("eine lokale passphrase");
+  const {profile:target}=setup({crypto:globalThis.crypto});
+  const imported=await target.importEncrypted(file,"eine lokale passphrase",{validIds});
+  assert.equal(imported.identity.alias,"Pages");
+  assert.deepEqual(imported.completed,validIds);
+  assert.deepEqual(JSON.parse(target.legacyArchive()[0]),{format:"gratis-lernen.archived-completions.v1",completed:["retired-game-stage"]});
+  target.importProgress(target.exportProgress(),{validIds});
+  assert.equal(target.legacyArchive().length,1);
+});
