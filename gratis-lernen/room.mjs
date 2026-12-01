@@ -1,5 +1,26 @@
 // Walkable, locally drawn learning room and a virtual, read-only practice console.
 const T=(de,en,ar,ru)=>({de,en,ar,ru});
+const circuitText={
+  station:T('Signalweiche','Signal router','موزّع الإشارات','Коммутатор'),
+  power:T('Signal senden','Send signal','أرسل الإشارة','Подать сигнал'),
+  next:T('Nächster Auftrag','Next assignment','المهمة التالية','Следующее задание'),
+  lesson:T('Weiter zur Lektion','Continue to the lesson','تابع إلى الدرس','Перейти к уроку'),
+  back:T('Zurück in den Raum','Return to the room','العودة إلى الغرفة','Вернуться в отсек'),
+  weight:T('Stellenwert','Bit weight','قيمة الخانة','Вес разряда'),
+  sent:T('Aktiver Ausgang','Active output','المخرج النشط','Активный выход'),
+  wrong:T('Dieses Ziel hat das Signal erhalten. Stelle die Schalter für den Auftrag neu ein.','This output received the signal. Adjust the switches for the assignment.','وصلت الإشارة إلى هذا المخرج. اضبط المفتاحين للوجهة المطلوبة.','Сигнал дошёл до этого выхода. Измените положение переключателей.'),
+  correct:T('Ziel erreicht.','Signal delivered.','وصلت الإشارة إلى الوجهة المطلوبة.','Сигнал доставлен.'),
+  guide:T('Schalter links zählt 2, rechts 1. Sende die Summe an den gewünschten Ausgang.','The left switch adds 2, the right adds 1. Send their sum to the requested output.','قيمة المفتاح الأيسر ٢ والأيمن ١. أرسل مجموعهما إلى المخرج المطلوب.','Левый переключатель добавляет 2, правый — 1. Подайте сумму на нужный выход.'),
+  outputs:[T('Ruhe','Idle','سكون','Покой'),T('Lampe','Lamp','المصباح','Лампа'),T('Lüfter','Fan','المروحة','Вентилятор'),T('Innentor','Inner gate','البوابة الداخلية','Внутренние ворота')],
+  goals:[T('Schalte den Lüfter an Ausgang 2 ein.','Start the fan on output 2.','شغّل المروحة على المخرج ٢.','Включите вентилятор на выходе 2.'),T('Beleuchte die Schleuse über Ausgang 1.','Light the airlock using output 1.','أضئ غرفة العبور عبر المخرج ١.','Включите свет в шлюзе через выход 1.'),T('Öffne das Innentor über Ausgang 3.','Open the inner gate using output 3.','افتح البوابة الداخلية عبر المخرج ٣.','Откройте внутренние ворота через выход 3.')]
+};
+export const signalCircuitTaskId='room-signal-route';
+const circuitGoals=[2,1,3];
+export function circuitSignal(stage,high,low){
+  if(!Number.isInteger(stage)||stage<0||stage>=circuitGoals.length||typeof high!=='boolean'||typeof low!=='boolean')throw TypeError('Invalid signal circuit state');
+  const output=2*Number(high)+Number(low);
+  return {output,correct:output===circuitGoals[stage]};
+}
 const phrases={
   door:T('Schleuse öffnen','Open airlock','افتح البوابة','Открыть шлюз'),
   exit:T('Raum verlassen','Leave room','مغادرة الغرفة','Выйти из комнаты'),
@@ -104,7 +125,7 @@ box(-.83,0,11.38,.83,.91,11.83,'#48544c','#323d34','#98a492');
 for(let z=2;z<11;z+=2){
   floor(-.10,z,.10,z+.52,.014,'#bbb594');
 }
-function drawScene(ctx,canvas,pos,label) {
+function drawScene(ctx,canvas,pos,label,signal) {
   const w=canvas.width,h=canvas.height;
   if(!w||!h)return;
   ctx.fillStyle='#242d29';ctx.fillRect(0,0,w,h);
@@ -136,14 +157,29 @@ function drawScene(ctx,canvas,pos,label) {
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#d9f9cb';
     const em=focus*.24/anchor[2];ctx.font='600 '+em+'px system-ui, sans-serif';ctx.fillText('HALVETH',0,-.55*em);
     ctx.font='500 '+em*.64+'px system-ui, sans-serif';ctx.fillText(label,0,em*.95,focus*3.6/anchor[2]);ctx.restore();
+    if(signal!==null){
+      for(let i=0;i<4;i++){
+        const lamp=transform([-.63+i*.42,1.69,11.63]);
+        if(lamp[2]<=.25)continue;
+        const [lx,ly]=project(lamp),r=Math.max(1,.052*focus/lamp[2]);
+        ctx.beginPath();ctx.arc(lx,ly,r,0,Math.PI*2);ctx.fillStyle=i===signal?'#ffd77c':'#566c5d';ctx.fill();
+      }
+    }
   }
   const shade=ctx.createRadialGradient(w/2,h*.45,h*.1,w/2,h*.48,Math.max(w,h)*.69);
   shade.addColorStop(0,'rgba(9,16,13,0)');shade.addColorStop(1,'rgba(9,16,13,.48)');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+  if(signal===null||anchor[2]<.25||cos<.34)return null;
+  const plate=[[-2.2,1.04,11.67],[2.2,1.04,11.67],[2.2,3.13,11.67],[-2.2,3.13,11.67]].map(transform);
+  return plate.every(v=>v[2]>.09)?plate.map(project):null;
 }
 
 export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminalComplete,position=null}) {
   const d=container.ownerDocument, w=d.defaultView, L=k=>phrases[k][lang]||phrases[k].de;
   const title=typeof entry.title==='string'?entry.title:(entry.title[lang]||entry.title.de);
+  const circuitEnabled=['arrival','binary'].includes(entry.id);
+  const C=key=>circuitText[key][lang]||circuitText[key].en;
+  const loc=word=>word[lang]||word.en;
+  let high=false,low=false,stage=0,output=0,stageSolved=false,screenPolygon=null;
   const scope=new w.AbortController(),opt={signal:scope.signal};
   let disposed=false,frame=0,last=0,opened=false,quiet=w.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
   let p=position?{...position}:start(),taskIndex=0,solved=false;
@@ -158,6 +194,7 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   const root=el('section',{class:'campus-room','aria-label':L('scene')});
   const top=el('div',{class:'room-top'},button('← '+L('exit'),onExit),el('h1',{},title),button(L('direct'),onScreen));
   const scene=el('div',{class:'room-viewport'}), canvas=el('canvas',{'aria-label':L('scene'),tabindex:'0'});
+  const circuitPanel=el('section',{class:'signal-panel','aria-label':C('station')});circuitPanel.hidden=true;
   const ctx=canvas.getContext('2d',{alpha:false});
   const label=el('span',{class:'room-status',role:'status'}),intro=el('p',{class:'room-instructions'},L('controls'));
   const doorPanel=side=>{
@@ -172,6 +209,8 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     p={x:0,z:9.55,angle:0};paint();canvas.focus({preventScroll:true});
   });
   const enterButton=button(L('screen'),onScreen,'room-button room-primary');
+  const circuitButton=button(C('station'),openCircuit,'room-button room-primary');
+  circuitButton.hidden=true;
   const bench=button(L('console'),openConsole);
   const quietCheck=el('input',{type:'checkbox'});quietCheck.checked=quiet;
   const quietLabel=el('label',{class:'room-quiet'},quietCheck,' '+L('quiet'));
@@ -191,8 +230,8 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     b.addEventListener('click',e=>{if(e.detail===0)step(key);},opt);
     nav.append(b);
   }
-  actions.append(walkButton,enterButton,bench,quietLabel);
-  scene.append(canvas,label,gate);root.append(top,scene,intro,nav,actions,commandPanel);
+  actions.append(walkButton,circuitButton,enterButton,bench,quietLabel);
+  scene.append(canvas,label,gate,circuitPanel);root.append(top,scene,intro,nav,actions,commandPanel);
   root.classList.toggle('quiet',quiet);container.append(root);
   function openAirlock(){
     if(opened)return;opened=true;gate.classList.add('unlocked');root.classList.add('entered');
@@ -200,9 +239,10 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   }
   function paint(){
     if(disposed)return;
-    if(ctx)drawScene(ctx,canvas,p,title);
+    if(ctx)screenPolygon=drawScene(ctx,canvas,p,title,circuitEnabled?output:null);
     const near=nearScreen(p);label.textContent=near?L('near'):L('approach');
     enterButton.hidden=!near;walkButton.hidden=near;
+    circuitButton.hidden=!circuitEnabled||!near;
   }
   function resize(){
     const r=scene.getBoundingClientRect(),dpr=Math.min(w.devicePixelRatio||1,1.5);
@@ -230,7 +270,7 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   function schedule(){if(!frame&&!quiet&&!disposed&&held.size)frame=w.requestAnimationFrame(tick);}
   canvas.addEventListener('keydown',e=>{
     if(!opened||!commandPanel.hidden)return;
-    if(e.code==='KeyE'&&nearScreen(p)){e.preventDefault();onScreen();return;}
+    if(e.code==='KeyE'&&nearScreen(p)){e.preventDefault();circuitEnabled?openCircuit():onScreen();return;}
     if(!['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return;
     e.preventDefault();
     if(!held.has(e.code)){held.add(e.code);step(e.code);schedule();}
@@ -238,8 +278,83 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   },opt);
   w.addEventListener('keyup',e=>{held.delete(e.code);},opt);
   const stop=()=>{held.clear();pointerKeys.clear();last=0;};
+  canvas.addEventListener('click',event=>{
+    if(!opened||!screenPolygon||!circuitPanel.hidden)return;
+    const r=canvas.getBoundingClientRect();
+    const x=(event.clientX-r.left)*canvas.width/r.width,y=(event.clientY-r.top)*canvas.height/r.height;
+    const crosses=screenPolygon.map(([ax,ay],i)=>{
+      const [bx,by]=screenPolygon[(i+1)%4];return (bx-ax)*(y-ay)-(by-ay)*(x-ax);
+    });
+    if(crosses.every(c=>c>=0)||crosses.every(c=>c<=0)){
+      if(!nearScreen(p)){p={x:0,z:9.55,angle:0};paint();}
+      openCircuit();
+    }
+  },opt);
   canvas.addEventListener('blur',stop,opt);w.addEventListener('blur',stop,opt);
   d.addEventListener('visibilitychange',()=>{if(d.hidden)stop();},opt);
+  function closeCircuit(){
+    circuitPanel.hidden=true;root.classList.remove('signal-open');
+    nav.inert=false;actions.inert=false;canvas.inert=false;
+    circuitButton.focus({preventScroll:true});
+  }
+  function openCircuit(){
+    if(!opened||!circuitEnabled||!nearScreen(p))return;
+    stop();commandPanel.hidden=true;circuitPanel.hidden=false;root.classList.add('signal-open');
+    nav.inert=true;actions.inert=true;canvas.inert=true;
+    showCircuit();
+  }
+  function showCircuit(){
+    const heading=el('h2',{tabindex:'-1'},loc(circuitText.goals[stage]));
+    const state=el('p',{class:'signal-status',role:'status'});
+    const board=el('div',{class:'signal-plant','aria-hidden':'true'});
+    for(let i=1;i<=3;i++){
+      const fixture=el('div',{class:'signal-fixture signal-fixture-'+i,'data-active':String(output===i)});
+      const machine=el('div',{class:'signal-hardware'},el('i',{}),el('b',{}));
+      fixture.append(machine,el('small',{},String(i)+' · '+loc(circuitText.outputs[i])));board.append(fixture);
+    }
+    const mask=el('output',{class:'signal-register',dir:'ltr'});
+    const toggles=el('div',{class:'signal-switches',dir:'ltr'});
+    const buttons=[2,1].map(weight=>{
+      const switchButton=button('',()=>{
+        if(stageSolved)return;
+        if(weight===2)high=!high;else low=!low;
+        state.textContent='';refresh();
+      },'signal-toggle');
+      switchButton.append(el('span',{},C('weight')+' '+weight),el('i',{'aria-hidden':'true'}),el('b',{}));toggles.append(switchButton);return switchButton;
+    });
+    const emit=button(C('power'),()=>{
+      if(stageSolved)return;
+      const result=circuitSignal(stage,high,low);output=result.output;stageSolved=result.correct;
+      refresh();paint();
+      state.textContent=C('sent')+' · '+loc(circuitText.outputs[output])+'. '+C(stageSolved?'correct':'wrong');
+      if(stageSolved&&stage===2)onTerminalComplete?.(signalCircuitTaskId);
+      if(stageSolved)next.focus({preventScroll:true});
+    },'room-button room-primary');
+    const next=button(C(stage===2?'lesson':'next'),()=>{
+      if(!stageSolved)return;
+      if(stage===2){onScreen();return;}
+      stage++;stageSolved=false;showCircuit();
+    },'room-button room-primary');
+    function refresh(){
+      buttons.forEach((b,i)=>{
+        const on=i===0?high:low;
+        b.setAttribute('aria-pressed',String(on));b.disabled=stageSolved;b.lastChild.textContent=on?'1':'0';
+      });
+      board.querySelectorAll('.signal-fixture').forEach((f,i)=>{f.dataset.active=String(output===i+1);});
+      [...phase.children].forEach((indicator,i)=>{indicator.dataset.done=String(stage>i||(stage===i&&stageSolved));});
+      mask.textContent=Number(high)+''+Number(low)+'₂ = '+(2*Number(high)+Number(low));
+      emit.hidden=stageSolved;next.hidden=!stageSolved;
+    }
+    const phase=el('div',{class:'signal-phases','aria-hidden':'true'});
+    for(let i=0;i<3;i++)phase.append(el('i',{'data-done':String(stage>i||(stage===i&&stageSolved))}));
+    const assignment=el('div',{class:'signal-heading'},el('span',{},C('station')+' · ',el('bdi',{dir:'ltr'},String(stage+1)+' / 3')),phase);
+    const head=el('div',{class:'signal-top'},assignment,button(C('back'),closeCircuit,'signal-back'));
+    const controls=el('div',{class:'signal-control-row'},toggles,mask);
+    circuitPanel.replaceChildren(head,heading,board,el('p',{class:'signal-guide'},C('guide')),controls,el('div',{class:'signal-submit'},emit,next,state));
+    if(stageSolved)state.textContent=C('sent')+' · '+loc(circuitText.outputs[output])+'. '+C('correct');
+    refresh();heading.focus({preventScroll:true});
+  }
+  circuitPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeCircuit();}},opt);
   function openConsole(){
     if(!opened)return;stop();commandPanel.hidden=false;showTask();
   }
