@@ -2,6 +2,8 @@
 import io
 from pathlib import Path, PurePosixPath
 import runpy
+import subprocess
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -61,6 +63,25 @@ class Fixture:
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_exact_git_source_on_checkout_with_different_line_endings(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            def git(*args):
+                return subprocess.check_output(["git",*args],cwd=root)
+            git("init","-q")
+            git("config","core.autocrlf","false")
+            (root/"lesson.txt").write_bytes(b"course\n")
+            git("add","--","lesson.txt")
+            git("-c","user.name=Local test","-c","user.email=test@example.invalid","commit","-qm","fixture")
+            revision = git("rev-parse","HEAD").decode().strip()
+            source = {"sourceState":"COMMIT","sourceCommit":revision}
+            (root/"lesson.txt").write_bytes(b"course\r\n")
+            files={"lesson.txt":b"course\n"}
+            MOD["check_source"](files, list(files), source, root)
+            for other in (b"course\r\n", b"course \n"):
+                with self.assertRaisesRegex(ValueError,"Git source"):
+                    MOD["check_source"]({"lesson.txt":other},list(files),source,root)
+
     def route(self,ftp,action="activate",baseline=None):
         with patch.dict(MOD,public=ftp.public):
             MOD["deploy"](ftp,FILES,REV,baseline or MOD["EMPTY_SHA"],action)

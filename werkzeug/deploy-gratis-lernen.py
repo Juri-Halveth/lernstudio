@@ -30,6 +30,26 @@ def digest(blob):
     return hashlib.sha256(blob).hexdigest()
 
 
+def check_source(files, names, source, root=ROOT):
+    local_match = all((root / name).read_bytes() == files[name] for name in names)
+    if source["sourceState"] == "BASE_WITH_LOCAL_CHANGES":
+        if not local_match:
+            raise ValueError("This local edition differs from the current worktree.")
+        return
+    revision = source["sourceCommit"]
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=root)
+    if local_match and git("rev-parse","HEAD").decode().strip() == revision and not git("status","--porcelain").strip():
+        return
+    # A Windows checkout may legitimately use CRLF while the published GitHub
+    # artifact contains LF. Compare the entire set to the named Git objects;
+    # permitting per-file newline normalization would also admit mixed editions.
+    for name in names:
+        ref = revision + ":" + name
+        if int(git("cat-file","-s",ref)) != len(files[name]) or git("cat-file","blob",ref) != files[name]:
+            raise ValueError("Archive differs from its declared Git source: " + name)
+
+
 def archive_files(path, expected, commit):
     if path.stat().st_size > 96 * 1024 * 1024 or not SHA.fullmatch(expected) or digest(path.read_bytes()) != expected:
         raise ValueError("Archive SHA-256 or size mismatch.")
@@ -42,9 +62,6 @@ def archive_files(path, expected, commit):
                 or any(i.file_size > MAX_SIZE for i in items) or sum(i.file_size for i in items) > 96 * 1024 * 1024):
             raise ValueError("Archive does not match the edition allowlist.")
         files = {name: archive.read(name) for name in sorted(allowed)}
-    for name in names:
-        if (ROOT / name).read_bytes() != files[name]:
-            raise ValueError("Archive differs from this source checkout: " + name)
     PACKER["check_offline"]({n:files[n] for n in names}, files[PACKER["OFFLINE"]])
     if files["offline-worker.js"] != files["gratis-lernen/offline-worker.js"]:
         raise ValueError("Domain offline worker differs from the source.")
@@ -57,6 +74,7 @@ def archive_files(path, expected, commit):
         raise ValueError("Unrecognized source identity.")
     if commit and source != {"sourceCommit": commit, "sourceState": "COMMIT"}:
         raise ValueError("Domain edition is not the selected clean commit.")
+    check_source(files, names, source)
     payload = {name: data for name, data in files.items() if name != PACKER["MARKER"]}
     if PACKER["release_marker"](payload, source, "domain") != files[PACKER["MARKER"]]:
         raise ValueError("Public release marker does not bind this archive.")
