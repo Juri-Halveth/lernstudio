@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       action:
-        description: Umzugspaket prüfen oder den bestehenden Lernstudio-Pages-Auftritt nach Domainabnahme ersetzen
+        description: Umzugspaket prüfen (Austausch bis zur Abnahme des Alt-Kontoexports gesperrt)
         type: choice
         required: true
         default: preview
@@ -53,9 +53,18 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
         with:
           path: artifacts/lernstudio
-  move:
+  account-export:
     if: inputs.action == 'replace-existing-pages'
-    needs: prepare
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Keep the old studio available for existing email accounts
+        run: |
+          echo '::error::Alt-Kontoexport ausstehend. studio.html bleibt für bestehende E-Mail-Konten erreichbar. Siehe deploy/lernstand-umzug.md.'
+          exit 1
+  move:
+    if: success() && inputs.action == 'replace-existing-pages' && needs.account-export.result == 'success'
+    needs: [prepare, account-export]
     runs-on: ubuntu-latest
     permissions:
       actions: read

@@ -37,4 +37,10 @@ Wähle die Klartextkopie oder gib für die verschlüsselte Kopie eine neue Passp
 
 Die Rettungsseite sendet die Dateien nicht an die neue Domain. Sie liest Daten erst nach deiner Auswahl und schreibt nicht in den alten Profilspeicher. Wenn du bereits eine passende Datei hast, kannst du sie auch ohne die Rettungsseite direkt am Ziel wiederherstellen.
 
+## Wann darf die alte Studio-Adresse umziehen?
+
+Das ursprüngliche `studio.html` bietet Inhabern eines alten E-Mail-Kontos den angemeldeten Zugriff auf ihren serverseitigen Lernstand. Deshalb stoppt der manuelle Pages-Auftrag `replace-existing-pages` vor dem Ersetzen der Website. Seine Vorschau, die Dateien zur lokalen Profilrettung und die Auslieferung der neuen Domain lassen sich unabhängig davon prüfen.
+
+Für eine spätere Freigabe muss ein berechtigter Kontoinhaber am vorgesehenen Ersatzweg einen zuvor ausschließlich serverseitig gespeicherten Lernstand mit regulärer Anmeldung exportieren und im neuen lokalen Profil vollständig wiederfinden. Die Prüfung umfasst die Kontozuordnung und eine erneute Anmeldung bei abgelaufener Sitzung. Der geprüfte Weg und sein Ergebnis gehören in die Änderung, die die Sperre ablöst. Persönliche Lerninhalte, E-Mail-Adressen und Sitzungsdaten bleiben beim Kontoinhaber.
+
 Der lokale Browsertest `werkzeug/browser-pages-umzug.py` verwendet zwei getrennte Loopback-Webursprünge und ein ausschließlich für diesen Test erzeugtes Wallet. Er prüft richtige Antworten im Lernspiel, Änderungen im Profileditor, Downloads, Import, Neuladen und die erneute Signatur. Vor und nach dem Vorgang vergleicht er den gesamten Ausgangsspeicher. Die separate Prüfung der tatsächlich veröffentlichten Einstiegspfade gehört zum Hostingwechsel.

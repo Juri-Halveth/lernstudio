@@ -7,6 +7,24 @@ import {join} from "node:path";
 import {tmpdir} from "node:os";
 
 const root="https://juri-halveth.github.io/";
+test("Pages replacement requires an accepted email account export before the deployment job can run", async () => {
+  const workflow = (await readFile(new URL("../.github/workflows/umzug.yml", import.meta.url), "utf8")).replaceAll("\r\n", "\n");
+  const sections = workflow.split("\njobs:\n")[1].split(/^  ([a-z][a-z-]*):\n/gm);
+  const jobs = new Map();
+  for (let i = 1; i < sections.length; i += 2) jobs.set(sections[i], sections[i + 1]);
+  const guard = jobs.get("account-export");
+  assert.match(guard, /^    if: inputs\.action == 'replace-existing-pages'$/m);
+  assert.match(guard, /^    permissions: \{\}$/m);
+  assert.match(guard, /^          exit 1\s*$/m);
+  assert.doesNotMatch(guard, /continue-on-error|^      +(?:uses|if):/m);
+  const deploy = jobs.get("move");
+  assert.match(deploy, /^    needs: \[prepare, account-export\]$/m);
+  assert.match(deploy, /^    if: success\(\) && inputs\.action == 'replace-existing-pages' && needs\.account-export\.result == 'success'$/m);
+  assert.match(deploy, /uses: actions\/deploy-pages@/);
+  assert.equal((workflow.match(/uses: actions\/deploy-pages@/g) || []).length, 1);
+  assert.match(jobs.get("prepare"), /build-move-pages\.mjs lernstudio/);
+  assert.doesNotMatch(jobs.get("prepare"), /needs:.*account-export/);
+});
 const routes=["home","profile","read/m-1","read/m-1/portal","read/zählen","play/arrival","atlas/library"];
 function destination(path,lang){return movedRoute(root+path,routes,lang);}
 test("Only approved routes, languages and public anchors reach the new learning site",()=>{
