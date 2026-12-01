@@ -2,7 +2,7 @@ import { lessons as catalogLessons, library, sources } from "./catalog/index.mjs
 import { practical } from "./practical.mjs";
 import { arrival } from "./arrival.mjs";
 import { readLesson } from "./reader.mjs";
-import { renderRoom, terminalTaskIds } from "./room.mjs";
+import { renderRoom, terminalTaskIds, signalCircuitTaskId } from "./room.mjs";
 import { mountOffline } from "./offline.mjs";
 import { mountProfileCard } from "./profile-card.mjs";
 import { createProfile } from "./profile.mjs";
@@ -21,7 +21,8 @@ const workshops = [
 ];
 const questionCount = lessons.reduce((count, lesson) => count + lesson.questions.length, 0);
 const libraryIds = library.map(item => item.id);
-const validIds = new Set([...terminalTaskIds, ...libraryIds, ...lessons.flatMap(item => item.questions.map(q => q.id))]);
+const roomTaskIds=new Set([...terminalTaskIds,signalCircuitTaskId]);
+const validIds = new Set([...roomTaskIds, ...libraryIds, ...lessons.flatMap(item => item.questions.map(q => q.id))]);
 const setIds = new Set(libraryIds);
 const markers = ["◫","%","△","↔","⟳","⌖","[ ]","◷","∩","⋈","01","⋮"];
 const markerFor = lesson => markers[Math.max(0, lessons.indexOf(lesson)) % markers.length];
@@ -282,7 +283,7 @@ function render(focus=false) {
       disposeView=renderRoom(main,{lang,entry,
         onScreen:()=>go((gameLesson?"play/":"read/")+encodeURIComponent(id)),
         onExit:()=>go(gameLesson?"atlas/game":"atlas/library"),
-        onTerminalComplete:task=>{if(terminalTaskIds.includes(task))profile.complete(task);}
+        onTerminalComplete:task=>{if(roomTaskIds.has(task))profile.complete(task);}
       });
     }else main.append(el("h1",{},t("unknown")),link(t("openAtlas"),"#atlas","button"));
   }

@@ -29,7 +29,7 @@ class StatusFailure(Exception):
 
 
 def read_public(path, limit):
-    """Two fixed HTTPS GETs. No caller-supplied URLs, redirects or auth."""
+    """Read a path on the fixed public HTTPS host, without redirects or auth."""
     connection = http.client.HTTPSConnection(DOMAIN, timeout=7, context=ssl.create_default_context())
     try:
         connection.request("GET", path, headers={"Accept-Encoding": "identity", "Cache-Control":"no-cache",
@@ -60,7 +60,7 @@ def release_status(expected=None, fetch=read_public):
             marker = json.loads(marker_bytes.decode("utf-8-sig"))
         except (UnicodeError, ValueError, RecursionError):
             raise StatusFailure("INVALID_MARKER")
-        if not isinstance(marker,dict) or marker.get("schema")!=MARKER_SCHEMA or marker.get("repository")!=REPOSITORY:
+        if not isinstance(marker,dict) or marker.get("schema")!=MARKER_SCHEMA or marker.get("repository")!=REPOSITORY or marker.get("layout")!="domain":
             raise StatusFailure("INVALID_MARKER")
         for field, regex in (("sourceCommit", COMMIT),("indexSha256",DIGEST),("editionSha256",DIGEST)):
             if not isinstance(marker.get(field), str) or not regex.fullmatch(marker[field]):

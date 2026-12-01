@@ -1,50 +1,38 @@
-# GitHub Pages
+# Gratis lernen bei ALL-INKL
 
-Öffentliche Website: https://juri-halveth.github.io/lernstudio/
-Quellcode: https://github.com/Juri-Halveth/lernstudio
+Öffentliche Zieladresse der Lernplattform ist **https://gratis-lernen.de/**. Das
+einzige Quellrepository ist **https://github.com/Juri-Halveth/lernstudio**.
 
-Keine eigene Domain, kein CNAME und kein FTP-Upload sind erforderlich.
-GitHub Pages veröffentlicht die statischen Dateien. Python läuft im Browser.
+## Domainpaket bauen
 
-## Gratis lernen auf der eigenen Domain
+Mit Node 24, Python 3.11+ und Git:
 
-Der Haupteinstieg des Lernstudios öffnet das viersprachige Lernspiel unter
-`gratis-lernen/`. Bestehende Lesezeichen mit Lektion, Kontorückruf oder
-weiteren Parametern behalten ihre alte Oberfläche. Diese ist auch direkt als
-`studio.html` erreichbar.
+```sh
+npm ci --ignore-scripts
+npm run build
+python werkzeug/package-gratis-lernen.py
+```
 
-Für den Dokumentenstamm von **gratis-lernen.de** erstellt der Pages-Workflow
-das separate Artefakt **gratis-lernen-de** mit einer installierbaren ZIP.
-Lokal genügen `npm ci --ignore-scripts`, `npm run build` und mit Python 3.11+
-`python werkzeug/package-gratis-lernen.py`. Der optionale letzte Parameter
-wählt eine neue Zieldatei. Der Export vergleicht jede ausgelieferte Datei mit
-dem Build. Die Positivliste steht in `werkzeug/gratis-files.js`.
+Das installierbare Archiv liegt unter `artifacts/gratis-lernen.de.zip`.
+Die Dateien stammen aus der Positivliste in `werkzeug/gratis-files.js`.
+Der Prüfer kontrolliert Lerninhalte, lokale Lesepfade, Original-Quellstand
+und Offline-Inventar.
 
-Die ZIP in ein neues, leeres Webspace-Verzeichnis auspacken. Im
-ALL-INKL-Kundenkonto die bisherige Zielzuordnung der konkreten Domain
-festhalten, dann gratis-lernen.de diesem Verzeichnis zuordnen. Der alte
-Dokumentenstamm bleibt als Rückweg verfügbar. Die bisherige Website und das
-DNS können bis zur Umschaltung wie zuvor betrieben werden. Die Installation
-benötigt statische HTTPS-Auslieferung mit JavaScript-MIME-Typ für `.mjs`.
+## Freigabe und Auslieferung
 
-Nach der Umschaltung `/`, `/?lang=ar`, `/gratis-lernen/`, einen direkten
-Lektionslink und beide Labore auf der Domain prüfen. Anschließend den
-gespeicherten lokalen Fortschritt nach einem Neuladen öffnen. Profile gehören
-zum Browser und zur konkreten Herkunft der Seite. Das Profilmenü ermöglicht
-die Übertragung per Datei zwischen den Veröffentlichungsorten.
+Ein Push nach main startet `.github/workflows/domain.yml` und stellt das
+geprüfte Artefakt **gratis-lernen-de** bereit. **Run workflow → package**
+erzeugt diese ZIP auch auf Anforderung. **Run workflow → publish** auf
+main veröffentlicht nach bestandenen Prüfungen auf dem Webspace. Für
+automatische Lieferungen nach jedem freigegebenen Hauptzweigstand die
+Repository-Variable `GRATIS_LERNEN_AUTODEPLOY=enabled` setzen.
 
-### Automatisch nach einer freigegebenen Hauptzweigänderung veröffentlichen
-
-Der Job `domain` in `.github/workflows/pages.yml` übernimmt die ZIP aus
-demselben erfolgreichen Pages-Lauf. Die Repository-Variable
-`GRATIS_LERNEN_AUTODEPLOY=enabled` schaltet ihn ein. Dafür dient ein auf
-den Webordner von gratis-lernen.de begrenzter ALL-INKL-FTP-Zugang.
-Im GitHub-Environment `gratis-lernen.de` liegen die Secrets
-`GRATIS_FTPS_LOGIN` und `GRATIS_FTPS_PASSWORD`. Seine Variablen sind
-`GRATIS_FTPS_HOST`, `GRATIS_FTPS_DIRECTORY`,
-`GRATIS_FTPS_ACCOUNT_SCOPE=gratis-lernen.de-only` sowie
-`APACHE_BASELINE_SHA256` für die vom Betreiber geprüfte bestehende
-Webkonfiguration. Der lesende Befehl `plan` gibt deren Digest aus.
+Im GitHub-Environment `gratis-lernen.de` liegen die Zugangsdaten des auf diese Domain
+beschränkten FTP-Kontos als `GRATIS_FTPS_LOGIN` und `GRATIS_FTPS_PASSWORD`.
+Die Variablen `GRATIS_FTPS_HOST`, `GRATIS_FTPS_DIRECTORY`,
+`GRATIS_FTPS_ACCOUNT_SCOPE=gratis-lernen.de-only` und `APACHE_BASELINE_SHA256`
+beschreiben Ziel und geprüften Anfangszustand. Der lesende Befehl `plan`
+liefert den Digest der ursprünglichen Apache-Konfiguration.
 
 Vor der ersten Publikation müssen die FTPS-Startdatei, die HTTPS-Startdatei von
 gratis-lernen.de und die von www.gratis-lernen.de bytegleich sein. Anschließend
@@ -73,18 +61,11 @@ aus nach Pfad sortierten Tripeln `[Pfad,SHA-256,Bytelänge]` aller
 Lerneditions-Dateien einschließlich ihrer Startseite. Der Beleg selbst
 bleibt als nachgelagerte Datei aus dieser Liste heraus.
 
-## Ablauf
+## Umzug der früheren Webadressen
 
-1. `npm ci --ignore-scripts` und `npm run build`.
-2. Die fünfzehn Prüfsuiten müssen bestehen. Der Build nimmt nur
-   `werkzeug/public-files.js` in `website/` und `dist/` auf.
-3. Der Pages-Workflow erstellt einen öffentlichen Quellstand- und Dateibeleg
-   in `build-info.json` mit Commit und SHA-256 pro Datei.
-4. Ein freigegebener Push nach `main` startet den Workflow
-   `.github/workflows/pages.yml`. GitHub Pages muss als GitHub Actions
-   konfiguriert sein.
-5. Erst nach erfolgreichem Deployment die Live-Adresse, die Hashes und die
-   Browserfunktionen prüfen. Ein grüner Build ist noch keine Live-Bestätigung.
+Das Lernspiel wird für ALL-INKL gebaut. Der manuelle Workflow `umzug.yml` erzeugt mit **preview** das Artefakt **lernort-umzug** mit den getrennten Ordnern `lernstudio` und `mein-lernportal`. Die Seiten darin übersetzen bekannte Lesezeichen und bieten einen Export alter lokaler Lernstände an. **verify-domain** vergleicht zusätzlich die öffentlich ausgelieferten Dateien mit der geprüften ZIP desselben Commits.
+
+Die Übernahme dieser Umzugsseiten auf die bisherigen Adressen steht aus. Dort brauchen Inhaber alter E-Mail-Konten weiterhin ihren angemeldeten Export. Die Geräteprofile, der bereits geprüfte Übertragungsweg und die offenen Prüfungen sind in [Lernstand umziehen](lernstand-umzug.md) beschrieben.
 
 ## Browserprüfung
 
@@ -104,25 +85,3 @@ Chromium benötigt. `LERNSTUDIO_CHROME` kann den Pfad zu Chrome angeben.
 `LERNSTUDIO_LIVE_BASE` wählt die Live-Adresse statt des temporären lokalen
 Testservers. Screenshots und Ergebnisse landen ausschließlich lokal unter
 `research/2026-10-02-learning-space/browser/`.
-
-## Vorhandene E-Mail-Konten
-
-Der Zugang zu Lektionen benötigt kein Konto. Bestehende Konten und deren
-Fortschritte bleiben getrennt vom Gastprofil. Der vorhandene Supabase-Dienst
-wurde nicht gelöscht oder umkonfiguriert.
-
-Für Registrierung, Bestätigung und Passwortwiederherstellung muss der Betreiber
-`https://juri-halveth.github.io/lernstudio/studio.html` in der Redirect-Allowlist
-des Kontodienstes zulassen. Diese externe Konfiguration und echte
-Mailzustellung sind getrennt zu prüfen. Lokale Konto-Testdoppel beweisen sie nicht.
-
-Für einen Fork ein eigenes Supabase-Projekt verwenden. Keine Service-Role-,
-SMTP- oder Datenbankgeheimnisse in Browserdateien eintragen. Die SQL-Vorlage und
-die Funktion zur Kontolöschung sind keine automatisch installierten Backends.
-Die Änderung der Website beendet keine bestehenden Domain- oder Hostingverträge.
-
-## Erhaltener Altbestand
-
-`all-inkl-paket.js` und `all-inkl.htaccess` bleiben als historische
-Apache-Exportwerkzeuge erhalten, sind nicht Teil des Pages-Deployments und
-tragen kein festes externes Ziel mehr. Git-Historie wird nicht umgeschrieben.

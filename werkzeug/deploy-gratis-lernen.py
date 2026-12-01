@@ -211,7 +211,7 @@ def config(revision, baseline, files):
     labels = "|".join(re.escape(n) for n in dirs)
     flat = "|".join(re.escape(n) for n in root_files)
     section = f"# release {revision}\nRewriteEngine On\n"
-    section += gate + f"RewriteRule ^(?:index\\.html)?$ {prefix}/index.html [END]\n"
+    section += gate + f"RewriteRule ^(?:index\\.html?)?$ {prefix}/index.html [END]\n"
     section += gate + f"RewriteRule ^({labels})/?$ {prefix}/$1/index.html [END]\n"
     section += gate + f"RewriteRule ^((?:{labels})/.+|{flat})$ {prefix}/$1 [END]\n"
     return baseline + BEGIN + section.encode() + END
@@ -281,10 +281,11 @@ def deploy(ftp, files, revision, baseline_hash, action):
         if previous != live:
             put(ftp,".htaccess",live,previous)
         try:
-            for name in ("index.html", PACKER["MARKER"], "gratis-lernen/ui.mjs", "offline-worker.js", "eltern/index.html"):
+            for path in ("", "index.htm", "index.html", PACKER["MARKER"], "gratis-lernen/ui.mjs", "offline-worker.js", "eltern/index.html"):
+                name = "index.html" if path in ("", "index.htm") else path
                 for host in DOMAINS:
-                    if public("" if name=="index.html" else name,host) != files[name]:
-                        raise ValueError("Live readback differs after switching: "+name)
+                    if public(path,host) != files[name]:
+                        raise ValueError("Live readback differs after switching: /"+path)
         except Exception:
             if previous != live and existing(ftp,".htaccess")==live:
                 if previous is None:

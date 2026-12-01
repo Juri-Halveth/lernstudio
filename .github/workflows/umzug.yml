@@ -1,0 +1,63 @@
+name: Umzugspakete für bestehende Adressen prüfen
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Umzugspakete bauen oder zusätzlich die veröffentlichte Domain gegen die Release-ZIP prüfen
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - verify-domain
+permissions:
+  contents: read
+concurrency:
+  group: lernstudio-pages-retirement
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Test bookmarks and build the two small transition packages
+        run: |
+          node --test werkzeug/test-pages-move.mjs
+          mkdir artifacts
+          node werkzeug/build-move-pages.mjs lernstudio artifacts/lernstudio
+          node werkzeug/build-move-pages.mjs mein-lernportal artifacts/mein-lernportal
+      - name: Archive both transition packages
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: lernort-umzug
+          path: artifacts/
+          include-hidden-files: true
+          if-no-files-found: error
+  verify:
+    if: inputs.action == 'verify-domain'
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify every public domain file and index alias before switching
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          run=$(gh api --method GET "repos/$GITHUB_REPOSITORY/actions/workflows/domain.yml/runs" -f head_sha="$GITHUB_SHA" -f branch=main -f status=success --jq '.workflow_runs[0].id // empty')
+          test -n "$run"
+          gh run download "$run" --repo "$GITHUB_REPOSITORY" --name gratis-lernen-de --dir "$RUNNER_TEMP/edition"
+          python3 werkzeug/check-live-edition.py "$RUNNER_TEMP/edition/gratis-lernen.de.zip" "$GITHUB_SHA"

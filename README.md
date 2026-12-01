@@ -4,9 +4,9 @@
 
 # Lernstudio – interaktiv lernen und eigene Lernwege entdecken
 
-Kostenlose Lernplattform mit interaktiven Lektionen und eigenen Lernpfaden. Veröffentlichte Inhalte sind ohne Pflichtkonto oder Kauf direkt zugänglich; bestehende Konten bleiben optional. Ohne Konto liegt der Lernfortschritt im Browser.
+Deutsch, English, العربية und Русский. In der begehbaren Schleuse steuerst du mit zwei Schaltern einen Lüfter, eine Lampe und das Innentor. Der Lernatlas führt zu weiteren Übungen. Als Gast kannst du sofort starten. Ein optionales Wallet-Profil wird per Signatur geöffnet. Dein Lernfortschritt liegt auf deinem Gerät.
 
-[**Lernstudio direkt öffnen**](https://juri-halveth.github.io/lernstudio/) · [Lokal starten](#lokal-starten) · [Quellcode](https://github.com/Juri-Halveth/lernstudio/tree/main)
+[**Lernstudio direkt öffnen**](https://gratis-lernen.de/) · [Lokal starten](#lokal-starten) · [Quellcode](https://github.com/Juri-Halveth/lernstudio/tree/main)
 
 **Person: Juri. Projekt: HALVETH.** [Namenszuordnung](IDENTITY.md).
 
@@ -16,7 +16,7 @@ Kostenlose Lernplattform mit interaktiven Lektionen und eigenen Lernpfaden. Ver�
 
 **HALVETH authorship and participation:** Juri Janovski (Projekt HALVETH) claims the rights in original platform design, lesson selection and arrangement, original prose, models, diagrams and new code contributions. Evidence or teaching boundaries are not rights waivers. Historical ISC permissions remain effective; protected new HALVETH contributions require a written commercial license and participation agreement.
 
-- [Lernstudio öffnen](https://juri-halveth.github.io/lernstudio/)
+- [Lernstudio öffnen](https://gratis-lernen.de/)
 - [Community](https://github.com/Juri-Halveth/lernstudio/discussions)
 - [EVE-Forschung](contracts/README.md)
 - [Öffentliche HALVETH-Forschungsbeispiele: Quellen und Entscheidungen](https://juri-halveth.github.io/halveth-forschungslabor/wissen/) — die früher verlinkte Archivnotiz wurde am 28.10.2026 als privat festgestellt; die öffentliche Übersicht ist keine Kopie davon.
@@ -39,7 +39,7 @@ npm run build
 
 Der Build erzeugt `dist/` und `website/` aus einer expliziten Dateiliste. `curriculum.js` ist die Quelle für Inhalte und automatisch abgeleitete Mengenangaben. Neue Zahlenstellen gehören in `werkzeug/zahlen-aktualisieren.js`.
 
-## Wie es funktioniert
+## Frühere Lernstudio-Ausgabe und Werkzeuge im Quellbestand
 
 Der Einstieg ist eine Sternenbucht mit drei kurzen, aufeinander folgenden
 Spielmissionen. Es steht immer eine konkrete Aufgabe im Vordergrund; die
@@ -55,7 +55,7 @@ sind berücksichtigt. Ankunftsfortschritt liegt getrennt je Gast beziehungsweise
 Konto im Browser; er ist nicht Teil der Kontosynchronisierung.
 
 Browser, Node.js und PowerShell können denselben typisierten Lernnotiz-Vertrag
-verwenden. Die [Wissensbrücke](https://juri-halveth.github.io/lernstudio/#bridge)
+verwenden. Die [Wissensbrücke](AGENT_LEARNING.md)
 öffnet eine ausdrücklich gewählte JSON-Datei als private Vorschau im Tab.
 Der öffentliche Lektionskatalog ist eine lesbare, statische Schnittstelle,
 kein Agentenserver. Beiträge zur öffentlichen Welt werden als geprüfte Pull
@@ -64,9 +64,9 @@ Gestaltungsvertrag und fachliche Quellen: [docs/LEARNING_DESIGN.md](docs/LEARNIN
 
 ### Direkte Verbindungen fuer Agenten
 
-Die optionale [Verbindungskarte](https://juri-halveth.github.io/lernstudio/#connections)
+Die optionale [Verbindungskarte](docs/AGENT_SPACE.md)
 zeigt alle Lernpfade um einen gemeinsamen Mittelpunkt. Der normale Lernstart
-bleibt eine Aufgabe. Die maschinenlesbare [Raumuebersicht](https://juri-halveth.github.io/lernstudio/api/space.json)
+bleibt eine Aufgabe. Die maschinenlesbare [Raumuebersicht](api/space.json)
 liefert alle Pfadadressen, Schnittstellen und einzelnen Dateihashes in einer
 kleinen Antwort. Ein Agent liest danach nur die benoetigten Pfade.
 
@@ -94,7 +94,7 @@ Dies ist eine neu zusammengestellte öffentliche Quellfassung. Private Forschung
 
 ## Veröffentlichung und eigenes Hosting
 
-Die Website wird mit GitHub Pages unter **https://juri-halveth.github.io/lernstudio/** veröffentlicht. Eine eigene bezahlte Domain wird dafür nicht verwendet. Der Workflow prüft den Quellstand und veröffentlicht nur die öffentliche Dateiliste, nicht das ganze Repository. Den Ablauf und die ausstehenden Live-Kontoprüfungen beschreibt [deploy/README.md](deploy/README.md). Für einen Fork ein eigenes Supabase-Projekt konfigurieren; keine Testregistrierungen am bestehenden Produktivdienst vornehmen.
+Für Lernende ist [gratis-lernen.de](https://gratis-lernen.de/) die gemeinsame Adresse. Dieses Repository enthält die Quellen und erzeugt das ALL-INKL-Paket. Die Veröffentlichung und der Umzug alter Lernstände sind in der [Hosting-Anleitung](deploy/README.md) beschrieben.
 
 ## Mitmachen und Lizenz
 

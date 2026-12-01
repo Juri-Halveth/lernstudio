@@ -1,6 +1,7 @@
 """Local release and rollback checks with an in-memory FTP/HTTPS host."""
 import io
 from pathlib import Path, PurePosixPath
+import re
 import runpy
 import subprocess
 import tempfile
@@ -16,7 +17,7 @@ FILES = {"index.html":b"new",MARKER:b"release","gratis-lernen/index.html":b"game
 
 class Fixture:
     def __init__(self):
-        self.files = {"index.html":b"original"}
+        self.files = {"index.html":b"original", "index.htm":b"legacy entry"}
         self.dirs = {"."}
         self.events = []
         self.bad_public = None
@@ -55,6 +56,11 @@ class Fixture:
         _,current=MOD["parse_config"](self.files.get(".htaccess"))
         if current and path==self.bad_public:
             return b"mismatch"
+        if current and path == "index.htm":
+            # Use the deployed root rule, so an uncovered old alias serves the old file.
+            entry_pattern = re.search(rb"RewriteRule (\S+) \S+/index\.html \[END\]", self.files[".htaccess"])[1]
+            if re.fullmatch(entry_pattern, path.encode()):
+                path = "index.html"
         if path=="" or path in FILES:
             path = (MOD["STORE"] + "/" + current + "/" if current else "") + (path or "index.html")
         if path.endswith("/freigabeprobe"):
@@ -96,6 +102,8 @@ class ReleaseTest(unittest.TestCase):
         self.assertTrue(ftp.files[".htaccess"].startswith(original))
         self.assertEqual(ftp.files["index.html"],b"original")
         self.assertEqual(ftp.public(""),b"new")
+        self.assertEqual(ftp.public("index.htm"),b"new")
+        self.assertEqual(ftp.files["index.htm"],b"legacy entry")
         self.assertFalse(any("proof-" in x or ".ht-halveth-" in x for x in ftp.files))
 
     def test_failed_live_result_rolls_back_first_and_later_activation(self):
@@ -139,7 +147,7 @@ class ReleaseTest(unittest.TestCase):
         ftp.public=lambda path,host,*args: b"different" if "proof-" in path else pub(path,host,*args)
         with self.assertRaisesRegex(ValueError,"root of both"):
             self.route(ftp)
-        self.assertEqual(ftp.files,{"index.html":b"original"})
+        self.assertEqual(ftp.files,{"index.html":b"original", "index.htm":b"legacy entry"})
         self.assertEqual(ftp.dirs,{"."})
 
 

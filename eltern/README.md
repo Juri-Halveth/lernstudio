@@ -17,7 +17,7 @@
 - `assets/together-room.png`: иллюстрация для первого экрана; дизайн и происхождение описаны в `assets/README.md`.
 - `../tests/elternmodus.test.cjs`: проверки реальных учебных маршрутов, повторного входа, ошибок хранения, импорта, каталога и отсутствия сетевой отправки.
 - `../werkzeug/public-files.js`: точный список публичных файлов.
-- `../werkzeug/write-pages-receipt.js`: Pages записывает фактический commit и хеши опубликованных файлов в `build-info.json`.
+- `../werkzeug/package-gratis-lernen.py`: версия для gratis-lernen.de содержит идентификатор Git-коммита и контрольную сумму стартовой страницы в `/gratis-lernen/release.json`.
 
 ```bash
 npm test

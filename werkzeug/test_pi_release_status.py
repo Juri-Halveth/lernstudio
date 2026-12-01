@@ -11,7 +11,7 @@ class TestRelease(unittest.TestCase):
     def setUp(self):
         self.body=b"<!doctype html><title>Lehrgang</title>"
         self.commit="bc"*20
-        self.marker={"schema":api.MARKER_SCHEMA,"repository":api.REPOSITORY,"sourceCommit":self.commit,
+        self.marker={"schema":api.MARKER_SCHEMA,"repository":api.REPOSITORY,"layout":"domain","sourceCommit":self.commit,
                      "sourceState":"COMMIT","editionSha256":"a"*64,"indexSha256":hashlib.sha256(self.body).hexdigest(),
                      "fileCount":27}
 
@@ -31,7 +31,7 @@ class TestRelease(unittest.TestCase):
         self.assertEqual(self.observe()["status"],"INDEX_DIGEST_MISMATCH")
 
     def test_untrusted_or_unavailable_marker(self):
-        for field,bad in (("schema","other"),("repository","other"),("indexSha256","<html>"),
+        for field,bad in (("schema","other"),("repository","other"),("layout","pages"),("indexSha256","<html>"),
                           ("sourceCommit",[]),("fileCount",False),("sourceState","NEW")):
             with self.subTest(field=field),patch.dict(self.marker,{field:bad}):
                 self.assertEqual(self.observe()["status"],"INVALID_MARKER")

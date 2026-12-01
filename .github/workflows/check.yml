@@ -17,6 +17,8 @@ jobs:
       - run: npm run build
       - run: python3 werkzeug/package-gratis-lernen.py
       - run: python3 werkzeug/test-gratis-release.py
+      - run: python3 werkzeug/test-live-edition.py
+      - run: node --test werkzeug/test-pages-move.mjs
       - name: Verify the installation archive against this checkout
         run: |
           sha=$(sha256sum artifacts/gratis-lernen.de.zip | cut -d' ' -f1)
@@ -55,6 +57,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
         run: node werkzeug/browser-gratis-offline.cjs
+      - name: Operate the signal circuit in all four languages
+        env:
+          NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
+        run: node werkzeug/browser-signalstation.cjs
   contracts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

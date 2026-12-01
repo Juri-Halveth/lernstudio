@@ -1,6 +1,21 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {evaluateRoomCommand,moveInRoom,terminalTaskIds} from './room.mjs';
+import {circuitSignal,evaluateRoomCommand,moveInRoom,terminalTaskIds} from './room.mjs';
+
+test('all four switch combinations select an output; each assignment admits exactly one',()=>{
+  const expected=[2,1,3];
+  for(const [stage,target] of expected.entries()){
+    const outputs=[];
+    for(let n=0;n<4;n++){
+      const state=circuitSignal(stage,Boolean(n&2),Boolean(n&1));
+      assert.equal(state.output,n);
+      assert.equal(state.correct,n===target);
+      outputs.push(state.output);
+    }
+    assert.deepEqual(outputs,[0,1,2,3]);
+  }
+  for(const invalid of [[-1,false,true],[3,false,true],[0,2,true],[1,false,'1']])assert.throws(()=>circuitSignal(...invalid),TypeError);
+});
 
 test('typed commands are evaluated against the current task and fictional files',()=>{
   assert.equal(terminalTaskIds.length,4);
