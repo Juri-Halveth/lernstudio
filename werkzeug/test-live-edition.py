@@ -12,7 +12,7 @@ class EditionTests(unittest.TestCase):
         self.files = {MARKER[1:]: b"marker", "index.html": b"home", "eltern/index.html": b"parents",
                       "gratis-lernen/ui.mjs": b"boot", "gratis-lernen/.htaccess": b"private config"}
         self.host = {"/" + name: data for name, data in self.files.items() if not name.endswith("/.htaccess")}
-        self.host.update({"/": b"home", "/eltern/": b"parents"})
+        self.host.update({"/": b"home", "/index.htm": b"home", "/eltern/": b"parents"})
         self.requested = []
 
     def fetch(self, path, limit):
@@ -34,6 +34,11 @@ class EditionTests(unittest.TestCase):
     def test_wrong_bytes_block_move_even_with_matching_length(self):
         self.host["/gratis-lernen/ui.mjs"] = b"oops"
         with self.assertRaisesRegex(ValueError, "Live bytes differ"):
+            verify(self.files, self.fetch)
+
+    def test_old_htm_gateway_blocks_move(self):
+        self.host["/index.htm"] = b"old!"
+        with self.assertRaisesRegex(ValueError, r"Live bytes differ.*index\.htm"):
             verify(self.files, self.fetch)
 
     def test_unsafe_archive_paths_rejected_before_fetching(self):

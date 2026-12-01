@@ -10,7 +10,7 @@ from pi_release_status import MARKER, StatusFailure, read_public
 
 def verify(files, fetch=read_public):
     """Fetch only local paths, with the archived byte length as each response limit."""
-    routes = {MARKER: MARKER.lstrip("/"), "/": "index.html"}
+    routes = {MARKER: MARKER.lstrip("/"), "/": "index.html", "/index.htm": "index.html"}
     for name in sorted(files):
         if name == "gratis-lernen/.htaccess":
             continue
