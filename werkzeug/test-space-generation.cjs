@@ -287,11 +287,17 @@ test("allowlist context paths depend only on the supplied validated tracks, with
     module,
     require(name) {
       required.push(name);
+      if (name === "./gratis-files") {
+        const staticList = {exports: []};
+        vm.runInNewContext(fs.readFileSync(path.join(__dirname, "gratis-files.js"), "utf8"),
+          {module: staticList}, {filename: "gratis-files.js", timeout: 1000});
+        return staticList.exports;
+      }
       assert.equal(name, "./build-learning-api.cjs", "Allowlist must not discover files by scanning the filesystem");
       return { buildData: () => generated };
     }
   }, { filename: "public-files.js", timeout: 1000 });
-  assert.deepEqual(required, ["./build-learning-api.cjs"]);
+  assert.deepEqual(required, ["./build-learning-api.cjs", "./gratis-files"]);
   assert.deepEqual(Array.from(module.exports).filter(file => file.startsWith("api/contexts/")).sort(), [
     "api/contexts/alpha.json", "api/contexts/beta.json"
   ]);

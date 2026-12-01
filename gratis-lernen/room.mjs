@@ -1,0 +1,266 @@
+// Walkable, locally drawn learning room and a virtual, read-only practice console.
+const T=(de,en,ar,ru)=>({de,en,ar,ru});
+const phrases={
+  door:T('Schleuse öffnen','Open airlock','افتح البوابة','Открыть шлюз'),
+  exit:T('Raum verlassen','Leave room','مغادرة الغرفة','Выйти из комнаты'),
+  screen:T('Lernbildschirm öffnen','Open learning screen','فتح شاشة الدرس','Открыть учебный экран'),
+  station:T('Zum Bildschirm gehen','Walk to the screen','التوجّه إلى الشاشة','Подойти к экрану'),
+  console:T('Werkbank öffnen','Open the workbench','فتح طاولة التدريب','Открыть практикум'),
+  direct:T('Direkt zur Lektion','Go straight to the lesson','الانتقال مباشرة إلى الدرس','Сразу к уроку'),
+  quiet:T('Bewegungsarme Ansicht','Reduced-motion view','عرض بحركة مخفّفة','Режим без плавных движений'),
+  controls:T('W/S vor und zurück · A/D seitwärts · Pfeile links/rechts drehen · E am Bildschirm','W/S forward and back · A/D sideways · left/right arrows turn · E at the screen','W/S للأمام والخلف · A/D للجانبين · السهمان للدوران · E عند الشاشة','W/S вперёд и назад · A/D в стороны · стрелки влево/вправо поворачивают · E у экрана'),
+  scene:T('Begehbarer Lernraum','Walkable learning room','غرفة تعليمية للتجوّل','Учебная комната для прогулки'),
+  near:T('Bildschirm in Reichweite','Screen within reach','الشاشة في المتناول','Экран рядом'),
+  approach:T('Der Bildschirm steht an der Stirnwand.','The screen is on the far wall.','الشاشة على الجدار المقابل.','Экран находится у дальней стены.'),
+  walk:T('Vorwärts','Forward','تقدّم','Вперёд'),back:T('Zurück','Back','تراجع','Назад'),left:T('Links drehen','Turn left','استدر لليسار','Повернуть влево'),right:T('Rechts drehen','Turn right','استدر لليمين','Повернуть вправо'),
+  run:T('Ausführen','Run','تنفيذ','Выполнить'),close:T('Werkbank schließen','Close workbench','إغلاق طاولة التدريب','Закрыть практикум'),
+  sandbox:T('Virtueller Übungsordner','Virtual practice folder','مجلد تدريب افتراضي','Виртуальная учебная папка'),
+  hint:T('Befehle ansehen','Show commands','عرض الأوامر','Посмотреть команды'),
+  input:T('Befehl oder Code eingeben','Enter a command or code','أدخل أمرًا أو شيفرة','Введите команду или код'),
+  bad:T('Dieser Ausdruck gehört nicht zur Übungsumgebung.','This expression is outside the practice environment.','هذا التعبير خارج نطاق بيئة التدريب.','Это выражение не входит в учебную среду.'),
+  done:T('Aufgabe gelöst.','Task solved.','اكتملت المهمة.','Задача решена.'),
+  retry:T('Der Befehl wurde gelesen. Das Lernziel steht noch aus.','Command read. The task is still open.','تمت قراءة الأمر، والهدف لم يتحقق بعد.','Команда обработана. Задача ещё не выполнена.'),
+  next:T('Nächste Werkstattaufgabe','Next workshop task','المهمة العملية التالية','Следующая задача'),
+  work:T('Konsole','Console','الطرفية','Консоль'),
+  open:T('Öffnen','Open','افتح','Открыть'),
+  code:T('Code','Code','شيفرة','Код')
+};
+const tasks=[
+  {id:'room-bash-list',mode:'Bash',ask:T('Gib den Bash-Befehl ein, der die Dateinamen im Übungsordner auflistet.','Enter the Bash command that lists filenames in the practice folder.','اكتب أمر باش الذي يعرض أسماء الملفات في مجلد التدريب.','Введите команду Bash, которая выводит имена файлов в учебной папке.'),action:'list'},
+  {id:'room-bash-read',mode:'Bash',ask:T('Gib den Inhalt von orbit.txt mit einem Bash-Befehl aus.','Type the Bash command that prints the contents of orbit.txt.','اكتب أمر باش الذي يعرض محتوى orbit.txt.','Введите команду Bash для вывода содержимого orbit.txt.'),action:'read'},
+  {id:'room-bash-count',mode:'Bash',ask:T('Zähle mit wc die Zeilen von orbit.txt. Ergänze Option und Dateinamen.','Count the lines in orbit.txt with wc. Fill in the option and filename.','عُدّ أسطر orbit.txt باستخدام wc. أكمل الخيار واسم الملف.','Посчитайте строки orbit.txt с помощью wc. Дополните команду ключом и именем файла.'),action:'lines'},
+  {id:'room-js-index',mode:'JavaScript',ask:T('Schreibe den Ausdruck für den dritten Listeneintrag. Der Index beginnt bei 0.','Type the expression for the third list item. Indices start at 0.','اكتب تعبير العنصر الثالث في القائمة. تبدأ الفهارس من 0.','Введите выражение для третьего элемента списка. Индексы начинаются с 0.'),action:'index'}
+];
+export const terminalTaskIds=Object.freeze(tasks.map(t=>t.id));
+const virtualFiles=Object.freeze({'mission.txt':'HALVETH\n','orbit.txt':'A\nB\nC\n'});
+export function evaluateRoomCommand(source,taskId) {
+  const task=tasks.find(t=>t.id===taskId);
+  if(!task||typeof source!=='string'||source.length>96) return {accepted:false,solved:false};
+  const text=source.trim();let action,output;
+  if(task.mode==='JavaScript') {
+    const m=/^values\s*\[\s*([0-2])\s*\]\s*;?$/.exec(text);
+    if(!m) return {accepted:false,solved:false};
+    output=String([7,13,21][Number(m[1])]);action=m[1]==='2'?'index':'other-index';
+  }else{
+    const words=text.split(/\s+/);
+    const has=(name,n)=>words[0]===name&&words.length===n;
+    if(has('pwd',1)){output='/campus';action='pwd';}
+    else if(has('ls',1)||(has('ls',2)&&words[1]==='.')){output=Object.keys(virtualFiles).join('\n');action='list';}
+    else if(has('cat',2)&&Object.hasOwn(virtualFiles,words[1])){output=virtualFiles[words[1]].trimEnd();action=words[1]==='orbit.txt'?'read':'other-read';}
+    else if(has('wc',3)&&words[1]==='-l'&&Object.hasOwn(virtualFiles,words[2])){output=(virtualFiles[words[2]].match(/\n/g)||[]).length+' '+words[2];action=words[2]==='orbit.txt'?'lines':'other-lines';}
+    else return {accepted:false,solved:false};
+  }
+  return {accepted:true,solved:action===task.action,output};
+}
+
+const start=()=>({x:0,z:1.55,angle:0});
+const within=(lo,v,hi)=>Math.max(lo,Math.min(v,hi));
+export function moveInRoom(pos,forward,side,turn,delta) {
+  const dt=within(0,delta,0.12), angle=pos.angle+turn*dt*1.65;
+  const divisor=Math.max(Math.hypot(forward,side),1), dx=(Math.sin(angle)*forward+Math.cos(angle)*side)/divisor;
+  const dz=(Math.cos(angle)*forward-Math.sin(angle)*side)/divisor;
+  return {x:within(-3.05,pos.x+dx*3.1*dt,3.05),z:within(0.8,pos.z+dz*3.1*dt,10.8),angle};
+}
+const nearScreen=p=>Math.hypot(p.x,p.z-11.35)<2.6;
+const geometry=[];
+function quad(points,colour,stroke=null){geometry.push({p:points,colour,stroke});}
+function floor(x,z,X,Z,y,colour,stroke){quad([[x,y,z],[X,y,z],[X,y,Z],[x,y,Z]],colour,stroke);}
+function wall(x,z,X,Z,y,Y,colour,stroke){quad([[x,y,z],[X,y,Z],[X,Y,Z],[x,Y,z]],colour,stroke);}
+function box(x,y,z,X,Y,Z,front,side,top){
+  wall(x,z,X,z,y,Y,front);wall(x,Z,X,Z,y,Y,front);
+  wall(x,z,x,Z,y,Y,side);wall(X,z,X,Z,y,Y,side);floor(x,z,X,Z,Y,top);
+}
+// Static world geometry. Floor and ceiling panels and wall ribs all occupy
+// world coordinates: changes in viewpoint have real perspective parallax.
+for(let z=0;z<12;z++)for(let x=-4;x<4;x++){
+  floor(x,z,x+1,z+1,0,(x+z)%2?'#414840':'#454c43','#242c28');
+  floor(x,z,x+1,z+1,4.2,(x+z)%2?'#3b4039':'#353b34','#232923');
+}
+for(const side of [-1,1]) {
+  const x=side*4;
+  for(let z=0;z<12;z+=2){
+    wall(x,z,x,z+2,0,4.2,'#43483f','#282e29');
+    wall(x-side*.03,z+.13,x-side*.03,z+1.87,.45,2.95,'#545a4d','#252b25');
+    wall(x-side*.05,z+.19,x-side*.05,z+1.82,.64,.76,'#272e29');
+    wall(x-side*.06,z+.35,x-side*.06,z+1.68,2.59,2.67,'#bba46f');
+    wall(x-side*.1,z+.2,x-side*.1,z+1.8,3.68,3.76,'#f8e8ab');
+    for(let i=0;i<4;i++){const t=z+.31+i*.36;wall(x-side*.1,t,x-side*.1,t+.11,.96,1.08,'#35392f');}
+    const left=side<0?-4:3.58;box(left,0,z,left+.42,4.12,z+.19,'#373c32','#6e7362','#898b77');
+  }
+  floor(side*2.7,.1,side*2.66,11.86,.008,'#d7c58a');
+  for(let z=1;z<11;z+=2)floor(side*2.54,z,side*2.47,z+.55,.009,'#ada078');
+}
+wall(-4,0,4,0,0,4.2,'#42463d','#252b26');
+wall(-4,12,4,12,0,4.2,'#515447','#252b26');
+for(let z=2;z<12;z+=3) {
+  box(-4,3.85,z,4,4.1,z+.22,'#616456','#373d33','#343932');
+  floor(-1.35,z+.3,1.35,z+.51,4.10,'#fff2c9');
+}
+box(-2.39,.86,11.70,2.39,3.31,11.95,'#222b25','#48705c','#788373');
+wall(-2.2,11.67,2.2,11.67,1.04,3.13,'#153e37','#a1bba4');
+for(let i=0;i<9;i++)wall(-2.15,11.659,2.15,11.659,1.1+i*.23,1.108+i*.23,'#21463e');
+// The terminal plinth at the far wall.
+box(-.83,0,11.38,.83,.91,11.83,'#48544c','#323d34','#98a492');
+for(let z=2;z<11;z+=2){
+  floor(-.10,z,.10,z+.52,.014,'#bbb594');
+}
+function drawScene(ctx,canvas,pos,label) {
+  const w=canvas.width,h=canvas.height;
+  if(!w||!h)return;
+  ctx.fillStyle='#242d29';ctx.fillRect(0,0,w,h);
+  const sin=Math.sin(pos.angle),cos=Math.cos(pos.angle);
+  const focus=Math.min(w*.73,h*1.05), eye=1.6;
+  const transform=([x,y,z])=>[(x-pos.x)*cos-(z-pos.z)*sin,y-eye,(x-pos.x)*sin+(z-pos.z)*cos];
+  const project=([x,y,z])=>[w/2+x*focus/z,h*.45-y*focus/z];
+  const faces=[];
+  for(const f of geometry) {
+    const p=f.p.map(transform);let clipped=[];
+    for(let i=0;i<p.length;i++){
+      const a=p[i],b=p[(i+1)%p.length],ai=a[2]>.09,bi=b[2]>.09;
+      if(ai)clipped.push(a);
+      if(ai!==bi){const m=(.09-a[2])/(b[2]-a[2]);clipped.push([a[0]+m*(b[0]-a[0]),a[1]+m*(b[1]-a[1]),.09]);}
+    }
+    if(clipped.length<3)continue;
+    faces.push({depth:clipped.reduce((sum,v)=>sum+v[2],0)/clipped.length,p:clipped.map(project),f});
+  }
+  faces.sort((a,b)=>b.depth-a.depth);
+  for(const {p,f} of faces){
+    ctx.beginPath();ctx.moveTo(...p[0]);for(const q of p.slice(1))ctx.lineTo(...q);ctx.closePath();
+    ctx.fillStyle=f.colour;ctx.fill();if(f.stroke){ctx.strokeStyle=f.stroke;ctx.lineWidth=1;ctx.stroke();}
+  }
+  const anchor=transform([0,2.19,11.64]);
+  // The text is painted only when its plate is in front of the camera.
+  if(anchor[2]>.25 && Math.cos(pos.angle)>.34){
+    const [x,y]=project(anchor);
+    ctx.save();ctx.translate(x,y);
+    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#d9f9cb';
+    const em=focus*.24/anchor[2];ctx.font='600 '+em+'px system-ui, sans-serif';ctx.fillText('HALVETH',0,-.55*em);
+    ctx.font='500 '+em*.64+'px system-ui, sans-serif';ctx.fillText(label,0,em*.95,focus*3.6/anchor[2]);ctx.restore();
+  }
+  const shade=ctx.createRadialGradient(w/2,h*.45,h*.1,w/2,h*.48,Math.max(w,h)*.69);
+  shade.addColorStop(0,'rgba(9,16,13,0)');shade.addColorStop(1,'rgba(9,16,13,.48)');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
+}
+
+export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminalComplete,position=null}) {
+  const d=container.ownerDocument, w=d.defaultView, L=k=>phrases[k][lang]||phrases[k].de;
+  const title=typeof entry.title==='string'?entry.title:(entry.title[lang]||entry.title.de);
+  const scope=new w.AbortController(),opt={signal:scope.signal};
+  let disposed=false,frame=0,last=0,opened=false,quiet=w.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+  let p=position?{...position}:start(),taskIndex=0,solved=false;
+  const held=new Set(),pointerKeys=new Map();
+  const el=(name,attrs={},...children)=>{
+    const n=d.createElement(name);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);
+    for(const c of children)n.append(c);return n;
+  };
+  const button=(label,fn,cls='room-button')=>{
+    const b=el('button',{type:'button',class:cls},label);b.addEventListener('click',fn,opt);return b;
+  };
+  const root=el('section',{class:'campus-room','aria-label':L('scene')});
+  const top=el('div',{class:'room-top'},button('← '+L('exit'),onExit),el('h1',{},title),button(L('direct'),onScreen));
+  const scene=el('div',{class:'room-viewport'}), canvas=el('canvas',{'aria-label':L('scene'),tabindex:'0'});
+  const ctx=canvas.getContext('2d',{alpha:false});
+  const label=el('span',{class:'room-status',role:'status'}),intro=el('p',{class:'room-instructions'},L('controls'));
+  const doorPanel=side=>{
+    const face=el('div',{class:'room-armour'},el('span',{class:'room-bolts'}),el('i',{class:'room-vents'}));
+    return el('div',{class:'room-door '+side,'aria-hidden':'true'},face);
+  };
+  const release=button('',openAirlock,'room-release');
+  release.setAttribute('aria-label',L('door'));release.append(el('span',{'aria-hidden':'true',class:'release-lamp'}),el('strong',{},L('door')));
+  const gate=el('div',{class:'room-airlock'},el('div',{class:'room-frame'},doorPanel('port'),doorPanel('starboard'),el('i',{class:'room-locking-bars','aria-hidden':'true'})),release);
+  const actions=el('div',{class:'room-actions'});
+  const walkButton=button(L('station'),()=>{
+    p={x:0,z:9.55,angle:0};paint();canvas.focus({preventScroll:true});
+  });
+  const enterButton=button(L('screen'),onScreen,'room-button room-primary');
+  const bench=button(L('console'),openConsole);
+  const quietCheck=el('input',{type:'checkbox'});quietCheck.checked=quiet;
+  const quietLabel=el('label',{class:'room-quiet'},quietCheck,' '+L('quiet'));
+  quietCheck.addEventListener('change',()=>{quiet=quietCheck.checked;held.clear();root.classList.toggle('quiet',quiet);paint();},opt);
+  const nav=el('div',{class:'room-controls','aria-label':L('controls')});
+  const directions=[['ArrowLeft','↶','left'],['KeyW','▲','walk'],['KeyS','▼','back'],['ArrowRight','↷','right']];
+  const commandPanel=el('section',{class:'room-terminal','aria-label':L('work')});commandPanel.hidden=true;
+  for(const [key,icon,word] of directions) {
+    const b=el('button',{type:'button','aria-label':L(word)},icon);
+    b.title=L(word);
+    b.addEventListener('pointerdown',e=>{
+      e.preventDefault();b.setPointerCapture?.(e.pointerId);pointerKeys.set(e.pointerId,key);held.add(key);step(key);schedule();
+    },opt);
+    const releaseKey=e=>{const code=pointerKeys.get(e.pointerId);pointerKeys.delete(e.pointerId);if(![...pointerKeys.values()].includes(code))held.delete(code);};
+    b.addEventListener('pointerup',releaseKey,opt);b.addEventListener('pointercancel',releaseKey,opt);b.addEventListener('lostpointercapture',releaseKey,opt);
+    // Click without a pointer event also serves keyboard and switch input.
+    b.addEventListener('click',e=>{if(e.detail===0)step(key);},opt);
+    nav.append(b);
+  }
+  actions.append(walkButton,enterButton,bench,quietLabel);
+  scene.append(canvas,label,gate);root.append(top,scene,intro,nav,actions,commandPanel);
+  root.classList.toggle('quiet',quiet);container.append(root);
+  function openAirlock(){
+    if(opened)return;opened=true;gate.classList.add('unlocked');root.classList.add('entered');
+    gate.setAttribute('aria-hidden','true');gate.inert=true;paint();canvas.focus({preventScroll:true});
+  }
+  function paint(){
+    if(disposed)return;
+    if(ctx)drawScene(ctx,canvas,p,title);
+    const near=nearScreen(p);label.textContent=near?L('near'):L('approach');
+    enterButton.hidden=!near;walkButton.hidden=near;
+  }
+  function resize(){
+    const r=scene.getBoundingClientRect(),dpr=Math.min(w.devicePixelRatio||1,1.5);
+    canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));paint();
+  }
+  const observer=typeof w.ResizeObserver==='function'?new w.ResizeObserver(resize):null;
+  observer?.observe(scene);w.addEventListener('resize',resize,opt);
+  const values=keys=>{
+    const has=key=>Number(keys.has(key));return [
+      Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),
+      has('KeyD')-has('KeyA'),has('ArrowRight')-has('ArrowLeft')];
+  };
+  function step(key){
+    if(!opened||!commandPanel.hidden)return;
+    const dir=values(new Set([key]));
+    const repetitions=quiet?3:1;
+    for(let i=0;i<repetitions;i++)p=moveInRoom(p,...dir,quiet?.12:.045);
+    paint();
+  }
+  function tick(now){
+    frame=0;if(!held.size||disposed||quiet||!opened||!commandPanel.hidden){last=0;return;}
+    const dt=last?Math.min((now-last)/1000,.06):0;last=now;
+    p=moveInRoom(p,...values(held),dt);paint();schedule();
+  }
+  function schedule(){if(!frame&&!quiet&&!disposed&&held.size)frame=w.requestAnimationFrame(tick);}
+  canvas.addEventListener('keydown',e=>{
+    if(!opened||!commandPanel.hidden)return;
+    if(e.code==='KeyE'&&nearScreen(p)){e.preventDefault();onScreen();return;}
+    if(!['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return;
+    e.preventDefault();
+    if(!held.has(e.code)){held.add(e.code);step(e.code);schedule();}
+    else if(quiet&&e.repeat)step(e.code);
+  },opt);
+  w.addEventListener('keyup',e=>{held.delete(e.code);},opt);
+  const stop=()=>{held.clear();pointerKeys.clear();last=0;};
+  canvas.addEventListener('blur',stop,opt);w.addEventListener('blur',stop,opt);
+  d.addEventListener('visibilitychange',()=>{if(d.hidden)stop();},opt);
+  function openConsole(){
+    if(!opened)return;stop();commandPanel.hidden=false;showTask();
+  }
+  function showTask(){
+    const task=tasks[taskIndex];solved=false;commandPanel.replaceChildren();
+    const cmd=el('input',{dir:'ltr',maxlength:'96',autocomplete:'off',spellcheck:'false','aria-label':L('input')});
+    const output=el('pre',{class:'room-command-output',dir:'ltr'}),status=el('p',{role:'status'});
+    const form=el('form',{class:'room-command-form'},el('span',{'aria-hidden':'true'},task.mode==='Bash'?'$':'›'),cmd,el('button',{type:'submit',class:'room-button room-primary'},L('run')));
+    const next=button(L('next'),()=>{taskIndex=(taskIndex+1)%tasks.length;showTask();});next.hidden=true;
+    const help=el('details',{},el('summary',{},L('hint')),el('code',{dir:'ltr'},task.mode==='Bash'?'pwd · ls · cat FILE · wc -l FILE':'values[index]'));
+    const close=button('× '+L('close'),()=>{commandPanel.hidden=true;bench.focus();});
+    commandPanel.append(el('div',{class:'terminal-bar'},el('strong',{},task.mode+' · '+L('sandbox')),close),
+      el('h2',{},task.ask[lang]||task.ask.de),el('code',{class:'room-context',dir:'ltr'},task.mode==='Bash'?'/campus':'const values = [7, 13, 21];'),
+      form,output,status,help,next);
+    form.addEventListener('submit',e=>{
+      e.preventDefault();const result=evaluateRoomCommand(cmd.value,task.id);output.textContent=result.output||'';
+      status.textContent=result.solved?L('done'):result.accepted?L('retry'):L('bad');
+      if(result.solved&&!solved){solved=true;onTerminalComplete?.(task.id);next.hidden=false;}
+    },opt);
+    cmd.focus();
+  }
+  resize();
+  return ()=>{disposed=true;stop();scope.abort();observer?.disconnect();if(frame)w.cancelAnimationFrame(frame);root.remove();};
+}

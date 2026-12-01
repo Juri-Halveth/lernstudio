@@ -3,7 +3,7 @@ const fs = require('node:fs'), path = require('node:path'), crypto = require('no
 const root = path.resolve(__dirname, '..'), files = require('./public-files');
 const sourceCommit = process.env.GITHUB_SHA;
 if (!/^[a-f0-9]{40}$/.test(sourceCommit || '')) throw Error('A bound source commit is required');
-const entries = files.map(file => {
+const entries = [...files, "gratis-lernen/offline-edition.json", "gratis-lernen/release.json"].map(file => {
   const bytes = fs.readFileSync(path.join(root, 'website', file));
   return {file, bytes:bytes.length, sha256:crypto.createHash('sha256').update(bytes).digest('hex')};
 });

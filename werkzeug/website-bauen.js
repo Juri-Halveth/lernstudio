@@ -33,6 +33,7 @@ for (const directory of ["website", "dist"]) {
     fs.copyFileSync(path.join(ROOT,file), destination);
   }
   if (JSON.stringify(listFiles(target).sort())!==JSON.stringify([...WEBSITE].sort())) throw new Error("Release allowlist mismatch");
+  require("./build-offline.cjs").build(target);
 }
 execFileSync(process.execPath, [path.join(__dirname, "agent-space.mjs"), "verify", "--root", path.join(ROOT, "website")], {stdio:"inherit"});
 console.log("Build bestanden: " + WEBSITE.length + " öffentliche Dateien; vollständiges Curriculum; keine Kontodaten oder Geheimnisdateien.");

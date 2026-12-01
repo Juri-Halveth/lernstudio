@@ -27,6 +27,7 @@ for(const file of files.filter(f=>f.endsWith(".html"))){
   }
   dom.window.close();
 }
+require("../tests/entry-routing.cjs");
 for(const file of ["index.html","studio.html"]){
   const text=read(file);assert.match(text,/src="curriculum\.js/);assert.match(text,/learning-profile\.js/);
   assert.match(text,/account-auth\.js/);assert.match(text,/account-progress\.js/);
@@ -37,7 +38,8 @@ assert.match(read("account-auth.js"),/auth\/v1\/token\?grant_type=password/);
 assert.match(read("account-progress.js"),/rpc\/sync_user_progress/);
 assert.doesNotMatch(read("wallet.js"),/eth_sendTransaction|personal_sign|eth_sign|wallet_switchEthereumChain/);
 assert.doesNotMatch(read("ls-messung.js"),/fetch\(|googletagmanager|gtag\(/);
-assert(!files.some(f=>/secret|credentials|keyhashes|backend-|\.md$|\.zip$/.test(f)));
+assert(!files.some(f=>/secret|credentials|keyhashes|backend-|\.zip$/.test(f)));
+assert.deepEqual(files.filter(f=>f.endsWith(".md")).sort(),["LICENSE-HALVETH-PIRL-2.0.md","LICENSES.md","ath/ATH_BASH_START.md","ath/SOURCES.md"]);
 const z=zahlen();assert(z.lektionen>0&&z.pfadeAnzahl>0);
 (async()=>{
   const vm=require('node:vm');

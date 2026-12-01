@@ -1,0 +1,5039 @@
+{
+ "schema": "gratis-lernen/migration-map/v1",
+ "revisions": {
+  "studio": "2fd1bab9b1686cd8be1adcfc515f29039ba3be78",
+  "portal": "e0c57497ecfc09a47fa78b8152a0b398157c653a",
+  "lab": "7a364a7e7399e8ca67afc99d868970c1e7d8c7ba"
+ },
+ "lessons": [
+  {
+   "id": "einstieg-0-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-0-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-0-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-0-3",
+   "edition": "reader",
+   "portalRoute": "#read/einstieg-0-3/portal"
+  },
+  {
+   "id": "einstieg-0-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-0-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-1-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-1-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-1-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-1-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-1-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-1-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-1-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-2-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-2-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-2-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-2-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-2-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-2-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-2-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-3-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-3-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-3-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-3-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-3-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-3-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-3-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-4-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-4-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-4-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-4-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-4-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-4-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-4-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-5-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-5-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-5-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-5-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-5-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-6-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-6-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-6-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-6-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-6-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-6-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-6-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-7-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-7-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-7-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-7-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-7-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-7-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-7-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-8-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-8-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-8-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-8-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-8-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-8-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-8-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-master-1",
+   "track": "einstieg",
+   "route": "#read/einstieg-master-1",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-master-2",
+   "track": "einstieg",
+   "route": "#read/einstieg-master-2",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-master-3",
+   "track": "einstieg",
+   "route": "#read/einstieg-master-3",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-master-4",
+   "track": "einstieg",
+   "route": "#read/einstieg-master-4",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-master-5",
+   "track": "einstieg",
+   "route": "#read/einstieg-master-5",
+   "edition": "reader"
+  },
+  {
+   "id": "einstieg-master-quiz",
+   "track": "einstieg",
+   "route": "#read/einstieg-master-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "ki-0-1",
+   "track": "ki",
+   "route": "#read/ki-0-1",
+   "edition": "reader",
+   "portalRoute": "#read/ki-0-1/portal"
+  },
+  {
+   "id": "ki-0-2",
+   "track": "ki",
+   "route": "#read/ki-0-2",
+   "edition": "reader",
+   "portalRoute": "#read/ki-0-2/portal"
+  },
+  {
+   "id": "ki-0-3",
+   "track": "ki",
+   "route": "#read/ki-0-3",
+   "edition": "reader",
+   "portalRoute": "#read/ki-0-3/portal"
+  },
+  {
+   "id": "ki-0-q",
+   "track": "ki",
+   "route": "#read/ki-0-q",
+   "edition": "reader"
+  },
+  {
+   "id": "ki-1-1",
+   "track": "ki",
+   "route": "#read/ki-1-1",
+   "edition": "reader",
+   "portalRoute": "#read/ki-1-1/portal"
+  },
+  {
+   "id": "ki-1-2",
+   "track": "ki",
+   "route": "#read/ki-1-2",
+   "edition": "reader",
+   "portalRoute": "#read/ki-1-2/portal"
+  },
+  {
+   "id": "ki-1-3",
+   "track": "ki",
+   "route": "#read/ki-1-3",
+   "edition": "reader",
+   "portalRoute": "#read/ki-1-3/portal"
+  },
+  {
+   "id": "ki-1-q",
+   "track": "ki",
+   "route": "#read/ki-1-q",
+   "edition": "reader"
+  },
+  {
+   "id": "ki-2-1",
+   "track": "ki",
+   "route": "#read/ki-2-1",
+   "edition": "reader",
+   "portalRoute": "#read/ki-2-1/portal"
+  },
+  {
+   "id": "ki-2-2",
+   "track": "ki",
+   "route": "#read/ki-2-2",
+   "edition": "reader",
+   "portalRoute": "#read/ki-2-2/portal"
+  },
+  {
+   "id": "ki-2-3",
+   "track": "ki",
+   "route": "#read/ki-2-3",
+   "edition": "reader",
+   "portalRoute": "#read/ki-2-3/portal"
+  },
+  {
+   "id": "ki-2-4",
+   "track": "ki",
+   "route": "#read/ki-2-4",
+   "edition": "reader",
+   "portalRoute": "#read/ki-2-4/portal"
+  },
+  {
+   "id": "ki-2-q",
+   "track": "ki",
+   "route": "#read/ki-2-q",
+   "edition": "reader"
+  },
+  {
+   "id": "ki-3-1",
+   "track": "ki",
+   "route": "#read/ki-3-1",
+   "edition": "reader",
+   "portalRoute": "#read/ki-3-1/portal"
+  },
+  {
+   "id": "ki-3-2",
+   "track": "ki",
+   "route": "#read/ki-3-2",
+   "edition": "reader",
+   "portalRoute": "#read/ki-3-2/portal"
+  },
+  {
+   "id": "ki-3-3",
+   "track": "ki",
+   "route": "#read/ki-3-3",
+   "edition": "reader",
+   "portalRoute": "#read/ki-3-3/portal"
+  },
+  {
+   "id": "ki-3-q",
+   "track": "ki",
+   "route": "#read/ki-3-q",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-0-fetch-decode-execute",
+   "track": "machine",
+   "route": "#read/machine-0-fetch-decode-execute",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-1-1",
+   "track": "machine",
+   "route": "#read/machine-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-1-2",
+   "track": "machine",
+   "route": "#read/machine-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-1-3",
+   "track": "machine",
+   "route": "#read/machine-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-1-quiz",
+   "track": "machine",
+   "route": "#read/machine-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-2-1",
+   "track": "machine",
+   "route": "#read/machine-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-2-2",
+   "track": "machine",
+   "route": "#read/machine-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-2-3",
+   "track": "machine",
+   "route": "#read/machine-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-2-quiz",
+   "track": "machine",
+   "route": "#read/machine-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-3-1",
+   "track": "machine",
+   "route": "#read/machine-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-3-2",
+   "track": "machine",
+   "route": "#read/machine-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-3-3",
+   "track": "machine",
+   "route": "#read/machine-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-3-quiz",
+   "track": "machine",
+   "route": "#read/machine-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-master-1",
+   "track": "machine",
+   "route": "#read/machine-master-1",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-master-2",
+   "track": "machine",
+   "route": "#read/machine-master-2",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-master-3",
+   "track": "machine",
+   "route": "#read/machine-master-3",
+   "edition": "reader"
+  },
+  {
+   "id": "machine-master-quiz",
+   "track": "machine",
+   "route": "#read/machine-master-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-0-magie",
+   "track": "html",
+   "route": "#read/html-0-magie",
+   "edition": "reader"
+  },
+  {
+   "id": "html-0-1",
+   "track": "html",
+   "route": "#read/html-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-0-2",
+   "track": "html",
+   "route": "#read/html-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-0-3",
+   "track": "html",
+   "route": "#read/html-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-0-4",
+   "track": "html",
+   "route": "#read/html-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-0-5",
+   "track": "html",
+   "route": "#read/html-0-5",
+   "edition": "reader"
+  },
+  {
+   "id": "html-0-quiz",
+   "track": "html",
+   "route": "#read/html-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-1-1",
+   "track": "html",
+   "route": "#read/html-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-1-2",
+   "track": "html",
+   "route": "#read/html-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-1-3",
+   "track": "html",
+   "route": "#read/html-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-1-4",
+   "track": "html",
+   "route": "#read/html-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-1-quiz",
+   "track": "html",
+   "route": "#read/html-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-2-1",
+   "track": "html",
+   "route": "#read/html-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-2-2",
+   "track": "html",
+   "route": "#read/html-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-2-3",
+   "track": "html",
+   "route": "#read/html-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-2-4",
+   "track": "html",
+   "route": "#read/html-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-2-5",
+   "track": "html",
+   "route": "#read/html-2-5",
+   "edition": "reader"
+  },
+  {
+   "id": "html-2-quiz",
+   "track": "html",
+   "route": "#read/html-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-3-1",
+   "track": "html",
+   "route": "#read/html-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-3-2",
+   "track": "html",
+   "route": "#read/html-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-3-3",
+   "track": "html",
+   "route": "#read/html-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-3-4",
+   "track": "html",
+   "route": "#read/html-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-3-quiz",
+   "track": "html",
+   "route": "#read/html-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-4-1",
+   "track": "html",
+   "route": "#read/html-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-4-2",
+   "track": "html",
+   "route": "#read/html-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-4-3",
+   "track": "html",
+   "route": "#read/html-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-4-4",
+   "track": "html",
+   "route": "#read/html-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-4-quiz",
+   "track": "html",
+   "route": "#read/html-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-5-1",
+   "track": "html",
+   "route": "#read/html-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-5-2",
+   "track": "html",
+   "route": "#read/html-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-5-3",
+   "track": "html",
+   "route": "#read/html-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-5-4",
+   "track": "html",
+   "route": "#read/html-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-5-quiz",
+   "track": "html",
+   "route": "#read/html-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-6-1",
+   "track": "html",
+   "route": "#read/html-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-6-2",
+   "track": "html",
+   "route": "#read/html-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-6-3",
+   "track": "html",
+   "route": "#read/html-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-6-4",
+   "track": "html",
+   "route": "#read/html-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-6-5",
+   "track": "html",
+   "route": "#read/html-6-5",
+   "edition": "reader"
+  },
+  {
+   "id": "html-6-quiz",
+   "track": "html",
+   "route": "#read/html-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-7-1",
+   "track": "html",
+   "route": "#read/html-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-7-2",
+   "track": "html",
+   "route": "#read/html-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-7-3",
+   "track": "html",
+   "route": "#read/html-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-7-4",
+   "track": "html",
+   "route": "#read/html-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-7-5",
+   "track": "html",
+   "route": "#read/html-7-5",
+   "edition": "reader"
+  },
+  {
+   "id": "html-7-quiz",
+   "track": "html",
+   "route": "#read/html-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-8-1",
+   "track": "html",
+   "route": "#read/html-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-8-2",
+   "track": "html",
+   "route": "#read/html-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-8-3",
+   "track": "html",
+   "route": "#read/html-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-8-4",
+   "track": "html",
+   "route": "#read/html-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-8-5",
+   "track": "html",
+   "route": "#read/html-8-5",
+   "edition": "reader"
+  },
+  {
+   "id": "html-8-quiz",
+   "track": "html",
+   "route": "#read/html-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-9-1",
+   "track": "html",
+   "route": "#read/html-9-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-9-2",
+   "track": "html",
+   "route": "#read/html-9-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-9-3",
+   "track": "html",
+   "route": "#read/html-9-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-9-4",
+   "track": "html",
+   "route": "#read/html-9-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-9-5",
+   "track": "html",
+   "route": "#read/html-9-5",
+   "edition": "reader"
+  },
+  {
+   "id": "html-9-quiz",
+   "track": "html",
+   "route": "#read/html-9-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "html-master-1",
+   "track": "html",
+   "route": "#read/html-master-1",
+   "edition": "reader"
+  },
+  {
+   "id": "html-master-2",
+   "track": "html",
+   "route": "#read/html-master-2",
+   "edition": "reader"
+  },
+  {
+   "id": "html-master-3",
+   "track": "html",
+   "route": "#read/html-master-3",
+   "edition": "reader"
+  },
+  {
+   "id": "html-master-4",
+   "track": "html",
+   "route": "#read/html-master-4",
+   "edition": "reader"
+  },
+  {
+   "id": "html-master-quiz",
+   "track": "html",
+   "route": "#read/html-master-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-0-1",
+   "track": "python",
+   "route": "#read/py-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-0-2",
+   "track": "python",
+   "route": "#read/py-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-0-3",
+   "track": "python",
+   "route": "#read/py-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-0-4",
+   "track": "python",
+   "route": "#read/py-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-0-quiz",
+   "track": "python",
+   "route": "#read/py-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-1-1",
+   "track": "python",
+   "route": "#read/py-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-1-2",
+   "track": "python",
+   "route": "#read/py-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-1-3",
+   "track": "python",
+   "route": "#read/py-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-1-4",
+   "track": "python",
+   "route": "#read/py-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-1-5",
+   "track": "python",
+   "route": "#read/py-1-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-1-quiz",
+   "track": "python",
+   "route": "#read/py-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-2-1",
+   "track": "python",
+   "route": "#read/py-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-2-2",
+   "track": "python",
+   "route": "#read/py-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-2-3",
+   "track": "python",
+   "route": "#read/py-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-2-4",
+   "track": "python",
+   "route": "#read/py-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-2-quiz",
+   "track": "python",
+   "route": "#read/py-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-3-1",
+   "track": "python",
+   "route": "#read/py-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-3-2",
+   "track": "python",
+   "route": "#read/py-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-3-3",
+   "track": "python",
+   "route": "#read/py-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-3-4",
+   "track": "python",
+   "route": "#read/py-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-3-quiz",
+   "track": "python",
+   "route": "#read/py-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-4-1",
+   "track": "python",
+   "route": "#read/py-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-4-2",
+   "track": "python",
+   "route": "#read/py-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-4-3",
+   "track": "python",
+   "route": "#read/py-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-4-4",
+   "track": "python",
+   "route": "#read/py-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-4-5",
+   "track": "python",
+   "route": "#read/py-4-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-4-quiz",
+   "track": "python",
+   "route": "#read/py-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-5-1",
+   "track": "python",
+   "route": "#read/py-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-5-2",
+   "track": "python",
+   "route": "#read/py-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-5-3",
+   "track": "python",
+   "route": "#read/py-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-5-4",
+   "track": "python",
+   "route": "#read/py-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-5-5",
+   "track": "python",
+   "route": "#read/py-5-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-5-quiz",
+   "track": "python",
+   "route": "#read/py-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-6-1",
+   "track": "python",
+   "route": "#read/py-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-6-2",
+   "track": "python",
+   "route": "#read/py-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-6-3",
+   "track": "python",
+   "route": "#read/py-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-6-4",
+   "track": "python",
+   "route": "#read/py-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-6-5",
+   "track": "python",
+   "route": "#read/py-6-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-6-quiz",
+   "track": "python",
+   "route": "#read/py-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-7-1",
+   "track": "python",
+   "route": "#read/py-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-7-2",
+   "track": "python",
+   "route": "#read/py-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-7-3",
+   "track": "python",
+   "route": "#read/py-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-7-4",
+   "track": "python",
+   "route": "#read/py-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-7-5",
+   "track": "python",
+   "route": "#read/py-7-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-7-quiz",
+   "track": "python",
+   "route": "#read/py-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-8-1",
+   "track": "python",
+   "route": "#read/py-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-8-2",
+   "track": "python",
+   "route": "#read/py-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-8-3",
+   "track": "python",
+   "route": "#read/py-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-8-4",
+   "track": "python",
+   "route": "#read/py-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-8-5",
+   "track": "python",
+   "route": "#read/py-8-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-8-quiz",
+   "track": "python",
+   "route": "#read/py-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-9-1",
+   "track": "python",
+   "route": "#read/py-9-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-9-2",
+   "track": "python",
+   "route": "#read/py-9-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-9-3",
+   "track": "python",
+   "route": "#read/py-9-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-9-4",
+   "track": "python",
+   "route": "#read/py-9-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-9-5",
+   "track": "python",
+   "route": "#read/py-9-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-9-quiz",
+   "track": "python",
+   "route": "#read/py-9-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-master-1",
+   "track": "python",
+   "route": "#read/py-master-1",
+   "edition": "reader"
+  },
+  {
+   "id": "py-master-2",
+   "track": "python",
+   "route": "#read/py-master-2",
+   "edition": "reader"
+  },
+  {
+   "id": "py-master-3",
+   "track": "python",
+   "route": "#read/py-master-3",
+   "edition": "reader"
+  },
+  {
+   "id": "py-master-4",
+   "track": "python",
+   "route": "#read/py-master-4",
+   "edition": "reader"
+  },
+  {
+   "id": "py-master-5",
+   "track": "python",
+   "route": "#read/py-master-5",
+   "edition": "reader"
+  },
+  {
+   "id": "py-master-quiz",
+   "track": "python",
+   "route": "#read/py-master-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "py-master-roentgen",
+   "track": "python",
+   "route": "#read/py-master-roentgen",
+   "edition": "reader"
+  },
+  {
+   "id": "js-0-1",
+   "track": "js",
+   "route": "#read/js-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-0-2",
+   "track": "js",
+   "route": "#read/js-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-0-3",
+   "track": "js",
+   "route": "#read/js-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-0-quiz",
+   "track": "js",
+   "route": "#read/js-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-1-1",
+   "track": "js",
+   "route": "#read/js-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-1-2",
+   "track": "js",
+   "route": "#read/js-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-1-3",
+   "track": "js",
+   "route": "#read/js-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-1-4",
+   "track": "js",
+   "route": "#read/js-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-1-quiz",
+   "track": "js",
+   "route": "#read/js-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-2-1",
+   "track": "js",
+   "route": "#read/js-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-2-2",
+   "track": "js",
+   "route": "#read/js-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-2-3",
+   "track": "js",
+   "route": "#read/js-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-2-4",
+   "track": "js",
+   "route": "#read/js-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-2-5",
+   "track": "js",
+   "route": "#read/js-2-5",
+   "edition": "reader"
+  },
+  {
+   "id": "js-2-quiz",
+   "track": "js",
+   "route": "#read/js-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-3-1",
+   "track": "js",
+   "route": "#read/js-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-3-2",
+   "track": "js",
+   "route": "#read/js-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-3-3",
+   "track": "js",
+   "route": "#read/js-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-3-4",
+   "track": "js",
+   "route": "#read/js-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-3-quiz",
+   "track": "js",
+   "route": "#read/js-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-4-1",
+   "track": "js",
+   "route": "#read/js-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-4-2",
+   "track": "js",
+   "route": "#read/js-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-4-3",
+   "track": "js",
+   "route": "#read/js-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-4-4",
+   "track": "js",
+   "route": "#read/js-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-4-quiz",
+   "track": "js",
+   "route": "#read/js-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-5-1",
+   "track": "js",
+   "route": "#read/js-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-5-2",
+   "track": "js",
+   "route": "#read/js-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-5-3",
+   "track": "js",
+   "route": "#read/js-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-5-4",
+   "track": "js",
+   "route": "#read/js-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-5-5",
+   "track": "js",
+   "route": "#read/js-5-5",
+   "edition": "reader"
+  },
+  {
+   "id": "js-5-quiz",
+   "track": "js",
+   "route": "#read/js-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-6-1",
+   "track": "js",
+   "route": "#read/js-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-6-2",
+   "track": "js",
+   "route": "#read/js-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-6-3",
+   "track": "js",
+   "route": "#read/js-6-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "js-6-4",
+   "track": "js",
+   "route": "#read/js-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-6-5",
+   "track": "js",
+   "route": "#read/js-6-5",
+   "edition": "reader"
+  },
+  {
+   "id": "js-6-quiz",
+   "track": "js",
+   "route": "#read/js-6-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "js-6-luege",
+   "track": "js",
+   "route": "#read/js-6-luege",
+   "edition": "reader"
+  },
+  {
+   "id": "js-7-1",
+   "track": "js",
+   "route": "#read/js-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-7-2",
+   "track": "js",
+   "route": "#read/js-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-7-3",
+   "track": "js",
+   "route": "#read/js-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-7-4",
+   "track": "js",
+   "route": "#read/js-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-7-5",
+   "track": "js",
+   "route": "#read/js-7-5",
+   "edition": "reader"
+  },
+  {
+   "id": "js-7-6",
+   "track": "js",
+   "route": "#read/js-7-6",
+   "edition": "reader"
+  },
+  {
+   "id": "js-7-quiz",
+   "track": "js",
+   "route": "#read/js-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-8-1",
+   "track": "js",
+   "route": "#read/js-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-8-2",
+   "track": "js",
+   "route": "#read/js-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-8-3",
+   "track": "js",
+   "route": "#read/js-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-8-4",
+   "track": "js",
+   "route": "#read/js-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-8-5",
+   "track": "js",
+   "route": "#read/js-8-5",
+   "edition": "reader"
+  },
+  {
+   "id": "js-8-quiz",
+   "track": "js",
+   "route": "#read/js-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-9-1",
+   "track": "js",
+   "route": "#read/js-9-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-9-2",
+   "track": "js",
+   "route": "#read/js-9-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-9-3",
+   "track": "js",
+   "route": "#read/js-9-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-9-4",
+   "track": "js",
+   "route": "#read/js-9-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-9-5",
+   "track": "js",
+   "route": "#read/js-9-5",
+   "edition": "reader"
+  },
+  {
+   "id": "js-9-quiz",
+   "track": "js",
+   "route": "#read/js-9-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "js-10-1",
+   "track": "js",
+   "route": "#read/js-10-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-10-2",
+   "track": "js",
+   "route": "#read/js-10-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-10-3",
+   "track": "js",
+   "route": "#read/js-10-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-10-4",
+   "track": "js",
+   "route": "#read/js-10-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-10-5",
+   "track": "js",
+   "route": "#read/js-10-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "js-10-quiz",
+   "track": "js",
+   "route": "#read/js-10-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "js-master-1",
+   "track": "js",
+   "route": "#read/js-master-1",
+   "edition": "reader"
+  },
+  {
+   "id": "js-master-2",
+   "track": "js",
+   "route": "#read/js-master-2",
+   "edition": "reader"
+  },
+  {
+   "id": "js-master-3",
+   "track": "js",
+   "route": "#read/js-master-3",
+   "edition": "reader"
+  },
+  {
+   "id": "js-master-4",
+   "track": "js",
+   "route": "#read/js-master-4",
+   "edition": "reader"
+  },
+  {
+   "id": "js-master-5",
+   "track": "js",
+   "route": "#read/js-master-5",
+   "edition": "reader"
+  },
+  {
+   "id": "js-master-quiz",
+   "track": "js",
+   "route": "#read/js-master-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "sec-0-1",
+   "track": "sec",
+   "route": "#read/sec-0-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-0-2",
+   "track": "sec",
+   "route": "#read/sec-0-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-0-3",
+   "track": "sec",
+   "route": "#read/sec-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "sec-0-4",
+   "track": "sec",
+   "route": "#read/sec-0-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-0-5",
+   "track": "sec",
+   "route": "#read/sec-0-5",
+   "edition": "reader"
+  },
+  {
+   "id": "sec-0-6",
+   "track": "sec",
+   "route": "#read/sec-0-6",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-0-quiz",
+   "track": "sec",
+   "route": "#read/sec-0-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-1",
+   "track": "sec",
+   "route": "#read/sec-1-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-2",
+   "track": "sec",
+   "route": "#read/sec-1-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-3",
+   "track": "sec",
+   "route": "#read/sec-1-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-4",
+   "track": "sec",
+   "route": "#read/sec-1-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-5",
+   "track": "sec",
+   "route": "#read/sec-1-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-6",
+   "track": "sec",
+   "route": "#read/sec-1-6",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-7",
+   "track": "sec",
+   "route": "#read/sec-1-7",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-8",
+   "track": "sec",
+   "route": "#read/sec-1-8",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-1-quiz",
+   "track": "sec",
+   "route": "#read/sec-1-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-2-1",
+   "track": "sec",
+   "route": "#read/sec-2-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-2-2",
+   "track": "sec",
+   "route": "#read/sec-2-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-2-3",
+   "track": "sec",
+   "route": "#read/sec-2-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-2-4",
+   "track": "sec",
+   "route": "#read/sec-2-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-2-5",
+   "track": "sec",
+   "route": "#read/sec-2-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-2-6",
+   "track": "sec",
+   "route": "#read/sec-2-6",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-2-quiz",
+   "track": "sec",
+   "route": "#read/sec-2-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-3-1",
+   "track": "sec",
+   "route": "#read/sec-3-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-3-2",
+   "track": "sec",
+   "route": "#read/sec-3-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-3-3",
+   "track": "sec",
+   "route": "#read/sec-3-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-3-4",
+   "track": "sec",
+   "route": "#read/sec-3-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-3-5",
+   "track": "sec",
+   "route": "#read/sec-3-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-3-6",
+   "track": "sec",
+   "route": "#read/sec-3-6",
+   "edition": "reader"
+  },
+  {
+   "id": "sec-3-quiz",
+   "track": "sec",
+   "route": "#read/sec-3-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-4-1",
+   "track": "sec",
+   "route": "#read/sec-4-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-4-2",
+   "track": "sec",
+   "route": "#read/sec-4-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-4-3",
+   "track": "sec",
+   "route": "#read/sec-4-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-4-4",
+   "track": "sec",
+   "route": "#read/sec-4-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-4-5",
+   "track": "sec",
+   "route": "#read/sec-4-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-4-6",
+   "track": "sec",
+   "route": "#read/sec-4-6",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-1",
+   "track": "sec",
+   "route": "#read/sec-5-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-2",
+   "track": "sec",
+   "route": "#read/sec-5-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-3",
+   "track": "sec",
+   "route": "#read/sec-5-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-4",
+   "track": "sec",
+   "route": "#read/sec-5-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-5",
+   "track": "sec",
+   "route": "#read/sec-5-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-6",
+   "track": "sec",
+   "route": "#read/sec-5-6",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-7",
+   "track": "sec",
+   "route": "#read/sec-5-7",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-8",
+   "track": "sec",
+   "route": "#read/sec-5-8",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-10",
+   "track": "sec",
+   "route": "#read/sec-5-10",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-5-9",
+   "track": "sec",
+   "route": "#read/sec-5-9",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-6-1",
+   "track": "sec",
+   "route": "#read/sec-6-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-6-2",
+   "track": "sec",
+   "route": "#read/sec-6-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-6-3",
+   "track": "sec",
+   "route": "#read/sec-6-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-6-4",
+   "track": "sec",
+   "route": "#read/sec-6-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-7-1",
+   "track": "sec",
+   "route": "#read/sec-7-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-7-2",
+   "track": "sec",
+   "route": "#read/sec-7-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-7-3",
+   "track": "sec",
+   "route": "#read/sec-7-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-7-4",
+   "track": "sec",
+   "route": "#read/sec-7-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-8-1",
+   "track": "sec",
+   "route": "#read/sec-8-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-8-2",
+   "track": "sec",
+   "route": "#read/sec-8-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-8-3",
+   "track": "sec",
+   "route": "#read/sec-8-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-8-4",
+   "track": "sec",
+   "route": "#read/sec-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "sec-9-1",
+   "track": "sec",
+   "route": "#read/sec-9-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-9-2",
+   "track": "sec",
+   "route": "#read/sec-9-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-9-3",
+   "track": "sec",
+   "route": "#read/sec-9-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-9-4",
+   "track": "sec",
+   "route": "#read/sec-9-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-9-quiz",
+   "track": "sec",
+   "route": "#read/sec-9-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-10-1",
+   "track": "sec",
+   "route": "#read/sec-10-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-10-2",
+   "track": "sec",
+   "route": "#read/sec-10-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-10-3",
+   "track": "sec",
+   "route": "#read/sec-10-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-10-4",
+   "track": "sec",
+   "route": "#read/sec-10-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-10-5",
+   "track": "sec",
+   "route": "#read/sec-10-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-10-6",
+   "track": "sec",
+   "route": "#read/sec-10-6",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-10-quiz",
+   "track": "sec",
+   "route": "#read/sec-10-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-11-1",
+   "track": "sec",
+   "route": "#read/sec-11-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-11-2",
+   "track": "sec",
+   "route": "#read/sec-11-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-11-3",
+   "track": "sec",
+   "route": "#read/sec-11-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-11-4",
+   "track": "sec",
+   "route": "#read/sec-11-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-11-5",
+   "track": "sec",
+   "route": "#read/sec-11-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-11-6",
+   "track": "sec",
+   "route": "#read/sec-11-6",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-11-quiz",
+   "track": "sec",
+   "route": "#read/sec-11-quiz",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-master-1",
+   "track": "sec",
+   "route": "#read/sec-master-1",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-master-2",
+   "track": "sec",
+   "route": "#read/sec-master-2",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-master-3",
+   "track": "sec",
+   "route": "#read/sec-master-3",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-master-4",
+   "track": "sec",
+   "route": "#read/sec-master-4",
+   "edition": "defensive"
+  },
+  {
+   "id": "sec-master-5",
+   "track": "sec",
+   "route": "#read/sec-master-5",
+   "edition": "defensive"
+  },
+  {
+   "id": "math-0-1",
+   "track": "math",
+   "route": "#read/math-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-0-2",
+   "track": "math",
+   "route": "#read/math-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-0-3",
+   "track": "math",
+   "route": "#read/math-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-0-4",
+   "track": "math",
+   "route": "#read/math-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-0-5",
+   "track": "math",
+   "route": "#read/math-0-5",
+   "edition": "reader"
+  },
+  {
+   "id": "math-0-quiz",
+   "track": "math",
+   "route": "#read/math-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-1-1",
+   "track": "math",
+   "route": "#read/math-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-1-2",
+   "track": "math",
+   "route": "#read/math-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-1-3",
+   "track": "math",
+   "route": "#read/math-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-1-4",
+   "track": "math",
+   "route": "#read/math-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-1-5",
+   "track": "math",
+   "route": "#read/math-1-5",
+   "edition": "reader"
+  },
+  {
+   "id": "math-1-quiz",
+   "track": "math",
+   "route": "#read/math-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-2-1",
+   "track": "math",
+   "route": "#read/math-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-2-2",
+   "track": "math",
+   "route": "#read/math-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-2-3",
+   "track": "math",
+   "route": "#read/math-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-2-4",
+   "track": "math",
+   "route": "#read/math-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-2-quiz",
+   "track": "math",
+   "route": "#read/math-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-3-1",
+   "track": "math",
+   "route": "#read/math-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-3-2",
+   "track": "math",
+   "route": "#read/math-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-3-3",
+   "track": "math",
+   "route": "#read/math-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-3-4",
+   "track": "math",
+   "route": "#read/math-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-3-quiz",
+   "track": "math",
+   "route": "#read/math-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-4-1",
+   "track": "math",
+   "route": "#read/math-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-4-2",
+   "track": "math",
+   "route": "#read/math-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-4-3",
+   "track": "math",
+   "route": "#read/math-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-4-4",
+   "track": "math",
+   "route": "#read/math-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-4-quiz",
+   "track": "math",
+   "route": "#read/math-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-5-1",
+   "track": "math",
+   "route": "#read/math-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-5-2",
+   "track": "math",
+   "route": "#read/math-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-5-3",
+   "track": "math",
+   "route": "#read/math-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-5-4",
+   "track": "math",
+   "route": "#read/math-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-5-quiz",
+   "track": "math",
+   "route": "#read/math-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-6-1",
+   "track": "math",
+   "route": "#read/math-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-6-2",
+   "track": "math",
+   "route": "#read/math-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-6-3",
+   "track": "math",
+   "route": "#read/math-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-6-4",
+   "track": "math",
+   "route": "#read/math-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-6-quiz",
+   "track": "math",
+   "route": "#read/math-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-7-1",
+   "track": "math",
+   "route": "#read/math-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-7-2",
+   "track": "math",
+   "route": "#read/math-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-7-3",
+   "track": "math",
+   "route": "#read/math-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-7-4",
+   "track": "math",
+   "route": "#read/math-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-7-quiz",
+   "track": "math",
+   "route": "#read/math-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-8-1",
+   "track": "math",
+   "route": "#read/math-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-8-2",
+   "track": "math",
+   "route": "#read/math-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-8-3",
+   "track": "math",
+   "route": "#read/math-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-8-4",
+   "track": "math",
+   "route": "#read/math-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-8-quiz",
+   "track": "math",
+   "route": "#read/math-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-9-1",
+   "track": "math",
+   "route": "#read/math-9-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-9-2",
+   "track": "math",
+   "route": "#read/math-9-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-9-3",
+   "track": "math",
+   "route": "#read/math-9-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-9-4",
+   "track": "math",
+   "route": "#read/math-9-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-9-quiz",
+   "track": "math",
+   "route": "#read/math-9-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-10-1",
+   "track": "math",
+   "route": "#read/math-10-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-10-2",
+   "track": "math",
+   "route": "#read/math-10-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-10-3",
+   "track": "math",
+   "route": "#read/math-10-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-10-4",
+   "track": "math",
+   "route": "#read/math-10-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-10-quiz",
+   "track": "math",
+   "route": "#read/math-10-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-1",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-1",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-1-quiz",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-2",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-2",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-2-quiz",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-3",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-3",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-3-quiz",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-4",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-4",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-4-quiz",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-5",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-5",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-5-quiz",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-6",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-6",
+   "edition": "reader"
+  },
+  {
+   "id": "math-realität-6-quiz",
+   "track": "math",
+   "route": "#read/math-realit%C3%A4t-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-organisch-1",
+   "track": "mktg",
+   "route": "#read/mktg-organisch-1",
+   "edition": "reader",
+   "portalRoute": "#read/mktg-organisch-1/portal"
+  },
+  {
+   "id": "mktg-organisch-2",
+   "track": "mktg",
+   "route": "#read/mktg-organisch-2",
+   "edition": "reader",
+   "portalRoute": "#read/mktg-organisch-2/portal"
+  },
+  {
+   "id": "mktg-organisch-3",
+   "track": "mktg",
+   "route": "#read/mktg-organisch-3",
+   "edition": "reader",
+   "portalRoute": "#read/mktg-organisch-3/portal"
+  },
+  {
+   "id": "mktg-organisch-4",
+   "track": "mktg",
+   "route": "#read/mktg-organisch-4",
+   "edition": "reader",
+   "portalRoute": "#read/mktg-organisch-4/portal"
+  },
+  {
+   "id": "mktg-organisch-5",
+   "track": "mktg",
+   "route": "#read/mktg-organisch-5",
+   "edition": "reader",
+   "portalRoute": "#read/mktg-organisch-5/portal"
+  },
+  {
+   "id": "mktg-organisch-q",
+   "track": "mktg",
+   "route": "#read/mktg-organisch-q",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-0-1",
+   "track": "mktg",
+   "route": "#read/mktg-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-0-2",
+   "track": "mktg",
+   "route": "#read/mktg-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-0-3",
+   "track": "mktg",
+   "route": "#read/mktg-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-0-4",
+   "track": "mktg",
+   "route": "#read/mktg-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-0-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-1-1",
+   "track": "mktg",
+   "route": "#read/mktg-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-1-2",
+   "track": "mktg",
+   "route": "#read/mktg-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-1-3",
+   "track": "mktg",
+   "route": "#read/mktg-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-1-4",
+   "track": "mktg",
+   "route": "#read/mktg-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-1-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-2-1",
+   "track": "mktg",
+   "route": "#read/mktg-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-2-2",
+   "track": "mktg",
+   "route": "#read/mktg-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-2-3",
+   "track": "mktg",
+   "route": "#read/mktg-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-2-4",
+   "track": "mktg",
+   "route": "#read/mktg-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-2-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-3-1",
+   "track": "mktg",
+   "route": "#read/mktg-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-3-2",
+   "track": "mktg",
+   "route": "#read/mktg-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-3-3",
+   "track": "mktg",
+   "route": "#read/mktg-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-3-4",
+   "track": "mktg",
+   "route": "#read/mktg-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-3-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-4-1",
+   "track": "mktg",
+   "route": "#read/mktg-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-4-2",
+   "track": "mktg",
+   "route": "#read/mktg-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-4-3",
+   "track": "mktg",
+   "route": "#read/mktg-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-4-4",
+   "track": "mktg",
+   "route": "#read/mktg-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-4-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-5-1",
+   "track": "mktg",
+   "route": "#read/mktg-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-5-2",
+   "track": "mktg",
+   "route": "#read/mktg-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-5-3",
+   "track": "mktg",
+   "route": "#read/mktg-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-5-4",
+   "track": "mktg",
+   "route": "#read/mktg-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-5-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-6-1",
+   "track": "mktg",
+   "route": "#read/mktg-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-6-2",
+   "track": "mktg",
+   "route": "#read/mktg-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-6-3",
+   "track": "mktg",
+   "route": "#read/mktg-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-6-4",
+   "track": "mktg",
+   "route": "#read/mktg-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-6-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-7-1",
+   "track": "mktg",
+   "route": "#read/mktg-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-7-2",
+   "track": "mktg",
+   "route": "#read/mktg-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-7-3",
+   "track": "mktg",
+   "route": "#read/mktg-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-7-4",
+   "track": "mktg",
+   "route": "#read/mktg-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-7-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-8-1",
+   "track": "mktg",
+   "route": "#read/mktg-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-8-2",
+   "track": "mktg",
+   "route": "#read/mktg-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-8-3",
+   "track": "mktg",
+   "route": "#read/mktg-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-8-4",
+   "track": "mktg",
+   "route": "#read/mktg-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-8-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-9-1",
+   "track": "mktg",
+   "route": "#read/mktg-9-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-9-2",
+   "track": "mktg",
+   "route": "#read/mktg-9-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-9-3",
+   "track": "mktg",
+   "route": "#read/mktg-9-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-9-4",
+   "track": "mktg",
+   "route": "#read/mktg-9-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-9-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-9-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-10-1",
+   "track": "mktg",
+   "route": "#read/mktg-10-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-10-2",
+   "track": "mktg",
+   "route": "#read/mktg-10-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-10-3",
+   "track": "mktg",
+   "route": "#read/mktg-10-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-10-4",
+   "track": "mktg",
+   "route": "#read/mktg-10-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-10-5",
+   "track": "mktg",
+   "route": "#read/mktg-10-5",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-10-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-10-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-11-1",
+   "track": "mktg",
+   "route": "#read/mktg-11-1",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-11-2",
+   "track": "mktg",
+   "route": "#read/mktg-11-2",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-11-3",
+   "track": "mktg",
+   "route": "#read/mktg-11-3",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-11-4",
+   "track": "mktg",
+   "route": "#read/mktg-11-4",
+   "edition": "reader"
+  },
+  {
+   "id": "mktg-11-quiz",
+   "track": "mktg",
+   "route": "#read/mktg-11-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-0-1",
+   "track": "seo",
+   "route": "#read/seo-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-0-2",
+   "track": "seo",
+   "route": "#read/seo-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-0-3",
+   "track": "seo",
+   "route": "#read/seo-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-0-quiz",
+   "track": "seo",
+   "route": "#read/seo-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-1-1",
+   "track": "seo",
+   "route": "#read/seo-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-1-2",
+   "track": "seo",
+   "route": "#read/seo-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-1-3",
+   "track": "seo",
+   "route": "#read/seo-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-1-4",
+   "track": "seo",
+   "route": "#read/seo-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-1-quiz",
+   "track": "seo",
+   "route": "#read/seo-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-2-1",
+   "track": "seo",
+   "route": "#read/seo-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-2-2",
+   "track": "seo",
+   "route": "#read/seo-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-2-3",
+   "track": "seo",
+   "route": "#read/seo-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-2-4",
+   "track": "seo",
+   "route": "#read/seo-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-2-quiz",
+   "track": "seo",
+   "route": "#read/seo-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-3-1",
+   "track": "seo",
+   "route": "#read/seo-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-3-2",
+   "track": "seo",
+   "route": "#read/seo-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-3-3",
+   "track": "seo",
+   "route": "#read/seo-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-3-4",
+   "track": "seo",
+   "route": "#read/seo-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-3-quiz",
+   "track": "seo",
+   "route": "#read/seo-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-4-1",
+   "track": "seo",
+   "route": "#read/seo-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-4-2",
+   "track": "seo",
+   "route": "#read/seo-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-4-3",
+   "track": "seo",
+   "route": "#read/seo-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-4-4",
+   "track": "seo",
+   "route": "#read/seo-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-4-quiz",
+   "track": "seo",
+   "route": "#read/seo-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-5-1",
+   "track": "seo",
+   "route": "#read/seo-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-5-2",
+   "track": "seo",
+   "route": "#read/seo-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-5-3",
+   "track": "seo",
+   "route": "#read/seo-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-5-4",
+   "track": "seo",
+   "route": "#read/seo-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-5-quiz",
+   "track": "seo",
+   "route": "#read/seo-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-6-1",
+   "track": "seo",
+   "route": "#read/seo-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-6-2",
+   "track": "seo",
+   "route": "#read/seo-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-6-3",
+   "track": "seo",
+   "route": "#read/seo-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-6-4",
+   "track": "seo",
+   "route": "#read/seo-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-6-quiz",
+   "track": "seo",
+   "route": "#read/seo-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-7-1",
+   "track": "seo",
+   "route": "#read/seo-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-7-2",
+   "track": "seo",
+   "route": "#read/seo-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-7-3",
+   "track": "seo",
+   "route": "#read/seo-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-7-4",
+   "track": "seo",
+   "route": "#read/seo-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-7-quiz",
+   "track": "seo",
+   "route": "#read/seo-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-8-1",
+   "track": "seo",
+   "route": "#read/seo-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-8-2",
+   "track": "seo",
+   "route": "#read/seo-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-8-3",
+   "track": "seo",
+   "route": "#read/seo-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-8-4",
+   "track": "seo",
+   "route": "#read/seo-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-8-quiz",
+   "track": "seo",
+   "route": "#read/seo-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-9-1",
+   "track": "seo",
+   "route": "#read/seo-9-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-9-2",
+   "track": "seo",
+   "route": "#read/seo-9-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-9-3",
+   "track": "seo",
+   "route": "#read/seo-9-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-9-4",
+   "track": "seo",
+   "route": "#read/seo-9-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-9-quiz",
+   "track": "seo",
+   "route": "#read/seo-9-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-10-1",
+   "track": "seo",
+   "route": "#read/seo-10-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-10-2",
+   "track": "seo",
+   "route": "#read/seo-10-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-10-3",
+   "track": "seo",
+   "route": "#read/seo-10-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-10-4",
+   "track": "seo",
+   "route": "#read/seo-10-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-10-quiz",
+   "track": "seo",
+   "route": "#read/seo-10-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-11-1",
+   "track": "seo",
+   "route": "#read/seo-11-1",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-11-2",
+   "track": "seo",
+   "route": "#read/seo-11-2",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-11-3",
+   "track": "seo",
+   "route": "#read/seo-11-3",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-11-4",
+   "track": "seo",
+   "route": "#read/seo-11-4",
+   "edition": "reader"
+  },
+  {
+   "id": "seo-11-quiz",
+   "track": "seo",
+   "route": "#read/seo-11-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-0-1",
+   "track": "proj",
+   "route": "#read/proj-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-0-2",
+   "track": "proj",
+   "route": "#read/proj-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-0-3",
+   "track": "proj",
+   "route": "#read/proj-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-0-4",
+   "track": "proj",
+   "route": "#read/proj-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-0-5",
+   "track": "proj",
+   "route": "#read/proj-0-5",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-1-1",
+   "track": "proj",
+   "route": "#read/proj-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-1-2",
+   "track": "proj",
+   "route": "#read/proj-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-1-3",
+   "track": "proj",
+   "route": "#read/proj-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-1-4",
+   "track": "proj",
+   "route": "#read/proj-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-2-1",
+   "track": "proj",
+   "route": "#read/proj-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-2-2",
+   "track": "proj",
+   "route": "#read/proj-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-2-3",
+   "track": "proj",
+   "route": "#read/proj-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-2-4",
+   "track": "proj",
+   "route": "#read/proj-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-3-1",
+   "track": "proj",
+   "route": "#read/proj-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-3-2",
+   "track": "proj",
+   "route": "#read/proj-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-3-3",
+   "track": "proj",
+   "route": "#read/proj-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-3-4",
+   "track": "proj",
+   "route": "#read/proj-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-4-1",
+   "track": "proj",
+   "route": "#read/proj-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-4-2",
+   "track": "proj",
+   "route": "#read/proj-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-4-3",
+   "track": "proj",
+   "route": "#read/proj-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-4-4",
+   "track": "proj",
+   "route": "#read/proj-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-5-1",
+   "track": "proj",
+   "route": "#read/proj-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-5-2",
+   "track": "proj",
+   "route": "#read/proj-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-5-3",
+   "track": "proj",
+   "route": "#read/proj-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-5-4",
+   "track": "proj",
+   "route": "#read/proj-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-6-1",
+   "track": "proj",
+   "route": "#read/proj-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-6-2",
+   "track": "proj",
+   "route": "#read/proj-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-6-3",
+   "track": "proj",
+   "route": "#read/proj-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-7-1",
+   "track": "proj",
+   "route": "#read/proj-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-7-2",
+   "track": "proj",
+   "route": "#read/proj-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-7-3",
+   "track": "proj",
+   "route": "#read/proj-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-master-1",
+   "track": "proj",
+   "route": "#read/proj-master-1",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-master-2",
+   "track": "proj",
+   "route": "#read/proj-master-2",
+   "edition": "reader"
+  },
+  {
+   "id": "proj-master-3",
+   "track": "proj",
+   "route": "#read/proj-master-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-0-1",
+   "track": "srv",
+   "route": "#read/srv-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-0-2",
+   "track": "srv",
+   "route": "#read/srv-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-0-3",
+   "track": "srv",
+   "route": "#read/srv-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-0-4",
+   "track": "srv",
+   "route": "#read/srv-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-1-1",
+   "track": "srv",
+   "route": "#read/srv-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-1-2",
+   "track": "srv",
+   "route": "#read/srv-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-1-3",
+   "track": "srv",
+   "route": "#read/srv-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-1-4",
+   "track": "srv",
+   "route": "#read/srv-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-1-quiz",
+   "track": "srv",
+   "route": "#read/srv-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-2-1",
+   "track": "srv",
+   "route": "#read/srv-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-2-2",
+   "track": "srv",
+   "route": "#read/srv-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-2-3",
+   "track": "srv",
+   "route": "#read/srv-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-2-quiz",
+   "track": "srv",
+   "route": "#read/srv-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-1",
+   "track": "srv",
+   "route": "#read/srv-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-2",
+   "track": "srv",
+   "route": "#read/srv-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-3",
+   "track": "srv",
+   "route": "#read/srv-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-4",
+   "track": "srv",
+   "route": "#read/srv-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-5",
+   "track": "srv",
+   "route": "#read/srv-3-5",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-6",
+   "track": "srv",
+   "route": "#read/srv-3-6",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-7",
+   "track": "srv",
+   "route": "#read/srv-3-7",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-8",
+   "track": "srv",
+   "route": "#read/srv-3-8",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-3-quiz",
+   "track": "srv",
+   "route": "#read/srv-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-1",
+   "track": "srv",
+   "route": "#read/srv-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-2",
+   "track": "srv",
+   "route": "#read/srv-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-3",
+   "track": "srv",
+   "route": "#read/srv-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-4",
+   "track": "srv",
+   "route": "#read/srv-4-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-5",
+   "track": "srv",
+   "route": "#read/srv-4-5",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-6",
+   "track": "srv",
+   "route": "#read/srv-4-6",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-7",
+   "track": "srv",
+   "route": "#read/srv-4-7",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-8",
+   "track": "srv",
+   "route": "#read/srv-4-8",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-4-quiz",
+   "track": "srv",
+   "route": "#read/srv-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-1",
+   "track": "srv",
+   "route": "#read/srv-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-2",
+   "track": "srv",
+   "route": "#read/srv-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-3",
+   "track": "srv",
+   "route": "#read/srv-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-4",
+   "track": "srv",
+   "route": "#read/srv-5-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-5",
+   "track": "srv",
+   "route": "#read/srv-5-5",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-6",
+   "track": "srv",
+   "route": "#read/srv-5-6",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-7",
+   "track": "srv",
+   "route": "#read/srv-5-7",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-8",
+   "track": "srv",
+   "route": "#read/srv-5-8",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-5-quiz",
+   "track": "srv",
+   "route": "#read/srv-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-1",
+   "track": "srv",
+   "route": "#read/srv-6-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-2",
+   "track": "srv",
+   "route": "#read/srv-6-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-3",
+   "track": "srv",
+   "route": "#read/srv-6-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-4",
+   "track": "srv",
+   "route": "#read/srv-6-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-5",
+   "track": "srv",
+   "route": "#read/srv-6-5",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-6",
+   "track": "srv",
+   "route": "#read/srv-6-6",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-7",
+   "track": "srv",
+   "route": "#read/srv-6-7",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-8",
+   "track": "srv",
+   "route": "#read/srv-6-8",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-9",
+   "track": "srv",
+   "route": "#read/srv-6-9",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-10",
+   "track": "srv",
+   "route": "#read/srv-6-10",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-11",
+   "track": "srv",
+   "route": "#read/srv-6-11",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-12",
+   "track": "srv",
+   "route": "#read/srv-6-12",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-13",
+   "track": "srv",
+   "route": "#read/srv-6-13",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-6-quiz",
+   "track": "srv",
+   "route": "#read/srv-6-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-7-1",
+   "track": "srv",
+   "route": "#read/srv-7-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-7-2",
+   "track": "srv",
+   "route": "#read/srv-7-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-7-3",
+   "track": "srv",
+   "route": "#read/srv-7-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-7-4",
+   "track": "srv",
+   "route": "#read/srv-7-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-7-quiz",
+   "track": "srv",
+   "route": "#read/srv-7-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-8-1",
+   "track": "srv",
+   "route": "#read/srv-8-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-8-2",
+   "track": "srv",
+   "route": "#read/srv-8-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-8-3",
+   "track": "srv",
+   "route": "#read/srv-8-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-8-4",
+   "track": "srv",
+   "route": "#read/srv-8-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-8-quiz",
+   "track": "srv",
+   "route": "#read/srv-8-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-9-1",
+   "track": "srv",
+   "route": "#read/srv-9-1",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-9-2",
+   "track": "srv",
+   "route": "#read/srv-9-2",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-9-3",
+   "track": "srv",
+   "route": "#read/srv-9-3",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-9-4",
+   "track": "srv",
+   "route": "#read/srv-9-4",
+   "edition": "reader"
+  },
+  {
+   "id": "srv-9-quiz",
+   "track": "srv",
+   "route": "#read/srv-9-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-0-1",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-0-2",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-0-3",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-0-4",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-0-4",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-0-5",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-0-5",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-0-quiz",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-0-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-1-1",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-1-2",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-1-3",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-1-3",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-1-4",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-1-4",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-1-5",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-1-5",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-1-quiz",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-1-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-2-1",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-2-1",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-2-2",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-2-2",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-2-3",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-2-3",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-2-4",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-2-4",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-2-5",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-2-5",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-2-quiz",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-2-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-3-1",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-3-1",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-3-2",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-3-2",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-3-3",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-3-3",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-3-4",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-3-4",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-3-quiz",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-3-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-4-1",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-4-1",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-4-2",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-4-2",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-4-3",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-4-3",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-4-quiz",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-4-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-5-1",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-5-1",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-5-2",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-5-2",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-5-3",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-5-3",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-5-quiz",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-5-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-master-1",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-master-1",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-master-2",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-master-2",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-master-3",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-master-3",
+   "edition": "reader"
+  },
+  {
+   "id": "matheanfassen-master-quiz",
+   "track": "matheanfassen",
+   "route": "#read/matheanfassen-master-quiz",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-0-denken",
+   "track": "atelier",
+   "route": "#read/atelier-0-denken",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-0-software",
+   "track": "atelier",
+   "route": "#read/atelier-0-software",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-0-sprachen",
+   "track": "atelier",
+   "route": "#read/atelier-0-sprachen",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-0-sicherheit",
+   "track": "atelier",
+   "route": "#read/atelier-0-sicherheit",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-0-marketing",
+   "track": "atelier",
+   "route": "#read/atelier-0-marketing",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-1-denken",
+   "track": "atelier",
+   "route": "#read/atelier-1-denken",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-1-software",
+   "track": "atelier",
+   "route": "#read/atelier-1-software",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-1-sprachen",
+   "track": "atelier",
+   "route": "#read/atelier-1-sprachen",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-1-sicherheit",
+   "track": "atelier",
+   "route": "#read/atelier-1-sicherheit",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-1-marketing",
+   "track": "atelier",
+   "route": "#read/atelier-1-marketing",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-2-denken",
+   "track": "atelier",
+   "route": "#read/atelier-2-denken",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-2-software",
+   "track": "atelier",
+   "route": "#read/atelier-2-software",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-2-sprachen",
+   "track": "atelier",
+   "route": "#read/atelier-2-sprachen",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-2-sicherheit",
+   "track": "atelier",
+   "route": "#read/atelier-2-sicherheit",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-2-marketing",
+   "track": "atelier",
+   "route": "#read/atelier-2-marketing",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-3-denken",
+   "track": "atelier",
+   "route": "#read/atelier-3-denken",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-3-software",
+   "track": "atelier",
+   "route": "#read/atelier-3-software",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-3-sprachen",
+   "track": "atelier",
+   "route": "#read/atelier-3-sprachen",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-3-sicherheit",
+   "track": "atelier",
+   "route": "#read/atelier-3-sicherheit",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-3-marketing",
+   "track": "atelier",
+   "route": "#read/atelier-3-marketing",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-4-denken",
+   "track": "atelier",
+   "route": "#read/atelier-4-denken",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-4-software",
+   "track": "atelier",
+   "route": "#read/atelier-4-software",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-4-sprachen",
+   "track": "atelier",
+   "route": "#read/atelier-4-sprachen",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-4-sicherheit",
+   "track": "atelier",
+   "route": "#read/atelier-4-sicherheit",
+   "edition": "reader"
+  },
+  {
+   "id": "atelier-4-marketing",
+   "track": "atelier",
+   "route": "#read/atelier-4-marketing",
+   "edition": "reader"
+  },
+  {
+   "id": "ideenwerkstatt-0-1",
+   "track": "ideenwerkstatt",
+   "route": "#read/ideenwerkstatt-0-1",
+   "edition": "reader"
+  },
+  {
+   "id": "ideenwerkstatt-0-2",
+   "track": "ideenwerkstatt",
+   "route": "#read/ideenwerkstatt-0-2",
+   "edition": "reader"
+  },
+  {
+   "id": "ideenwerkstatt-0-3",
+   "track": "ideenwerkstatt",
+   "route": "#read/ideenwerkstatt-0-3",
+   "edition": "reader"
+  },
+  {
+   "id": "ideenwerkstatt-1-1",
+   "track": "ideenwerkstatt",
+   "route": "#read/ideenwerkstatt-1-1",
+   "edition": "reader"
+  },
+  {
+   "id": "ideenwerkstatt-1-2",
+   "track": "ideenwerkstatt",
+   "route": "#read/ideenwerkstatt-1-2",
+   "edition": "reader"
+  },
+  {
+   "id": "ideenwerkstatt-1-3",
+   "track": "ideenwerkstatt",
+   "route": "#read/ideenwerkstatt-1-3",
+   "edition": "reader"
+  }
+ ],
+ "parents": [
+  {
+   "id": "first-click",
+   "route": "eltern/#lesson/first-click",
+   "language": "ru"
+  },
+  {
+   "id": "windows",
+   "route": "eltern/#lesson/windows",
+   "language": "ru"
+  },
+  {
+   "id": "writing",
+   "route": "eltern/#lesson/writing",
+   "language": "ru"
+  },
+  {
+   "id": "keyboard-language",
+   "route": "eltern/#lesson/keyboard-language",
+   "language": "ru"
+  },
+  {
+   "id": "scroll",
+   "route": "eltern/#lesson/scroll",
+   "language": "ru"
+  },
+  {
+   "id": "browser",
+   "route": "eltern/#lesson/browser",
+   "language": "ru"
+  },
+  {
+   "id": "tabs",
+   "route": "eltern/#lesson/tabs",
+   "language": "ru"
+  },
+  {
+   "id": "search",
+   "route": "eltern/#lesson/search",
+   "language": "ru"
+  },
+  {
+   "id": "sources",
+   "route": "eltern/#lesson/sources",
+   "language": "ru"
+  },
+  {
+   "id": "translate",
+   "route": "eltern/#lesson/translate",
+   "language": "ru"
+  },
+  {
+   "id": "youtube",
+   "route": "eltern/#lesson/youtube",
+   "language": "ru"
+  },
+  {
+   "id": "classmates",
+   "route": "eltern/#lesson/classmates",
+   "language": "ru"
+  },
+  {
+   "id": "classifieds",
+   "route": "eltern/#lesson/classifieds",
+   "language": "ru"
+  },
+  {
+   "id": "message",
+   "route": "eltern/#lesson/message",
+   "language": "ru"
+  },
+  {
+   "id": "files",
+   "route": "eltern/#lesson/files",
+   "language": "ru"
+  },
+  {
+   "id": "photos",
+   "route": "eltern/#lesson/photos",
+   "language": "ru"
+  },
+  {
+   "id": "horizon",
+   "route": "eltern/#lesson/horizon",
+   "language": "ru"
+  },
+  {
+   "id": "own-pace",
+   "route": "eltern/#lesson/own-pace",
+   "language": "ru"
+  }
+ ],
+ "recipes": [
+  {
+   "id": "B001",
+   "route": "big-bang/#B001",
+   "language": "de"
+  },
+  {
+   "id": "B002",
+   "route": "big-bang/#B002",
+   "language": "de"
+  },
+  {
+   "id": "B003",
+   "route": "big-bang/#B003",
+   "language": "de"
+  },
+  {
+   "id": "B004",
+   "route": "big-bang/#B004",
+   "language": "de"
+  },
+  {
+   "id": "B005",
+   "route": "big-bang/#B005",
+   "language": "de"
+  },
+  {
+   "id": "B006",
+   "route": "big-bang/#B006",
+   "language": "de"
+  },
+  {
+   "id": "B007",
+   "route": "big-bang/#B007",
+   "language": "de"
+  },
+  {
+   "id": "B008",
+   "route": "big-bang/#B008",
+   "language": "de"
+  },
+  {
+   "id": "B009",
+   "route": "big-bang/#B009",
+   "language": "de"
+  },
+  {
+   "id": "B010",
+   "route": "big-bang/#B010",
+   "language": "de"
+  },
+  {
+   "id": "B011",
+   "route": "big-bang/#B011",
+   "language": "de"
+  },
+  {
+   "id": "B012",
+   "route": "big-bang/#B012",
+   "language": "de"
+  },
+  {
+   "id": "B013",
+   "route": "big-bang/#B013",
+   "language": "de"
+  },
+  {
+   "id": "B014",
+   "route": "big-bang/#B014",
+   "language": "de"
+  },
+  {
+   "id": "B015",
+   "route": "big-bang/#B015",
+   "language": "de"
+  },
+  {
+   "id": "B016",
+   "route": "big-bang/#B016",
+   "language": "de"
+  },
+  {
+   "id": "B017",
+   "route": "big-bang/#B017",
+   "language": "de"
+  },
+  {
+   "id": "B018",
+   "route": "big-bang/#B018",
+   "language": "de"
+  },
+  {
+   "id": "B019",
+   "route": "big-bang/#B019",
+   "language": "de"
+  },
+  {
+   "id": "B020",
+   "route": "big-bang/#B020",
+   "language": "de"
+  },
+  {
+   "id": "B021",
+   "route": "big-bang/#B021",
+   "language": "de"
+  },
+  {
+   "id": "B022",
+   "route": "big-bang/#B022",
+   "language": "de"
+  },
+  {
+   "id": "B023",
+   "route": "big-bang/#B023",
+   "language": "de"
+  },
+  {
+   "id": "B024",
+   "route": "big-bang/#B024",
+   "language": "de"
+  },
+  {
+   "id": "B025",
+   "route": "big-bang/#B025",
+   "language": "de"
+  },
+  {
+   "id": "B026",
+   "route": "big-bang/#B026",
+   "language": "de"
+  },
+  {
+   "id": "B027",
+   "route": "big-bang/#B027",
+   "language": "de"
+  },
+  {
+   "id": "B028",
+   "route": "big-bang/#B028",
+   "language": "de"
+  },
+  {
+   "id": "B029",
+   "route": "big-bang/#B029",
+   "language": "de"
+  },
+  {
+   "id": "B030",
+   "route": "big-bang/#B030",
+   "language": "de"
+  },
+  {
+   "id": "B031",
+   "route": "big-bang/#B031",
+   "language": "de"
+  },
+  {
+   "id": "B032",
+   "route": "big-bang/#B032",
+   "language": "de"
+  },
+  {
+   "id": "B033",
+   "route": "big-bang/#B033",
+   "language": "de"
+  },
+  {
+   "id": "B034",
+   "route": "big-bang/#B034",
+   "language": "de"
+  },
+  {
+   "id": "B035",
+   "route": "big-bang/#B035",
+   "language": "de"
+  },
+  {
+   "id": "B036",
+   "route": "big-bang/#B036",
+   "language": "de"
+  },
+  {
+   "id": "B037",
+   "route": "big-bang/#B037",
+   "language": "de"
+  },
+  {
+   "id": "B038",
+   "route": "big-bang/#B038",
+   "language": "de"
+  },
+  {
+   "id": "B039",
+   "route": "big-bang/#B039",
+   "language": "de"
+  },
+  {
+   "id": "B040",
+   "route": "big-bang/#B040",
+   "language": "de"
+  },
+  {
+   "id": "B041",
+   "route": "big-bang/#B041",
+   "language": "de"
+  },
+  {
+   "id": "B042",
+   "route": "big-bang/#B042",
+   "language": "de"
+  },
+  {
+   "id": "B043",
+   "route": "big-bang/#B043",
+   "language": "de"
+  },
+  {
+   "id": "B044",
+   "route": "big-bang/#B044",
+   "language": "de"
+  },
+  {
+   "id": "B045",
+   "route": "big-bang/#B045",
+   "language": "de"
+  },
+  {
+   "id": "B046",
+   "route": "big-bang/#B046",
+   "language": "de"
+  },
+  {
+   "id": "B047",
+   "route": "big-bang/#B047",
+   "language": "de"
+  },
+  {
+   "id": "B048",
+   "route": "big-bang/#B048",
+   "language": "de"
+  },
+  {
+   "id": "B049",
+   "route": "big-bang/#B049",
+   "language": "de"
+  },
+  {
+   "id": "B050",
+   "route": "big-bang/#B050",
+   "language": "de"
+  },
+  {
+   "id": "B051",
+   "route": "big-bang/#B051",
+   "language": "de"
+  },
+  {
+   "id": "B052",
+   "route": "big-bang/#B052",
+   "language": "de"
+  },
+  {
+   "id": "B053",
+   "route": "big-bang/#B053",
+   "language": "de"
+  },
+  {
+   "id": "B054",
+   "route": "big-bang/#B054",
+   "language": "de"
+  },
+  {
+   "id": "B055",
+   "route": "big-bang/#B055",
+   "language": "de"
+  },
+  {
+   "id": "B056",
+   "route": "big-bang/#B056",
+   "language": "de"
+  },
+  {
+   "id": "B057",
+   "route": "big-bang/#B057",
+   "language": "de"
+  },
+  {
+   "id": "B058",
+   "route": "big-bang/#B058",
+   "language": "de"
+  },
+  {
+   "id": "B059",
+   "route": "big-bang/#B059",
+   "language": "de"
+  },
+  {
+   "id": "B060",
+   "route": "big-bang/#B060",
+   "language": "de"
+  },
+  {
+   "id": "G001",
+   "route": "big-bang/#G001",
+   "language": "de"
+  },
+  {
+   "id": "G002",
+   "route": "big-bang/#G002",
+   "language": "de"
+  },
+  {
+   "id": "G003",
+   "route": "big-bang/#G003",
+   "language": "de"
+  },
+  {
+   "id": "G004",
+   "route": "big-bang/#G004",
+   "language": "de"
+  },
+  {
+   "id": "G005",
+   "route": "big-bang/#G005",
+   "language": "de"
+  },
+  {
+   "id": "G006",
+   "route": "big-bang/#G006",
+   "language": "de"
+  },
+  {
+   "id": "G007",
+   "route": "big-bang/#G007",
+   "language": "de"
+  },
+  {
+   "id": "G008",
+   "route": "big-bang/#G008",
+   "language": "de"
+  },
+  {
+   "id": "G009",
+   "route": "big-bang/#G009",
+   "language": "de"
+  },
+  {
+   "id": "G010",
+   "route": "big-bang/#G010",
+   "language": "de"
+  },
+  {
+   "id": "G011",
+   "route": "big-bang/#G011",
+   "language": "de"
+  },
+  {
+   "id": "G012",
+   "route": "big-bang/#G012",
+   "language": "de"
+  },
+  {
+   "id": "G013",
+   "route": "big-bang/#G013",
+   "language": "de"
+  },
+  {
+   "id": "G014",
+   "route": "big-bang/#G014",
+   "language": "de"
+  },
+  {
+   "id": "G015",
+   "route": "big-bang/#G015",
+   "language": "de"
+  }
+ ],
+ "arrival": [
+  {
+   "id": "signal-order",
+   "questionId": "arrival-signal-order",
+   "route": "#play/arrival"
+  },
+  {
+   "id": "repeat-steps",
+   "questionId": "arrival-repeat-steps",
+   "route": "#play/arrival"
+  },
+  {
+   "id": "permission-check",
+   "questionId": "arrival-permission-check",
+   "route": "#play/arrival"
+  }
+ ],
+ "research": [
+  {
+   "id": "system-essence-detector",
+   "route": "#play/lab-system-essence-detector"
+  },
+  {
+   "id": "genesis-state-lab",
+   "route": "#play/lab-genesis-state-lab"
+  },
+  {
+   "id": "lucinet-script-lab",
+   "route": "#play/lab-lucinet-script-lab"
+  },
+  {
+   "id": "lucinet-core-rust",
+   "route": "#play/lab-lucinet-core-rust"
+  },
+  {
+   "id": "network-candidate",
+   "route": "#play/lab-network-candidate"
+  },
+  {
+   "id": "light-time-model",
+   "route": "#play/lab-light-time-model"
+  },
+  {
+   "id": "exact-percent-kernel",
+   "route": "#play/lab-exact-percent-kernel"
+  },
+  {
+   "id": "1001-doors",
+   "route": "#play/lab-1001-doors"
+  },
+  {
+   "id": "temporal-clock",
+   "route": "#play/lab-temporal-clock"
+  },
+  {
+   "id": "fold-resolution-lab",
+   "route": "#play/lab-fold-resolution-lab"
+  },
+  {
+   "id": "security-research-hub",
+   "route": "#play/lab-security-research-hub"
+  },
+  {
+   "id": "security-workbench",
+   "route": "#play/lab-security-workbench"
+  },
+  {
+   "id": "endeck-observer",
+   "route": "#play/lab-endeck-observer"
+  },
+  {
+   "id": "encounter-systems",
+   "route": "#play/lab-encounter-systems"
+  },
+  {
+   "id": "signal-coupling",
+   "route": "#play/lab-signal-coupling"
+  },
+  {
+   "id": "lifecycle-echo",
+   "route": "#play/lab-lifecycle-echo"
+  },
+  {
+   "id": "codec-001",
+   "route": "#play/lab-codec-001"
+  },
+  {
+   "id": "focus-kernel",
+   "route": "#play/lab-focus-kernel"
+  },
+  {
+   "id": "document-issue-reference-verifier",
+   "route": "#play/lab-document-issue-reference-verifier"
+  },
+  {
+   "id": "bounded-knowledge-reuse-inventory",
+   "route": "#play/lab-bounded-knowledge-reuse-inventory"
+  },
+  {
+   "id": "pixel-region-change-observer",
+   "route": "#play/lab-pixel-region-change-observer"
+  },
+  {
+   "id": "binary-inquiry-loop",
+   "route": "#play/lab-binary-inquiry-loop"
+  },
+  {
+   "id": "eye-optics-and-prediction",
+   "route": "#play/lab-eye-optics-and-prediction"
+  },
+  {
+   "id": "banana-transition-field",
+   "route": "#play/lab-banana-transition-field"
+  },
+  {
+   "id": "fegefeuer-provenance-transducer",
+   "route": "#play/lab-fegefeuer-provenance-transducer"
+  },
+  {
+   "id": "normenwerk-rule-universe",
+   "route": "#play/lab-normenwerk-rule-universe"
+  },
+  {
+   "id": "aster-source-lens",
+   "route": "#play/lab-aster-source-lens"
+  },
+  {
+   "id": "security-impact-learning",
+   "route": "#play/lab-security-impact-learning"
+  },
+  {
+   "id": "documents-excavation",
+   "route": "#play/lab-documents-excavation"
+  },
+  {
+   "id": "three-actor-fork",
+   "route": "#play/lab-three-actor-fork"
+  },
+  {
+   "id": "next-action-navigator",
+   "route": "#play/lab-next-action-navigator"
+  }
+ ]
+}

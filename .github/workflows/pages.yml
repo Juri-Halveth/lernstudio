@@ -19,6 +19,13 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run build
+      - name: Build domain ZIP with the learning game at the root
+        run: python3 werkzeug/package-gratis-lernen.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: gratis-lernen-de
+          path: artifacts/gratis-lernen.de.zip
+          if-no-files-found: error
       - run: node werkzeug/write-pages-receipt.js
       - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
@@ -37,3 +44,37 @@ jobs:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+  domain:
+    if: github.ref == 'refs/heads/main' && vars.GRATIS_LERNEN_AUTODEPLOY == 'enabled'
+    needs: deploy
+    environment:
+      name: gratis-lernen.de
+      url: https://gratis-lernen.de/
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Read verified ZIP from this run only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --name gratis-lernen-de --dir "$RUNNER_TEMP/edition"
+          echo "EDITION_SHA=$(sha256sum "$RUNNER_TEMP/edition/gratis-lernen.de.zip" | cut -d' ' -f1)" >> "$GITHUB_ENV"
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          test "$current" = "$GITHUB_SHA"
+      - name: Verify the packaged bytes against this commit
+        run: python3 werkzeug/deploy-gratis-lernen.py check "$RUNNER_TEMP/edition/gratis-lernen.de.zip" "$EDITION_SHA" --commit "$GITHUB_SHA"
+      - name: Stage and publish the dedicated learning webspace
+        env:
+          GRATIS_FTPS_HOST: ${{ vars.GRATIS_FTPS_HOST }}
+          GRATIS_FTPS_DIRECTORY: ${{ vars.GRATIS_FTPS_DIRECTORY }}
+          GRATIS_FTPS_ACCOUNT_SCOPE: ${{ vars.GRATIS_FTPS_ACCOUNT_SCOPE }}
+          APACHE_BASELINE_SHA256: ${{ vars.APACHE_BASELINE_SHA256 }}
+          GRATIS_FTPS_LOGIN: ${{ secrets.GRATIS_FTPS_LOGIN }}
+          GRATIS_FTPS_PASSWORD: ${{ secrets.GRATIS_FTPS_PASSWORD }}
+        run: python3 werkzeug/deploy-gratis-lernen.py activate "$RUNNER_TEMP/edition/gratis-lernen.de.zip" "$EDITION_SHA" --commit "$GITHUB_SHA" --baseline "$APACHE_BASELINE_SHA256"
