@@ -1,4 +1,4 @@
-import { avatars, colors, drawPortrait } from "./profile-data.mjs";
+import { avatars, colors, drawPortrait, maxEncryptedBackupBytes } from "./profile-data.mjs";
 
 const words = {
   de: ["Mein Aussehen","Anzeigename","Avatar","Profilfarbe","Speichern","Eigenes Bild auswählen","PNG, JPEG oder WebP bis 2 MiB. Das Gerät speichert einen quadratischen Ausschnitt mit 96 × 96 Pixeln.","Bild entfernen","Private Profil-ID","Verschlüsselte Sicherung","Passphrase (mindestens 10 Zeichen)","Datei verschlüsselt herunterladen","Verschlüsselte Datei wiederherstellen","Zum Wiederherstellen brauchst du die Datei und die Passphrase. Beim Import übernimmt das geöffnete Profil Name, Bild und Kennung aus der Datei. Lernfortschritte werden zusammengeführt.","Gespeichert.","Änderung für diese Sitzung übernommen. Der Browserspeicher ist nicht verfügbar.","Datei, Passphrase oder Eingabe prüfen.","Sicherung heruntergeladen.","Zusatzdaten aus dem früheren Lernstudio","Lokale Zusatzdaten übernehmen","Archivdatei herunterladen","Notiz","Elternkurs","Expedition","Frühere Lernschritte","Fuchs,Eule,Wal,Stern,Blatt,Mond,Roboter","Violett,Mint,Gold,Blau,Rosa,Petrol","Umlaufbahn"],
@@ -113,7 +113,7 @@ export function mountProfileCard(host,profile,language,options={}) {
     const epoch=revision, phrase=pass.value;
     pass.value="";busy=true;
     try{
-      if(file.size>1500000)throw Error();
+      if(file.size>maxEncryptedBackupBytes)throw Error();
       const text=await file.text();if(!living || epoch!==revision)return;
       const state=await profile.importEncrypted(text,phrase,options);
       if(living)result(state);

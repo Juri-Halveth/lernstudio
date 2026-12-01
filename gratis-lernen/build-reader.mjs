@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { JSDOM } from "jsdom";
 import { library, revisions, replacementFor } from "./catalog/index.mjs";
+import { compileFormula } from "./plot-formula.mjs";
 
 const here=dirname(fileURLToPath(import.meta.url));
 const portal=process.argv[2];
@@ -68,6 +69,22 @@ function extract(lesson,dict,words){
     return out;
   }
   const result=[];
+  let plotIndex=0;
+  function plot(beat){
+    const {kind,html,...content}=beat;
+    const allowed=["fn","fn2","label1","label2","params","view","table","editable","challenge"];
+    if(Object.keys(content).some(key=>!allowed.includes(key)))throw Error("Unknown plot field: "+lesson.id);
+    for(const fn of [content.fn,content.fn2].filter(Boolean)){
+      compileFormula(fn,(content.params||[]).map(param=>param.name));
+    }
+    const id="plot-"+(++plotIndex);
+    result.push({plot:{type:"function-plot-v1",id,lesson:lesson.id,...content}});
+    if(lesson.id==="matheanfassen-1-2"){
+      result.push({plot:{type:"function-plot-v1",id:id+"-transfer",lesson:lesson.id,
+        fn:content.fn,params:content.params,view:{xmin:-4,xmax:4,ymin:-16,ymax:4},
+        transfer:"parabola-stretch-sign"}});
+    }
+  }
   function paragraph(html){const runs=parts(html);if(runs.length)result.push({text:runs});}
   function quiz(q,a,correct,why){
     if(!q||!Array.isArray(a)||!Number.isInteger(correct)||correct<0||correct>=a.length)return;
@@ -84,7 +101,7 @@ function extract(lesson,dict,words){
     if(["live","do","dom","xray","verify"].includes(beat.kind))code(beat.start||beat.code);
     if(beat.kind==="terminal")paragraph(beat.intro);
     if(beat.kind==="ideaScene"){paragraph(beat.title);paragraph(beat.prompt);}
-    if(beat.kind==="plot")code(beat.fn);
+    if(beat.kind==="plot")plot(beat);
     if(beat.kind==="rechner")paragraph(beat.note);
     if(beat.hint)paragraph(beat.hint);
     if(beat.erklaerung)paragraph(beat.erklaerung);

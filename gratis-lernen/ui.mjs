@@ -3,22 +3,32 @@ import { practical } from "./practical.mjs";
 import { arrival } from "./arrival.mjs";
 import { readLesson } from "./reader.mjs";
 import { renderRoom, terminalTaskIds, signalCircuitTaskId } from "./room.mjs";
+import { mountClassroom } from "./classroom.mjs";
+import { mountHeft } from "./heft.mjs";
 import { mountOffline } from "./offline.mjs";
 import { mountProfileCard } from "./profile-card.mjs";
+import { maxBackupBytes } from "./profile-data.mjs";
 import { createProfile } from "./profile.mjs";
 import { languages, label } from "./copy.mjs";
 import { paintOrrery } from "./orrery.mjs";
+import { subjects, labEntries, word, searchMatches, mountCopy } from "./campus-tools.mjs";
+import { questionDesk } from "./question-desk.mjs";
+import { mountScienceDesk } from "./science-desk.mjs";
+import { workbenchRecords } from "./workbench-records.mjs";
 
 const main = document.querySelector("#content");
 const chooser = document.querySelector("#lang");
-const profile = createProfile();
 const lessons = [...catalogLessons,arrival,...practical];
-const workshops = [
+const profile = createProfile({workbench:workbenchRecords,lessonRequirements:[
+  ...lessons.map(lesson=>({id:"game/"+lesson.id,required:lesson.questions.map(q=>q.id)})),
+  ...library.map(entry=>({id:"read/"+entry.id,required:[entry.id]}))
+]});
+const localWorkshops = [
   {id:"parents",language:"ru",title:{de:"Computer im Alltag · Elternkurs",en:"Everyday computing for parents",ar:"استخدام الحاسوب في الحياة اليومية للوالدين",ru:"Компьютер — без паники"},url:new URL("../eltern/",import.meta.url).href},
   {id:"recipes",language:"de",title:{de:"75 Bash- und Git-Beispiele ausprobieren",en:"Explore 75 Bash and Git examples",ar:"جرّب ٧٥ مثالًا على Bash وGit",ru:"75 примеров Bash и Git"},url:new URL("../big-bang/",import.meta.url).href},
   {id:"wallet-lab",language:"de",title:{de:"ATH · Buchungen und Signaturen prüfen",en:"ATH · Check transfers and signatures",ar:"ATH · تحقّق من الحوالات والتوقيعات",ru:"ATH · Проверка переводов и подписей"},url:new URL("../ath/",import.meta.url).href},
-  ...sources
 ];
+const workshops = [...localWorkshops, ...sources];
 const questionCount = lessons.reduce((count, lesson) => count + lesson.questions.length, 0);
 const libraryIds = library.map(item => item.id);
 const roomTaskIds=new Set([...terminalTaskIds,signalCircuitTaskId]);
@@ -35,6 +45,9 @@ let limit = 18;
 let toast = "";
 let busy = false;
 let disposeView;
+let classroom;
+let classroomKey;
+let sessionKey, roomController, disposeDesk, lastDeskKey;
 let profileEpoch = 0;
 const languageParam = new URL(location.href).searchParams.get("lang");
 let savedLang;
@@ -58,7 +71,10 @@ const button = (text, fn, cls="button") => el("button",{type:"button",class:cls,
 const link = (text, href, cls) => el("a",{href,class:cls},text);
 const arrow = () => el("span",{class:"arrow","aria-hidden":"true"},"↗");
 function announce(msg) { document.querySelector("#announce").textContent=msg; }
-function headingFocus() { const h=main.querySelector("h1"); if(h){ h.tabIndex=-1; h.focus({preventScroll:true}); } }
+function headingFocus() {
+  const h=Array.from(main.querySelectorAll("h1")).find(node=>!node.closest("[hidden]"));
+  if(h){h.tabIndex=-1;h.focus({preventScroll:true});}
+}
 function go(path) {
   if(location.hash === "#"+path) render(true);
   else location.hash=path;
@@ -107,29 +123,66 @@ function makeHero() {
   paintOrrery(art);
   return section;
 }
+function fieldLinks(){
+  return el("nav",{class:"world-paths","aria-label":word(["Fachräume","Subject rooms","قاعات المواد","Предметные залы"],lang)},
+    Object.entries(subjects).map(([id,s])=>link([el("small",{},word(s.location,lang)),el("strong",{},word(s.title,lang)),arrow()],"#world/"+id,"world-entrance")));
+}
+function subjectPage(name){
+  const s=subjects[name];
+  if(!s){ main.append(link(t("openAtlas"),"#atlas","button"));return;}
+  const entries=[...labEntries,...lessons,...library], roomRows=s.rooms.map(id=>entries.find(entry=>entry.id===id)).filter(Boolean);
+  main.append(el("section",{class:"section"},link("‹ "+t("home"),"#home","back"),el("p",{class:"eyeline dark"},word(s.location,lang)),
+    el("h1",{},word(s.title,lang)),el("div",{class:"world-stations"},roomRows.map(item=>link([local(item.title),arrow()],"#room/"+item.id,"result-title"))),
+    (s.tracks||[]).map(id=>link(local(library.find(item=>item.track===id).trackTitle),"#atlas/library/"+id,"button simple"))));
+}
+function notebookEntry(entry,mode){
+  const skillId=entry.skillId || (entry.id==="matheanfassen-1-2"?"parabola-v1":null);
+  const prefix=mode==="game"?"play":mode;
+  return {id:mode+"/"+(mode==="lab"?entry.tool:entry.id),title:local(entry.title),href:"#"+prefix+"/"+entry.id,skillId};
+}
+function openWorkbench(host,entry){
+  host.append(el("h1",{},local(entry.title)));
+  const key="lab/"+entry.tool+"-v1", read=()=>profile.getAttempt(key),write=value=>profile.saveAttempt(key,value);
+  let context={task:local(entry.title),attempt:""};
+  const box=el("div",{class:"lab-bench"});host.append(box);
+  const receiptStatus=el("p",{role:"status"});let issuing=false;
+  let getContext=()=>context;
+  if(entry.tool==="questions")getContext=questionDesk(box,{lang,el,read,write});
+  else {
+    disposeDesk=mountScienceDesk(box,{id:entry.tool,lang,read,write,onStatus:async status=>{
+      context=status;
+      if(status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
+        issuing=true;
+        try{await profile.earnSkillOnce(entry.skillId);receiptStatus.replaceChildren();}
+        catch{receiptStatus.replaceChildren(button(word(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"],lang),()=>render(true),"tab"));}
+        finally{issuing=false;}
+      }
+    }});
+  }
+  host.append(receiptStatus);
+  mountCopy(host,{lang,goal:local(entry.title),getContext});
+}
 function home() {
   const stats=[[lessons.length,"modules"],[questionCount,"questions"],[library.length,"books"],[languages.length,"langs"]];
-  main.append(makeHero(),
+  main.append(makeHero(),fieldLinks(),
     el("dl",{class:"stats"},stats.map(([n,key])=>el("div",{},el("dt",{},t(key)),el("dd",{},number(n))))),
     el("section",{class:"section"},el("div",{class:"section-top"},el("h2",{},t("paths")),link([t("all"),arrow()],"#atlas","section-link")),
       el("div",{class:"cards"},lessons.slice(0,3).map(card))));
   disposeView=mountOffline(main,lang);
 }
 function startRound(lesson) {
-  const done=new Set(profile.snapshot().completed);
-  const pending=lesson.questions.filter(q=>!done.has(q.id));
+  const remaining=new Set(profile.remainingRequirements("game/"+lesson.id));
+  const pending=lesson.questions.filter(q=>remaining.has(q.id));
   const candidates=pending.length?pending:lesson.questions;
   const previous=round?.lesson===lesson&&round.finished?round.questions:undefined;
   const offset=!pending.length&&previous?(candidates.indexOf(previous.at(-1))+1)%candidates.length:0;
   const picked=Array.from({length:Math.min(5,candidates.length)},(_,i)=>candidates[(i+offset)%candidates.length]);
   round={lesson,questions:picked,at:0,correct:false,wrong:new Set(),finished:false};
 }
-function game(id) {
-  const lesson=lessons.find(item=>item.id===id);
-  if(!lesson){main.append(el("h1",{},t("unknown")),link(t("openAtlas"),"#atlas","button"));return;}
+function game(container,lesson) {
   if(round?.lesson!==lesson) startRound(lesson);
   if(round.finished) {
-    main.append(el("section",{class:"stage done-scene"},el("span",{class:"medal","aria-hidden":"true"},"✳"),
+    container.append(el("section",{class:"stage done-scene"},el("span",{class:"medal","aria-hidden":"true"},"✳"),
       el("p",{class:"eyeline dark"},local(lesson.title)),el("h1",{},t("won")),
       el("p",{},number(progressOf(lesson))+" / "+number(lesson.questions.length)+" "+t("solved")),
       el("div",{class:"cta-row"},button(t("again"),()=>{startRound(lesson);render(true);},"button violet"),link(t("exit"),"#atlas","button simple"))));
@@ -166,11 +219,13 @@ function game(id) {
     }
   }
   const p=profile.snapshot();
-  main.append(el("div",{class:"game-shell"},link("← "+t("exit"),"#atlas","back"),
+  container.append(el("div",{class:"game-shell"},
     el("section",{class:"stage"},el("div",{class:"game-top"},el("span",{class:"eyeline dark"},local(lesson.title)),el("span",{},t("step")+" "+number(round.at+1)+" "+t("of")+" "+number(round.questions.length))),
       el("div",{class:"meter","aria-hidden":"true"},round.questions.map((_,i)=>el("i",{class:i<=round.at?"on":""}))),
       el("h1",{},local(q.prompt)),choices,feedback),p.persistent?null:el("p",{role:"status"},t("nosave"))));
   displayAnswers();
+  mountCopy(container,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),attempt:[...round.wrong,...(round.correct?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
+  if(lesson.id==="botany")container.append(link(local(labEntries[0].title),"#room/botany-lab","button simple"));
 }
 function resolveResource(raw) {
   const url=new URL(raw,document.baseURI);
@@ -195,18 +250,18 @@ function atlas() {
       const b=button(t(key),()=>{trackFilter="";selectedTab=key;limit=18;history.replaceState(null,"","#atlas/"+key);draw();tabs.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});},"tab");
       b.setAttribute("aria-pressed",String(key===selectedTab));return b;
     }));
-    const rows=selectedTab==="game"?lessons:selectedTab==="library"?(trackFilter?library.filter(x=>x.track===trackFilter):library):workshops;
+    const rows=selectedTab==="game"?[...lessons,...labEntries]:selectedTab==="library"?(trackFilter?library.filter(x=>x.track===trackFilter):library):workshops;
     const token=search.trim().normalize("NFKC").toLocaleLowerCase(lang);
-    const matches=rows.filter(item=>[item.id,...Object.values(item.title||{}),...Object.values(item.trackTitle||{}),...Object.values(item.intro||{})].filter(Boolean).join(" ").normalize("NFKC").toLocaleLowerCase(lang).includes(token));
+    const matches=rows.filter(item=>searchMatches(item,token,lang));
     const show=matches.slice(0,limit);
     result.replaceChildren(el("p",{class:"result-count",role:"status"},number(matches.length)+" "+t("results")));
     if(trackFilter)result.prepend(button(local(library.find(x=>x.track===trackFilter)?.trackTitle)+" ×",()=>go("atlas/library"),"tab"));
     if(!matches.length){result.append(el("p",{},t("nothing")));return;}
-    if(selectedTab==="game") result.append(el("div",{class:"cards"},show.map(card)));
+    if(selectedTab==="game") result.append(el("div",{class:"cards"},show.map(item=>item.tool?link([local(item.title),arrow()],"#room/"+item.id,"lesson-card world-lab"):card(item))));
     else if(selectedTab==="library") result.append(el("div",{class:"list"},show.map(libraryRow)));
     else {
       result.append(el("p",{class:"subtle"},t("availability")),el("div",{class:"list"},show.map(item=>{
-        const url=resolveResource(item.url);
+        const url=localWorkshops.includes(item) ? "#workshop/"+item.id : resolveResource(item.url);
         const first=el("div",{},el("small",{},t("langOrig")+" · "+item.language),link(local(item.title),url,"result-title"));
         return el("article",{class:"result-row"},first,link(arrow(),url,"go-icon"));
       })));
@@ -215,7 +270,7 @@ function atlas() {
     for(const a of result.querySelectorAll(".go-icon")) a.setAttribute("aria-label",a.parentElement.querySelector(".result-title")?.textContent||t("atlas"));
   }
   input.addEventListener("input",()=>{search=input.value;limit=18;draw();});
-  main.append(el("section",{class:"section atlas"},el("p",{class:"eyeline dark"},t("tag")),el("h1",{},t("atlas")),el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),tabs,result));
+  main.append(el("section",{class:"section atlas"},el("p",{class:"eyeline dark"},t("tag")),el("h1",{},t("atlas")),fieldLinks(),el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),tabs,result));
   draw();
 }
 function profileView() {
@@ -227,7 +282,7 @@ function profileView() {
     const chosen=file.files[0]; const epoch=profileEpoch;
     if(!chosen)return;
     try{
-      if(chosen.size>1024*1024)throw Error();
+      if(chosen.size>maxBackupBytes)throw Error();
       const text=await chosen.text(); if(epoch!==profileEpoch){report("ACCOUNT_CHANGED");return;}
       profile.importProgress(text,{legacyIds:libraryIds,validIds});
       toast=t("restored");render(false);
@@ -251,44 +306,85 @@ function profileView() {
     profile.importProgress(JSON.stringify({schema:"gratis-lernen/progress/v1",completed:saved}),{validIds:setIds});toast=t("restored");render(false);
   },"button simple"):null;
   const cardHost=el("div",{});
+  const notebookHost=el("div",{});
   main.append(el("section",{class:"section profile-panel"},el("p",{class:"eyeline dark"},t(state.kind==="wallet"?"wallet":"guest")),el("h1",{},state.identity?.alias||t("local")),cardHost,
     el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved"))),
     el("p",{},t("localHelp")),state.persistent?null:el("p",{role:"status"},t("nosave")),
-    el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),
+    el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),notebookHost,
     el("hr"),el("h2",{},t("wallet")),el("p",{},t("walletHelp")),sign,status));
   const disposeCard=mountProfileCard(cardHost,profile,lang,{legacyIds:libraryIds,validIds});
+  const entries = [
+    ...lessons.map(item=>({id:"game/"+item.id,title:local(item.title),href:"#play/"+encodeURIComponent(item.id)})),
+    ...library.map(item=>notebookEntry(item,"read")),
+    ...labEntries.map(item=>notebookEntry(item,"lab"))
+  ];
+  const disposeNotebook=mountHeft(notebookHost,profile,lang,entries);
   const disposeOffline=mountOffline(main,lang);
-  disposeView=()=>{disposeOffline();disposeCard?.();};
+  disposeView=()=>{disposeOffline();disposeCard?.();disposeNotebook?.();};
 }
 function render(focus=false) {
   disposeView?.();
   disposeView=null;
   const [page,id,sub] = route();
+  const fromRoom = view==="room";
   view=page||"home";
-  setChrome();main.replaceChildren();
+  setChrome();
+  const entry = view==="play" ? lessons.find(item=>item.id===id) :
+    view==="read" ? library.find(item=>item.id===id) :
+    view==="lab" ? labEntries.find(item=>item.id===id) :
+    view==="workshop" ? localWorkshops.find(item=>item.id===id) : null;
+  const roomEntry=view==="room" && [...labEntries,...lessons,...library].find(item=>item.id===id);
+  const key=(entry||roomEntry) && JSON.stringify([id,lang,profile.snapshot().kind]);
+  if (!key || key!==sessionKey) {
+    roomController?.();roomController=null;
+    disposeDesk?.();disposeDesk=null;
+    classroom?.dispose();classroom=null;classroomKey=null;lastDeskKey=null;
+    sessionKey=key;
+    main.replaceChildren();
+  }
   if(view==="atlas") {
     selectedTab=["game","library","workshop"].includes(id)?id:"game";
     trackFilter=selectedTab==="library"&&library.some(x=>x.track===sub)?sub:"";
     atlas();
   }
-  else if(view==="read"){
-    const item=library.find(x=>x.id===id);
-    if(item)readLesson(main,item,sub,{el,button,link,t,local,lang,profile,focus});
-    else main.append(el("h1",{},t("unknown")),link(t("openAtlas"),"#atlas","button"));
+  else if(view==="world")subjectPage(id);
+  else if(view==="play"||view==="read"||view==="workshop"||view==="lab"){
+    if(entry){
+      const deskKey=JSON.stringify([view,sub||""]);
+      if(classroom && classroomKey!==deskKey){
+        disposeDesk?.();disposeDesk=null;classroom.dispose();classroom=null;lastDeskKey=null;
+        main.querySelector(".classroom")?.remove();
+      }
+      classroomKey=deskKey;
+      roomController?.hide();
+      const mode=view==="play"?"game":view;
+      classroom ??= mountClassroom(main,{entry,lang,title:local(entry.title),mode,profile,el,approach:fromRoom,notebookEntry:notebookEntry(entry,mode)});
+      classroom.show();
+      if(fromRoom && lastDeskKey===deskKey){ if(focus)headingFocus();return; }
+      lastDeskKey=deskKey;
+      disposeDesk?.();disposeDesk=null;
+      classroom.content.replaceChildren();
+      if(view==="workshop"){
+        classroom.content.append(el("h1",{class:"workshop-title"},local(entry.title)),
+          el("iframe",{src:entry.url,title:local(entry.title),class:"workshop-window",referrerpolicy:"no-referrer"}));
+      }else if(view==="read")readLesson(classroom.content,entry,sub,{el,button,link,t,local,lang,profile,focus});
+      else if(view==="lab")openWorkbench(classroom.content,entry);
+      else game(classroom.content,entry);
+    }else main.append(el("h1",{},t("unknown")),link(t("openAtlas"),"#atlas","button"));
   }
   else if(view==="room"){
     const gameLesson=lessons.find(x=>x.id===id);
-    const entry=gameLesson||library.find(x=>x.id===id);
-    if(entry){
-      disposeView=renderRoom(main,{lang,entry,
-        onScreen:()=>go((gameLesson?"play/":"read/")+encodeURIComponent(id)),
-        onExit:()=>go(gameLesson?"atlas/game":"atlas/library"),
+    if(roomEntry){
+      classroom?.hide();
+      roomController??=renderRoom(main,{lang,entry:roomEntry,
+        onScreen:()=>go((roomEntry.tool?"lab/":gameLesson?"play/":"read/")+encodeURIComponent(id)+(classroomKey===JSON.stringify(["read","portal"])?"/portal":"")),
+        onExit:()=>go(gameLesson||roomEntry.tool?"atlas/game":"atlas/library"),
         onTerminalComplete:task=>{if(roomTaskIds.has(task))profile.complete(task);}
       });
+      roomController.show();
     }else main.append(el("h1",{},t("unknown")),link(t("openAtlas"),"#atlas","button"));
   }
   else if(view==="profile")profileView();
-  else if(view==="play")game(id);
   else {view="home";home();}
   if(focus){window.scrollTo(0,0);headingFocus();}
 }

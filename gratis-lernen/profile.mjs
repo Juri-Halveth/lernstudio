@@ -1,4 +1,4 @@
-import { checkedIdentity, decryptBackup, encryptBackup, makePortrait, newIdentity } from "./profile-data.mjs";
+import { checkedBackupBytes, checkedIdentity, decryptBackup, encryptBackup, makePortrait, newIdentity } from "./profile-data.mjs";
 const base = "gratis-lernen:progress:v1:";
 const schema = "gratis-lernen/progress/v1";
 const guest = "guest";
@@ -79,6 +79,62 @@ function recognizedLegacy(raw) {
 }
 
 const transferSchema = "lernstudio.device-transfer.v1";
+const notebookFormat = "gratis-lernen/notebook/v1";
+const practiceNotebookFormat = "gratis-lernen/notebook/v2";
+const notebookError = () => error("INVALID_PROGRESS");
+const validNote = value => typeof value === "string" && value.length <= 2000 &&
+  !/[\p{Cs}\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/u.test(value);
+const validAlias = value => typeof value === "string" && [...value].length <= 40 &&
+  !/[\p{Cc}\p{Cs}\p{Zl}\p{Zp}\u202a-\u202e\u2066-\u2069]/u.test(value);
+
+const validIssuedAt = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) &&
+  Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value;
+
+function immutable(value) {
+  if (value && typeof value === "object" && !Object.isFrozen(value)) {
+    for (const child of Object.values(value)) immutable(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+function validNotebookValue(key, value, workbench) {
+  const [kind, id, item, extra] = key.split("|");
+  if (!validId(id) || extra !== undefined) return false;
+  if (kind === "item") return validId(item) && typeof value === "boolean";
+  if (item !== undefined) return false;
+  if (kind === "check") return typeof value === "boolean";
+  if (kind === "note") return validNote(value);
+  if (kind === "earned") return value === true;
+  if (kind === "attempt") return Boolean(workbench?.validAttempt(id, value));
+  if (kind === "skill") return Boolean(value && workbench &&
+    Object.keys(value).sort().join() === "alias,evidence,id,issuedAt" &&
+    typeof value.id === "string" && /^GLS1-[0-9A-F]{32}$/.test(value.id) &&
+    validAlias(value.alias) && validIssuedAt(value.issuedAt) && workbench.validEvidence(id, value.evidence));
+  return kind === "credential" && value && Object.keys(value).sort().join() === "alias,id,issuedAt" &&
+    typeof value.id === "string" && /^GL-[0-9A-F]{32}$/.test(value.id) && validAlias(value.alias) &&
+    validIssuedAt(value.issuedAt);
+}
+
+function checkedNotebook(data, requirements, completed, workbench) {
+  if (![notebookFormat, practiceNotebookFormat].includes(data?.schema) || !Array.isArray(data.records) || data.records.length > 20000)
+    throw notebookError();
+  const records = new Map();
+  for (const pair of data.records) {
+    if (!Array.isArray(pair) || pair.length !== 2) throw notebookError();
+    const [key, value] = pair;
+    if (typeof key !== "string" || records.has(key) ||
+        !validNotebookValue(key, value, data.schema === practiceNotebookFormat ? workbench : undefined)) throw notebookError();
+    if (key.startsWith("earned|") && !completed.has(key.slice(7))) throw notebookError();
+    records.set(key, value);
+  }
+  for (const key of records.keys()) {
+    if (!key.startsWith("credential|")) continue;
+    const required = requirements.get(key.slice(11));
+    if (!required || required.some(id => !records.has("earned|" + id))) throw notebookError();
+  }
+  return records;
+}
 const profileFields = ["version","dv","generation","done","perfect","lastLesson","name","avatar","accessory","theme","color"];
 function selectedFields(from, names) {
   return Object.fromEntries(names.filter(key=>Object.hasOwn(from,key)).map(key=>[key,from[key]]));
@@ -111,6 +167,8 @@ export function createProfile(options = {}) {
   const crypto = options.crypto ?? globalThis.crypto;
   const origin = options.origin ?? globalThis.location?.origin;
   const now = options.now ?? Date.now;
+  const workbench = options.workbench;
+  const locks = options.locks ?? globalThis.navigator?.locks;
   const listeners = new Set();
   // One key per completion makes independent writes from two tabs commute.
   const volatileMarks = new Map();
@@ -118,6 +176,25 @@ export function createProfile(options = {}) {
   const archives = new Map();
   const pendingMeta = new Set();
   const corruptMeta = new Set();
+  const requirements = new Map();
+  const lessonsByMark = new Map();
+  for (const {id, required} of options.lessonRequirements ?? []) {
+    if (!validId(id) || requirements.has(id) || !Array.isArray(required) ||
+        !required.length || !required.every(validId)) throw notebookError();
+    const unique = [...new Set(required)];
+    requirements.set(id, unique);
+    for (const mark of unique) {
+      if (!lessonsByMark.has(mark)) lessonsByMark.set(mark, []);
+      lessonsByMark.get(mark).push(id);
+    }
+  }
+  let notebook = new Map();
+  let notebookScope = "";
+  let checklist = Object.create(null), credentials = Object.create(null);
+  let checklistSnapshot, credentialSnapshot, completedSnapshot;
+  let skillReceipts = Object.create(null), attemptKeys = new Set();
+  let skillSnapshot, skillIdsSnapshot, attemptSnapshot;
+  const pendingNotebook = new Map();
   let active = guest;
   let portraitAction = 0;
   let metadataReadable = true;
@@ -184,13 +261,180 @@ export function createProfile(options = {}) {
     return notify();
   }
   let marks = new Set();
+  let markScope;
   let persistent = false;
   let attempt = 0;
   let disposed = false;
   let unlistenWallet = () => {};
 
+  function indexField(key, value) {
+    const [kind, id, item] = key.split("|");
+    if (kind === "earned") return;
+    if (kind === "attempt") {
+      if (!attemptKeys.has(id)) { attemptKeys.add(id); attemptSnapshot = undefined; }
+      return;
+    }
+    if (kind === "skill") {
+      skillReceipts[id] = value;
+      skillSnapshot = skillIdsSnapshot = undefined;
+      return;
+    }
+    if (kind === "credential") {
+      credentials[id] = Object.freeze({...value});
+      credentialSnapshot = undefined;
+      return;
+    }
+    const row = {...(checklist[id] ?? {checked:false, note:"", checks:Object.freeze([])})};
+    if (kind === "note") row.note = value;
+    else if (kind === "check") row.checked = value;
+    else {
+      const items = new Set(row.checks);
+      if (value) items.add(item);
+      else items.delete(item);
+      row.checks = Object.freeze([...items]);
+    }
+    checklist[id] = Object.freeze(row);
+    checklistSnapshot = undefined;
+  }
+  function readNotebook() {
+    const scope = base + active + ":!heft:" + identities.get(active).id + ":";
+    const previous = scope === notebookScope ? notebook : null;
+    notebookScope = scope;
+    notebook = new Map();
+    checklist = Object.create(null);
+    credentials = Object.create(null);
+    skillReceipts = Object.create(null);
+    attemptKeys = new Set();
+    checklistSnapshot = credentialSnapshot = skillSnapshot = skillIdsSnapshot = attemptSnapshot = undefined;
+    const pending = pendingNotebook.get(notebookScope);
+    try {
+      for (let i = 0; i < storage.length; i++) {
+        const key = storage.key(i);
+        if (!key?.startsWith(notebookScope)) continue;
+        const field = key.slice(notebookScope.length);
+        let value;
+        try { value = JSON.parse(storage.getItem(key)); } catch { persistent = false; continue; }
+        if (validNotebookValue(field, value, workbench)) notebook.set(field, immutable(value));
+      }
+      for (const [field, value] of pending ?? []) {
+        storage.setItem(notebookScope + field, JSON.stringify(value));
+        notebook.set(field, value);
+        pending.delete(field);
+      }
+    } catch {
+      persistent = false;
+      for (const [field, value] of previous ?? []) if (!notebook.has(field)) notebook.set(field, value);
+    }
+    for (const [field, value] of pending ?? []) notebook.set(field, value);
+    for (const [key, value] of notebook) indexField(key, value);
+  }
+  function writeNotebook(key, value) {
+    if (!validNotebookValue(key, value, workbench)) throw notebookError();
+    if (value && typeof value === "object") value = immutable(structuredClone(value));
+    notebook.set(key, value);
+    indexField(key, value);
+    try {
+      storage.setItem(notebookScope + key, JSON.stringify(value));
+      pendingNotebook.get(notebookScope)?.delete(key);
+    } catch {
+      if (!pendingNotebook.has(notebookScope)) pendingNotebook.set(notebookScope, new Map());
+      pendingNotebook.get(notebookScope).set(key, value);
+      persistent = false;
+    }
+  }
+  function editNotebook(kind, id, value, item) {
+    if (disposed || !(requirements.has(id) || workbench?.hasLab(id))) throw notebookError();
+    const key = [kind, id, ...(item === undefined ? [] : [item])].join("|");
+    writeNotebook(key, value);
+    return notify();
+  }
+  function remainingRequirements(id) {
+    if (!requirements.has(id)) throw notebookError();
+    return requirements.get(id).filter(mark => !notebook.has("earned|" + mark));
+  }
+  // Read just the requested field when another tab may have written since the last storage event.
+  function latestField(key) {
+    if (!pendingNotebook.get(notebookScope)?.has(key)) {
+      try {
+        const raw = storage.getItem(notebookScope + key);
+        if (raw !== null) {
+          const value = JSON.parse(raw);
+          if (validNotebookValue(key, value, workbench)) {
+            notebook.set(key, immutable(value));
+            indexField(key, value);
+          }
+        }
+      } catch { /* The in-session copy is still available. */ }
+    }
+    return notebook.get(key) ?? null;
+  }
+  function getAttempt(key) {
+    if (disposed || !validId(key) || !workbench?.entryForAttempt(key)) throw notebookError();
+    return structuredClone(latestField("attempt|" + key));
+  }
+  function saveAttempt(key, value) {
+    if (disposed || !validId(key)) throw notebookError();
+    writeNotebook("attempt|" + key, value);
+    return notify();
+  }
+  function earnSkill(id) {
+    if (disposed || !workbench?.attemptsForSkill(id)) throw notebookError();
+    const key = "skill|" + id;
+    if (latestField(key)) return snapshot();
+    const evidence = workbench.attemptsForSkill(id).map(getAttempt);
+    if (!workbench.validEvidence(id, evidence)) throw notebookError();
+    writeNotebook(key, {id:"GLS1-" + hex(crypto.getRandomValues(new Uint8Array(16))).toUpperCase(),
+      alias:identities.get(active).alias, issuedAt:new Date(now()).toISOString(), evidence});
+    return notify();
+  }
+  async function earnSkillOnce(id) {
+    if (disposed || !workbench?.attemptsForSkill(id)) throw notebookError();
+    const scope = notebookScope, session = attempt;
+    function issue() {
+      if (disposed || attempt !== session || notebookScope !== scope) throw error("ACCOUNT_CHANGED");
+      refresh();
+      if (notebookScope !== scope) throw error("ACCOUNT_CHANGED");
+      return earnSkill(id);
+    }
+    // LocalStorage has no conditional insert. Hold an origin-wide lock over read, verification and issuance.
+    return locks?.request ? locks.request("gratis-lernen:issue:" + scope + id, issue) : issue();
+  }
+  function recordAnswer(mark) {
+    const lessons = lessonsByMark.get(mark);
+    if (!lessons) return;
+    writeNotebook("earned|" + mark, true);
+    for (const id of lessons) {
+      const key = "credential|" + id;
+      if (notebook.has(key)) continue;
+      // Pick up answers earned in a second tab before checking the last requirement.
+      for (const other of remainingRequirements(id)) {
+        try {
+          if (storage.getItem(notebookScope + "earned|" + other) === "true") {
+            notebook.set("earned|" + other, true);
+            marks.add(other);
+            completedSnapshot = undefined;
+          }
+        } catch { break; }
+      }
+      if (remainingRequirements(id).length) continue;
+      // Another tab can have finished the same lesson before its storage event arrives.
+      let existing;
+      try { existing = JSON.parse(storage.getItem(notebookScope + key)); } catch {}
+      if (validNotebookValue(key, existing)) { notebook.set(key, existing); indexField(key, existing); continue; }
+      writeNotebook(key, {id:"GL-" + hex(crypto.getRandomValues(new Uint8Array(16))).toUpperCase(),
+        alias:identities.get(active).alias, issuedAt:new Date(now()).toISOString()});
+    }
+  }
+
   function snapshot() {
-    return { kind: active === guest ? "guest" : "wallet", completed: [...marks].sort(), persistent: persistent && metadataReadable && !pendingMeta.has(active), identity: {...identities.get(active)}, legacyCount: (archives.get(active) ?? []).length };
+    checklistSnapshot ??= Object.freeze(Object.assign(Object.create(null), checklist));
+    credentialSnapshot ??= Object.freeze(Object.assign(Object.create(null), credentials));
+    completedSnapshot ??= Object.freeze([...marks].sort());
+    skillSnapshot ??= Object.freeze(Object.assign(Object.create(null), skillReceipts));
+    skillIdsSnapshot ??= Object.freeze(Object.keys(skillReceipts).sort());
+    attemptSnapshot ??= Object.freeze([...attemptKeys].sort());
+    return { kind: active === guest ? "guest" : "wallet", completed: completedSnapshot, persistent: persistent && metadataReadable && !pendingMeta.has(active) && !pendingNotebook.get(notebookScope)?.size, identity: {...identities.get(active)}, legacyCount: (archives.get(active) ?? []).length, checklist:checklistSnapshot, credentials:credentialSnapshot,
+      skills:skillIdsSnapshot, xp:skillIdsSnapshot.length * 10, skillReceipts:skillSnapshot, attempts:attemptSnapshot };
   }
   function notify() {
     for (const listener of listeners) listener(snapshot());
@@ -198,8 +442,11 @@ export function createProfile(options = {}) {
   }
   function refresh() {
     const prefix = base + active + ":";
+    const previous = markScope === prefix ? marks : null;
+    markScope = prefix;
     const pending = volatileMarks.get(active) ?? new Set();
     marks = new Set(pending);
+    completedSnapshot = undefined;
     try {
       const length = storage.length;
       for (let i = 0; i < length; i++) {
@@ -214,14 +461,19 @@ export function createProfile(options = {}) {
         pending.delete(id);
       }
       persistent = true;
-    } catch { persistent = false; }
+    } catch {
+      persistent = false;
+      for (const mark of previous ?? []) marks.add(mark);
+    }
     loadMeta();
+    readNotebook();
   }
-  function save(ids) {
+  function save(ids, earned = false) {
     if (disposed || !ids.every(validId)) throw error("INVALID_PROGRESS");
     let pending = volatileMarks.get(active);
     if (!pending) { pending = new Set(); volatileMarks.set(active, pending); }
     for (const id of ids) {
+      if (!marks.has(id)) completedSnapshot = undefined;
       marks.add(id);
       pending.add(id);
     }
@@ -232,6 +484,7 @@ export function createProfile(options = {}) {
       }
       persistent = Boolean(storage);
     } catch { persistent = false; }
+    if (earned) for (const id of ids) recordAnswer(id);
     return notify();
   }
   function onStorage(event) {
@@ -336,15 +589,21 @@ export function createProfile(options = {}) {
     return [...completed].sort();
   }
   function exportProgress() {
-    return JSON.stringify({ schema:"gratis-lernen/profile-backup/v2", completed:snapshot().completed, identity:{...identities.get(active)}, legacy:archives.get(active) ?? [] }, null, 2);
+    refresh();
+    const data = { schema:"gratis-lernen/profile-backup/v2", completed:snapshot().completed, identity:{...identities.get(active)}, legacy:archives.get(active) ?? [] };
+    if (notebook.size) data.notebook = {schema:attemptKeys.size || Object.keys(skillReceipts).length ? practiceNotebookFormat : notebookFormat, records:[...notebook]};
+    const text = JSON.stringify(data);
+    checkedBackupBytes(text);
+    return text;
   }
   function importProgress(text, { legacyIds, validIds } = {}) {
-    if (typeof text !== "string" || text.length > 1024 * 1024) throw error("INVALID_PROGRESS");
+    checkedBackupBytes(text);
     let data;
     try { data = JSON.parse(text); } catch { throw error("INVALID_PROGRESS"); }
     let ids;
     let identity;
     let incoming = [];
+    let restoredNotebook;
     if(data?.schema===transferSchema) {
       if(!data.profile || !legacyIds || Object.keys(data).sort().join()!=="profile,records,schema") throw error("INVALID_PROGRESS");
       incoming = checkedArchive(data.records);
@@ -356,6 +615,7 @@ export function createProfile(options = {}) {
       identity = checkedIdentity(data.identity);
       incoming = checkedArchive(data.legacy);
       ids = data.completed;
+      if (data.notebook !== undefined) restoredNotebook = checkedNotebook(data.notebook, requirements, new Set(ids), workbench);
     } else if (data?.schema === schema && Array.isArray(data.completed)) {
       ids = data.completed;
     } else if(text.length<=128000 && recognizedLegacy(text)) {
@@ -378,6 +638,11 @@ export function createProfile(options = {}) {
       }
     }
     const allowed = validIds ? new Set(validIds) : null;
+    if (allowed && restoredNotebook) {
+      for (const key of restoredNotebook.keys()) {
+        if (key.startsWith("earned|") && !allowed.has(key.slice(7))) throw notebookError();
+      }
+    }
     if (ids.length > 20000 || ids.some(id => !validId(id))) throw error("INVALID_PROGRESS");
     if (allowed) {
       const unmapped = [...new Set(ids.filter(id => !allowed.has(id)))].sort();
@@ -390,9 +655,17 @@ export function createProfile(options = {}) {
     const old = archives.get(active) ?? [];
     const joined = checkedArchive([...new Set([...old,...incoming])]);
     if (identity || joined.length !== old.length) {
-      if (identity) identities.set(active,identity);
+      if (identity) {
+        const changed = identities.get(active).id !== identity.id;
+        identities.set(active,identity);
+        if (changed) readNotebook();
+      }
       archives.set(active,joined);
       storeMeta();
+    }
+    for (const [key, value] of restoredNotebook ?? []) {
+      if ((key.startsWith("credential|") || key.startsWith("skill|")) && latestField(key)) continue;
+      writeNotebook(key, value);
     }
     return save(ids);
   }
@@ -455,7 +728,24 @@ export function createProfile(options = {}) {
   refresh();
   events?.addEventListener("storage", onStorage);
   return {
-    snapshot, complete: id => save([id]), connect, disconnect, exportProgress, importProgress, legacyCompleted,
+    snapshot, complete: id => save([id], true), connect, disconnect, exportProgress, importProgress, legacyCompleted,
+    remainingRequirements, getAttempt, saveAttempt, earnSkill, earnSkillOnce,
+    entryForAttempt: key => workbench?.entryForAttempt(key),
+    describeScience: (entry, lang) => workbench?.describeScience(entry, notebook.get("attempt|" + entry + "-v1"), lang) ?? [],
+    lessonProgress(id) {
+      const skill = workbench?.skillForEntry(id);
+      if (skill && !requirements.has(id)) return {done:skillReceipts[skill] ? 1 : 0, total:1};
+      if (!requirements.has(id) && workbench?.hasLab(id)) return {done:0,total:0};
+      const missing = remainingRequirements(id).length;
+      const total = requirements.get(id).length;
+      return {done:total - missing, total};
+    },
+    setChecked: (id, value) => editNotebook("check", id, value),
+    setNote: (id, value) => editNotebook("note", id, value),
+    setItemChecked(id, item, value) {
+      if (!validId(item)) throw notebookError();
+      return editNotebook("item", id, value, item);
+    },
     setIdentity, setImage, exportEncrypted, importEncrypted, legacyFiles,
     legacyArchive: () => [...(archives.get(active) ?? [])],
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
@@ -467,6 +757,12 @@ export function createProfile(options = {}) {
       listeners.clear();
       active = guest;
       marks = new Set();
+      notebook = new Map();
+      checklist = Object.create(null);
+      credentials = Object.create(null);
+      skillReceipts = Object.create(null);
+      attemptKeys = new Set();
+      checklistSnapshot = credentialSnapshot = completedSnapshot = skillSnapshot = skillIdsSnapshot = attemptSnapshot = undefined;
     }
   };
 }

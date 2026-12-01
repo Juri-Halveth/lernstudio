@@ -6,7 +6,14 @@ export const avatarSide = 96;
 const pixelBytes = avatarSide * avatarSide * 4;
 const lockedSchema = "gratis-lernen/encrypted-backup/v1";
 const rounds = 600000;
-const maxBackup = 1024 * 1024;
+export const maxBackupBytes = 16 * 1024 * 1024;
+export const maxEncryptedBackupBytes = 4 * Math.ceil((maxBackupBytes + 16) / 3) + 1024;
+export function checkedBackupBytes(text) {
+  if (typeof text !== "string" || text.length > maxBackupBytes) throw failure("INVALID_PROGRESS");
+  const bytes = utf8.encode(text);
+  if (bytes.length > maxBackupBytes) throw failure("INVALID_PROGRESS");
+  return bytes;
+}
 const base64 = bytes => {
   let chunks = [];
   for (let i=0; i<bytes.length; i+=8192) chunks.push(String.fromCharCode(...bytes.subarray(i,i+8192)));
@@ -17,7 +24,9 @@ const unbase64 = (value, max) => {
   let raw;
   try { raw=atob(value); } catch { throw failure("INVALID_DATA"); }
   if(raw.length > max || btoa(raw)!==value) throw failure("INVALID_DATA");
-  return Uint8Array.from(raw,c=>c.charCodeAt(0));
+  const bytes = new Uint8Array(raw.length);
+  for (let i=0; i<raw.length; i++) bytes[i] = raw.charCodeAt(i);
+  return bytes;
 };
 export function newIdentity(crypto) {
   const id = Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,"0")).join("");
@@ -92,8 +101,7 @@ async function derive(crypto,passphrase,salt,usage) {
 }
 export async function encryptBackup(crypto,text,passphrase) {
   if(!crypto?.subtle) throw failure("UNAVAILABLE");
-  const bytes=utf8.encode(text);
-  if(bytes.length>maxBackup) throw failure("INVALID_PROGRESS");
+  const bytes=checkedBackupBytes(text);
   const salt=crypto.getRandomValues(new Uint8Array(16));
   const iv=crypto.getRandomValues(new Uint8Array(12));
   const key=await derive(crypto,passphrase,salt,"encrypt");
@@ -102,11 +110,11 @@ export async function encryptBackup(crypto,text,passphrase) {
 }
 export async function decryptBackup(crypto,text,passphrase) {
   if(!crypto?.subtle) throw failure("UNAVAILABLE");
-  if(typeof text!=="string" || text.length>1_500_000) throw failure("BAD_BACKUP");
+  if(typeof text!=="string" || text.length>maxEncryptedBackupBytes) throw failure("BAD_BACKUP");
   try {
     const v=JSON.parse(text);
     if(v.schema!==lockedSchema || v.kdf!=="PBKDF2-SHA256" || v.rounds!==rounds || v.cipher!=="AES-256-GCM") throw failure("BAD_BACKUP");
-    const salt=unbase64(v.salt,16), iv=unbase64(v.iv,12), data=unbase64(v.data,maxBackup+16);
+    const salt=unbase64(v.salt,16), iv=unbase64(v.iv,12), data=unbase64(v.data,maxBackupBytes+16);
     if(salt.length!==16 || iv.length!==12 || data.length<16) throw failure("BAD_BACKUP");
     const key=await derive(crypto,passphrase,salt,"decrypt");
     const result=await crypto.subtle.decrypt({name:"AES-GCM",iv,additionalData:utf8.encode(lockedSchema)},key,data);
