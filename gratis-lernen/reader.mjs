@@ -1,4 +1,6 @@
 import { replacementFor } from "./catalog/index.mjs";
+import { mountPlot } from "./plot-desk.mjs";
+import { mountCopy, word } from "./campus-tools.mjs";
 import { arabicText, arabicTextByLesson, arabicEditions, completeArabicLessons } from "./arabic-archive.mjs";
 
 const rows={
@@ -31,8 +33,9 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
   const replacement=replacementFor(entry.id);
   const original=variant==="portal"&&entry.variant;
   const root=el("article",{class:"reader"});container.append(root);
-  let de=false;
+  let de=false, generation=0;
   async function display(){
+    const current=++generation;
     root.replaceChildren(el("p",{role:"status"},L("pending")));
     let blocks,words=[],flavour;
     const ar=!de&&lang==="ar"&&!original&&arabicEditions[entry.id];
@@ -43,6 +46,10 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
         flavour=L("adapted");
       }else if(ar){
         blocks=[{text:[{literal:ar.intro}]},...ar.sections.map(x=>x.text?{text:[{literal:x.text}]}:{question:[{literal:x.question}],choices:x.choices.map(c=>[{literal:c}]),correct:x.correct,explanation:[{literal:x.explanation}]})];
+        if(entry.track==="matheanfassen"){
+          const plots=(await load(entry.track)).entries[entry.id].filter(b=>b.plot);
+          blocks.push(...plots);
+        }
         flavour=L("arEdition");
       }else{
         const data=await load(entry.track);
@@ -54,7 +61,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       if(root.isConnected)root.replaceChildren(el("p",{role:"alert"},L("fail")),button(L("retry"),display));
       return;
     }
-    if(!root.isConnected)return;
+    if(!root.isConnected||current!==generation)return;
     const parts=(values,wrap="span")=>{
       const node=el(wrap,{});
       values.forEach((v,i)=>{
@@ -68,17 +75,34 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       });
       return node;
     };
-    const counted=blocks.filter(b=>b.question).length;
-    let correct=0;
-    const completed=profile.snapshot().completed.includes(entry.id);
+    const skill=entry.id==="matheanfassen-1-2"?"parabola-v1":null;
+    const passed=new Set();
+    const required=blocks.flatMap((b,i)=>b.question||b.plot?.challenge||b.plot?.transfer?[i]:[]);
+    let activeContext=()=>({task:local(entry.title),attempt:""});
+    let hasContext=false;
+    const lessonKey="read/"+entry.id;
+    function done(){
+      const state=profile.snapshot();
+      return skill?state.skills.includes(skill):Boolean(state.credentials[lessonKey]);
+    }
     const msg=el("p",{class:"subtle",role:"status"});
-    const finish=button(completed?L("done"):L("complete"),()=>{
-      if(correct!==counted||profile.snapshot().completed.includes(entry.id))return;
-      profile.complete(entry.id);finish.textContent=L("done");finish.disabled=true;msg.textContent=L("done");
+    let issuing=false;
+    const finish=button(L("complete"),async()=>{
+      if(issuing||!required.every(i=>passed.has(i)))return;
+      issuing=true;finish.disabled=true;
+      try{
+        if(skill)await profile.earnSkillOnce(skill);
+        if(!root.isConnected)return;
+        profile.complete(entry.id);issuing=false;refresh();msg.textContent=L("done");
+      }catch{
+        issuing=false;refresh();msg.textContent=word(["Abschluss erneut versuchen.","Try completing the lesson again.","حاول إنهاء الدرس مرة أخرى.","Попробуйте завершить урок ещё раз."],lang);
+      }
     },"button violet");
     function refresh(){
-      finish.disabled=completed||correct<counted;
-      msg.textContent=!completed&&correct<counted?L("lock"):"";
+      const ready=required.every(i=>passed.has(i)), earned=done();
+      finish.disabled=issuing||earned||!ready;finish.textContent=earned?L("done"):L("complete");
+      msg.textContent=earned||ready?"":blocks.some(b=>b.plot)?
+        word(["Schließe die Aufgaben an der Werkbank ab.","Complete the workbench tasks.","أكمل مهام طاولة العمل.","Выполните задания в мастерской."],lang):L("lock");
     }
     refresh();
     const h=el("h1",{tabindex:"-1"},de?entry.title.de:local(entry.title));
@@ -88,25 +112,64 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       if(!ar&&!de&&!(lang==="ar"&&!original&&Array.from(completeArabicLessons).includes(entry.id)))bar.append(el("span",{},L("partial")));
       bar.append(button(de?L("edition"):L("origin"),()=>{de=!de;display();},"tab"));root.append(bar);
     }
-    for(const block of blocks){
+    const savedChecks=new Set(profile.snapshot().checklist[lessonKey]?.checks||[]);
+    const editionId=original?"portal":ar?"arabic":"standard";
+    function actionContext(node,getter){
+      if(!hasContext){activeContext=getter;hasContext=true;}
+      node.addEventListener("focusin",()=>{activeContext=getter;});
+      node.addEventListener("pointerdown",()=>{activeContext=getter;});
+    }
+    for(const [blockIndex,block] of blocks.entries()){
       if(block.text)root.append(parts(block.text,"p"));
+      else if(block.plot){
+        const slot=el("section",{class:"plot-slot"});
+        root.append(slot);
+        const key="plot/"+entry.id+"-"+block.plot.id+"-v1";
+        const get=mountPlot(slot,block.plot,{lang,read:()=>profile.getAttempt(key),write:value=>profile.saveAttempt(key,value),
+          onStatus:ok=>{if(ok)passed.add(blockIndex);else passed.delete(blockIndex);refresh();}});
+        actionContext(slot,get);
+      }
       else if(block.sample)root.append(el("div",{class:"sample"},el("small",{},L("code")),el("pre",{dir:"ltr"},el("code",{},block.sample))));
-      else if(block.check){const list=el("div",{class:"checklist"});for(const field of block.check)list.append(el("label",{},el("input",{type:"checkbox"}),parts(field)));root.append(list);}
+      else if(block.check){
+        const list=el("div",{class:"checklist"});
+        block.check.forEach((field,index)=>{
+          const itemId=editionId+"-"+blockIndex+"-"+index;
+          const check=el("input",{type:"checkbox"});
+          check.checked=savedChecks.has(itemId);
+          check.addEventListener("change",()=>profile.setItemChecked(lessonKey,itemId,check.checked));
+          list.append(el("label",{},check,parts(field)));
+        });
+        root.append(list);
+      }
       else if(block.question){
         const group=el("div",{class:"reader-quiz"}), feedback=el("div",{"aria-live":"polite"}), buttons=[];
+        const key="quiz/"+entry.id+"-"+blockIndex+(editionId==="standard"?"":"-"+editionId)+"-v1";
+        const attempt=profile.getAttempt(key)||{wrong:[],answer:null};
+        const answered=()=>attempt.answer===block.correct;
+        const getter=()=>({task:parts(block.question).textContent,attempt:[...attempt.wrong,...(answered()?[attempt.answer]:[])]
+          .filter(i=>block.choices[i]).map(i=>parts(block.choices[i]).textContent).join(" · ")});
+        actionContext(group,getter);
         group.append(parts(block.question,"h2"));
+        function paint(){
+          buttons.forEach((b,i)=>{b.disabled=answered()||attempt.wrong.includes(i);b.classList.toggle("right",answered()&&i===block.correct);});
+          if(answered()){passed.add(blockIndex);feedback.replaceChildren(el("strong",{},t("right")),parts(block.explanation||[],"p"));}
+          else if(attempt.wrong.length)feedback.textContent=t("wrong");
+          refresh();
+        }
         block.choices.forEach((a,i)=>{
           const b=button(parts(a),()=>{
-            if(i!==block.correct){b.disabled=true;feedback.replaceChildren(t("wrong"));return;}
-            for(const other of buttons)other.disabled=true;
-            b.classList.add("right");correct++;refresh();feedback.replaceChildren(el("strong",{},t("right")),parts(block.explanation||[],"p"));
+            if(answered()||attempt.wrong.includes(i))return;
+            if(i===block.correct)attempt.answer=i;else attempt.wrong.push(i);
+            profile.saveAttempt(key,attempt);paint();
           },"choice");
           buttons.push(b);group.append(b);
         });
-        group.append(feedback);root.append(group);
+        group.append(feedback);root.append(group);paint();
       }
     }
     root.append(finish,msg);
+    if(!hasContext)activeContext=()=>({task:root.querySelector("p:not(.eyeline):not([role])")?.textContent||local(entry.title),attempt:""});
+    mountCopy(root,{lang,goal:local(entry.title),getContext:()=>activeContext()});
     if(focus)h.focus({preventScroll:true});
   }
   display();

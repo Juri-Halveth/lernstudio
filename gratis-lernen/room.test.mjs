@@ -1,6 +1,68 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {circuitSignal,evaluateRoomCommand,moveInRoom,terminalTaskIds} from './room.mjs';
+import {JSDOM} from 'jsdom';
+import {circuitSignal,evaluateRoomCommand,moveInRoom,renderRoom,roomCanvasSize,terminalTaskIds} from './room.mjs';
+
+test('room canvas follows CSS size while bounding its backing buffer',()=>{
+  assert.deepEqual(roomCanvasSize(360,270,2),{width:720,height:540});
+  assert.deepEqual(roomCanvasSize(360,270,5),{width:720,height:540});
+  assert.deepEqual(roomCanvasSize(0,200,2),{width:1,height:1});
+  assert.deepEqual(roomCanvasSize(360,270,NaN),{width:360,height:270});
+  for(const [w,h] of [[1150,600],[5120,1440],[7680,4320],[393,852],[8192,128]]){
+    const size=roomCanvasSize(w,h,3);
+    assert.ok(size.width*size.height<=2400000);
+    assert.ok(Math.max(size.width,size.height)<=4096);
+    assert.ok(Math.abs(size.width/w-size.height/h)<1/Math.min(w,h));
+  }
+});
+
+test('room camera cancels, takes elapsed frame time and drops pending navigation on disposal',()=>{
+  const {window}=new JSDOM('<main></main>');
+  try{
+    const d=window.document,main=d.querySelector('main'),frames=new Map();
+    let id=0,now=0,lessons=0;
+    window.performance.now=()=>now;
+    window.requestAnimationFrame=fn=>{frames.set(id,fn);return id++;};
+    window.cancelAnimationFrame=key=>frames.delete(key);
+    const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{
+      get:(obj,key)=>obj[key]??(()=>{})
+    });
+    window.HTMLCanvasElement.prototype.getContext=()=>ctx;
+    const advance=time=>{
+      now=time;
+      const callbacks=Array.from(frames.values());frames.clear();
+      for(const callback of callbacks)callback(now);
+    };
+    const mount=()=>renderRoom(main,{entry:{id:'practice',title:'Test'},position:{x:0,z:9.55,angle:0},
+      onScreen:()=>{lessons++;},onExit(){}});
+    const click=selector=>main.querySelector(selector).click();
+    let dispose=mount();
+    click('.room-release');click('.room-actions .room-primary:not([hidden])');
+    assert.equal(frames.size,1);advance(200);
+    assert.equal(main.querySelector('.room-cancel').hidden,false);
+    main.querySelector('.room-cancel').dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+    assert.equal(frames.size,0);assert.equal(lessons,0);
+    click('.room-actions .room-primary:not([hidden])');advance(800);
+    assert.equal(lessons,0);advance(1050);
+    assert.equal(lessons,1);assert.equal(frames.size,0);
+    dispose();
+    dispose=mount();click('.room-release');click('.room-actions .room-primary:not([hidden])');dispose();advance(2400);
+    assert.equal(lessons,1);assert.equal(frames.size,0);
+  }finally{window.close();}
+});
+
+test('a free step with a turn follows the same arc at 30, 60 and 144 frames per second',()=>{
+  const path=rate=>{
+    let position={x:-1,z:4,angle:0};
+    for(let i=0;i<rate;i++)position=moveInRoom(position,1,.2,1,1/rate);
+    return position;
+  };
+  const reference=path(30);
+  for(const rate of [60,144]){
+    const observed=path(rate);
+    for(const field of ["x","z","angle"])assert.ok(Math.abs(observed[field]-reference[field])<1e-10);
+  }
+});
 
 test('all four switch combinations select an output; each assignment admits exactly one',()=>{
   const expected=[2,1,3];

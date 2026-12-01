@@ -1,0 +1,63 @@
+.plot-desk {
+  margin-block: 1.2rem;
+  padding: clamp(.8rem, 2vw, 1.35rem);
+  border: 1px solid #c0c9bd;
+  border-radius: .65rem;
+  background: #f7faf4;
+  color: #23332d;
+  min-width: 0;
+}
+.plot-transfer { border-inline-start: .3rem solid #806532; }
+.plot-desk h2 { margin: 0; font-size: 1.16rem; }
+.plot-instruction { margin: .4rem 0 .7rem; }
+.plot-math { white-space: nowrap; }
+.plot-legend, .plot-keys { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin-block: .4rem; }
+.plot-keys span::before { content: ""; display: inline-block; width: 1.4rem; margin-inline-end: .4rem; border-block-start: 3px solid #265aa6; vertical-align: middle; }
+.plot-keys .plot-key-g::before { border-color: #b65a14; border-block-start-style: dashed; }
+.plot-graph { width: 100%; height: auto; display: block; overflow: hidden; border: 1px solid #c8d2cb; background: #fff; touch-action: none; cursor: grab; }
+.plot-graph:active { cursor: grabbing; }
+.plot-grid .grid { stroke: #e2e8e4; stroke-width: 1; }
+.plot-grid .axis { stroke: #637269; stroke-width: 1.5; }
+.plot-grid text { font: 13px system-ui, sans-serif; fill: #45554e; }
+.plot-axis-label, .plot-target-label { font: bold 15px system-ui, sans-serif; fill: #253d31; paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+.plot-curve { fill: none; stroke: #265aa6; stroke-width: 2.8px; stroke-linejoin: round; }
+.plot-curve.second { stroke: #b65a14; stroke-width: 2.6px; stroke-dasharray: 6 3; }
+.plot-root-dot { fill: #217145; stroke: #fff; stroke-width: 1px; }
+.plot-target { fill: #fff; stroke: #8e3765; stroke-width: 2.5px; }
+.plot-navigation { display: flex; flex-wrap: wrap; gap: .35rem; margin-block: .65rem .3rem; }
+.plot-desk button, .plot-desk select, .plot-desk input:not([type=range]) {
+  border: 1px solid #88988c; border-radius: .35rem; padding: .36rem .7rem; min-height: 44px;
+  max-width: 100%; background: #fff; color: #20382d; font: inherit;
+}
+.plot-desk button:hover:enabled { background: #e8eee8; }
+.plot-desk button:disabled { opacity: .55; cursor: default; }
+.plot-desk :focus-visible { outline: 3px solid #265aa6; outline-offset: 2px; }
+.plot-roots { font-size: .85rem; margin-block: .3rem .6rem; }
+.plot-slider { display: grid; grid-template-columns: minmax(4rem,auto) minmax(45px,1fr) 3rem; align-items: center; gap: .5rem; }
+.plot-slider input { width: 100%; min-width: 0; margin: 0; height: 44px; accent-color: #285d46; }
+.plot-slider output { font-weight: bold; text-align: end; font-variant-numeric: tabular-nums; }
+.plot-formula, .plot-response label { display: grid; gap: .2rem; }
+.plot-prediction { padding: .6rem .8rem; margin-block: .6rem; background: #eaf0e8; border-inline-start: 2px solid #88988c; }
+.plot-prediction label { display: grid; gap: .3rem; justify-items: start; }
+.plot-prediction button { margin-block-start: .4rem; }
+.plot-prediction p { margin-block: .35rem 0; }
+.plot-prediction p:empty { display: none; }
+.plot-formula input { width: 100%; }
+.plot-error:empty, .plot-feedback:empty { display: none; }
+.plot-error, .plot-feedback[data-result=retry] { color: #86411c; }
+.plot-feedback[data-result=correct] { color: #24583d; }
+.plot-feedback { margin-block: .45rem 0; }
+.plot-values { margin-block: .35rem .7rem; overflow-x: auto; }
+.plot-values summary { display: list-item; cursor: pointer; min-height: 44px; align-content: center; font-weight: 600; }
+.plot-table { width: 100%; border-collapse: collapse; font: .9rem/1.3 ui-monospace, monospace; }
+.plot-table th, .plot-table td { text-align: center; padding: .35rem .2rem; border: 1px solid #c8d2cb; }
+.plot-table th { background: #eaf0e8; }
+.plot-response { display: flex; align-items: end; flex-wrap: wrap; gap: .4rem 1rem; margin-block: .6rem; }
+.plot-response input { width: 8rem; }
+@media (max-width: 460px) {
+  .plot-desk { padding: .65rem; }
+  .plot-grid text { font-size: 19px; }
+  .plot-axis-label, .plot-target-label { font-size: 20px; }
+  .plot-table { font-size: .76rem; }
+  .plot-navigation button { font-size: .85rem; }
+}

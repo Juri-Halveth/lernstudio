@@ -1,4 +1,5 @@
 // Walkable, locally drawn learning room and a virtual, read-only practice console.
+import { mountCopy } from "./campus-tools.mjs";
 const T=(de,en,ar,ru)=>({de,en,ar,ru});
 const circuitText={
   station:T('Signalweiche','Signal router','موزّع الإشارات','Коммутатор'),
@@ -28,6 +29,9 @@ const phrases={
   station:T('Zum Bildschirm gehen','Walk to the screen','التوجّه إلى الشاشة','Подойти к экрану'),
   console:T('Werkbank öffnen','Open the workbench','فتح طاولة التدريب','Открыть практикум'),
   direct:T('Direkt zur Lektion','Go straight to the lesson','الانتقال مباشرة إلى الدرس','Сразу к уроку'),
+  expand:T('Raum vergrößern','Enlarge room','تكبير الغرفة','Развернуть комнату'),
+  restore:T('Ansicht verkleinern','Restore view','استعادة حجم العرض','Свернуть вид'),
+  cancel:T('Kamerafahrt abbrechen','Cancel camera move','إلغاء حركة الكاميرا','Отменить движение камеры'),
   quiet:T('Bewegungsarme Ansicht','Reduced-motion view','عرض بحركة مخفّفة','Режим без плавных движений'),
   controls:T('W/S vor und zurück · A/D seitwärts · Pfeile links/rechts drehen · E am Bildschirm','W/S forward and back · A/D sideways · left/right arrows turn · E at the screen','W/S للأمام والخلف · A/D للجانبين · السهمان للدوران · E عند الشاشة','W/S вперёд и назад · A/D в стороны · стрелки влево/вправо поворачивают · E у экрана'),
   scene:T('Begehbarer Lernraum','Walkable learning room','غرفة تعليمية للتجوّل','Учебная комната для прогулки'),
@@ -77,9 +81,12 @@ export function evaluateRoomCommand(source,taskId) {
 const start=()=>({x:0,z:1.55,angle:0});
 const within=(lo,v,hi)=>Math.max(lo,Math.min(v,hi));
 export function moveInRoom(pos,forward,side,turn,delta) {
-  const dt=within(0,delta,0.12), angle=pos.angle+turn*dt*1.65;
-  const divisor=Math.max(Math.hypot(forward,side),1), dx=(Math.sin(angle)*forward+Math.cos(angle)*side)/divisor;
-  const dz=(Math.cos(angle)*forward-Math.sin(angle)*side)/divisor;
+  const dt=within(0,delta,0.12), rotation=turn*dt*1.65, angle=pos.angle+rotation;
+  // Integrate the rotating velocity over this frame, including a simultaneous turn and step.
+  const mid=pos.angle+rotation/2;
+  const scale=(rotation===0?1:Math.sin(rotation/2)/(rotation/2))/Math.max(Math.hypot(forward,side),1);
+  const dx=(Math.sin(mid)*forward+Math.cos(mid)*side)*scale;
+  const dz=(Math.cos(mid)*forward-Math.sin(mid)*side)*scale;
   return {x:within(-3.05,pos.x+dx*3.1*dt,3.05),z:within(0.8,pos.z+dz*3.1*dt,10.8),angle};
 }
 const nearScreen=p=>Math.hypot(p.x,p.z-11.35)<2.6;
@@ -125,21 +132,58 @@ box(-.83,0,11.38,.83,.91,11.83,'#48544c','#323d34','#98a492');
 for(let z=2;z<11;z+=2){
   floor(-.10,z,.10,z+.52,.014,'#bbb594');
 }
+// Shared vertices are transformed once per camera frame.
+const vertices=[],vertexIds=new Map();
+for(const face of geometry){
+  face.indices=face.p.map(point=>{
+    const key=point.join(',');
+    if(!vertexIds.has(key)){vertexIds.set(key,vertices.length);vertices.push(point);}
+    return vertexIds.get(key);
+  });
+}
+export function roomCanvasSize(cssWidth,cssHeight,devicePixelRatio=1){
+  if(!(Number.isFinite(cssWidth)&&cssWidth>0&&Number.isFinite(cssHeight)&&cssHeight>0))return {width:1,height:1};
+  const dpr=Number.isFinite(devicePixelRatio)&&devicePixelRatio>0?devicePixelRatio:1;
+  const scale=Math.min(dpr,2,4096/Math.max(cssWidth,cssHeight),Math.sqrt(2400000/cssWidth/cssHeight));
+  return {width:Math.max(1,Math.floor(cssWidth*scale)),height:Math.max(1,Math.floor(cssHeight*scale))};
+}
+const focalLength=(w,h)=>Math.min(w*.73,h*1.05);
+function screenCamera(w,h){
+  const focus=focalLength(w,h);
+  const distance=Math.min(4.4*focus/w,2.09*focus/h)/1.02;
+  return {x:0,z:11.67-distance,angle:0,eye:2.085,horizon:.5};
+}
+function cameraBetween(from,to,fraction){
+  const t=fraction*fraction*(3-2*fraction),mix=(a,b)=>a+(b-a)*t;
+  const turn=Math.atan2(Math.sin(to.angle-from.angle),Math.cos(to.angle-from.angle));
+  return {x:mix(from.x,to.x),z:mix(from.z,to.z),angle:from.angle+turn*t,
+    eye:mix(from.eye??1.6,to.eye??1.6),horizon:mix(from.horizon??.45,to.horizon??.45)};
+}
 function drawScene(ctx,canvas,pos,label,signal) {
   const w=canvas.width,h=canvas.height;
   if(!w||!h)return;
   ctx.fillStyle='#242d29';ctx.fillRect(0,0,w,h);
   const sin=Math.sin(pos.angle),cos=Math.cos(pos.angle);
-  const focus=Math.min(w*.73,h*1.05), eye=1.6;
+  const focus=focalLength(w,h),eye=pos.eye??1.6,midY=h*(pos.horizon??.45);
   const transform=([x,y,z])=>[(x-pos.x)*cos-(z-pos.z)*sin,y-eye,(x-pos.x)*sin+(z-pos.z)*cos];
-  const project=([x,y,z])=>[w/2+x*focus/z,h*.45-y*focus/z];
+  const project=([x,y,z])=>[w/2+x*focus/z,midY-y*focus/z];
+  const view=vertices.map(transform);
+  // Faces whose four vertices are outside the same plane are invisible.
+  const planes=view.map(([x,y,z])=>(z<=.09?1:0)|(x*focus< -w/2*z?2:0)|(x*focus>w/2*z?4:0)|
+    (y*focus>midY*z?8:0)|(y*focus<(midY-h)*z?16:0));
   const faces=[];
   for(const f of geometry) {
-    const p=f.p.map(transform);let clipped=[];
-    for(let i=0;i<p.length;i++){
-      const a=p[i],b=p[(i+1)%p.length],ai=a[2]>.09,bi=b[2]>.09;
-      if(ai)clipped.push(a);
-      if(ai!==bi){const m=(.09-a[2])/(b[2]-a[2]);clipped.push([a[0]+m*(b[0]-a[0]),a[1]+m*(b[1]-a[1]),.09]);}
+    const [a,b,c,d]=f.indices;
+    if(planes[a]&planes[b]&planes[c]&planes[d])continue;
+    const p=[view[a],view[b],view[c],view[d]];
+    let clipped=p;
+    if((planes[a]|planes[b]|planes[c]|planes[d])&1){
+      clipped=[];
+      for(let i=0;i<p.length;i++){
+        const u=p[i],v=p[(i+1)%p.length],ui=u[2]>.09,vi=v[2]>.09;
+        if(ui)clipped.push(u);
+        if(ui!==vi){const m=(.09-u[2])/(v[2]-u[2]);clipped.push([u[0]+m*(v[0]-u[0]),u[1]+m*(v[1]-u[1]),.09]);}
+      }
     }
     if(clipped.length<3)continue;
     faces.push({depth:clipped.reduce((sum,v)=>sum+v[2],0)/clipped.length,p:clipped.map(project),f});
@@ -168,9 +212,14 @@ function drawScene(ctx,canvas,pos,label,signal) {
   }
   const shade=ctx.createRadialGradient(w/2,h*.45,h*.1,w/2,h*.48,Math.max(w,h)*.69);
   shade.addColorStop(0,'rgba(9,16,13,0)');shade.addColorStop(1,'rgba(9,16,13,.48)');ctx.fillStyle=shade;ctx.fillRect(0,0,w,h);
-  if(signal===null||anchor[2]<.25||cos<.34)return null;
+  if(anchor[2]<.25||cos<.34)return null;
   const plate=[[-2.2,1.04,11.67],[2.2,1.04,11.67],[2.2,3.13,11.67],[-2.2,3.13,11.67]].map(transform);
   return plate.every(v=>v[2]>.09)?plate.map(project):null;
+}
+
+export function drawClassroomBackdrop(canvas){
+  const ctx=canvas.getContext('2d',{alpha:false});
+  if(ctx)drawScene(ctx,canvas,{x:0,z:4.85,angle:0},'',null);
 }
 
 export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminalComplete,position=null}) {
@@ -181,7 +230,9 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   const loc=word=>word[lang]||word.en;
   let high=false,low=false,stage=0,output=0,stageSolved=false,screenPolygon=null;
   const scope=new w.AbortController(),opt={signal:scope.signal};
-  let disposed=false,frame=0,last=0,opened=false,quiet=w.matchMedia?.('(prefers-reduced-motion: reduce)').matches||false;
+  const motion=w.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let disposed=false,leaving=false,frame=null,last=null,opened=false,quiet=motion?.matches||false;
+  let flight=null,expanded=false,fullscreenSeen=false,mutedSiblings=[];
   let p=position?{...position}:start(),taskIndex=0,solved=false;
   const held=new Set(),pointerKeys=new Map();
   const el=(name,attrs={},...children)=>{
@@ -192,8 +243,12 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     const b=el('button',{type:'button',class:cls},label);b.addEventListener('click',fn,opt);return b;
   };
   const root=el('section',{class:'campus-room','aria-label':L('scene')});
-  const top=el('div',{class:'room-top'},button('← '+L('exit'),onExit),el('h1',{},title),button(L('direct'),onScreen));
+  const enlarge=button(L('expand'),toggleSize);
+  enlarge.setAttribute('aria-pressed','false');
+  const top=el('div',{class:'room-top'},button('← '+L('exit'),()=>leave(onExit)),el('h1',{},title),enlarge,button(L('direct'),finishLesson));
   const scene=el('div',{class:'room-viewport'}), canvas=el('canvas',{'aria-label':L('scene'),tabindex:'0'});
+  const cancel=button(L('cancel'),()=>cancelFlight(true),'room-button room-cancel');
+  cancel.hidden=true;
   const circuitPanel=el('section',{class:'signal-panel','aria-label':C('station')});circuitPanel.hidden=true;
   const ctx=canvas.getContext('2d',{alpha:false});
   const label=el('span',{class:'room-status',role:'status'}),intro=el('p',{class:'room-instructions'},L('controls'));
@@ -205,16 +260,19 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   release.setAttribute('aria-label',L('door'));release.append(el('span',{'aria-hidden':'true',class:'release-lamp'}),el('strong',{},L('door')));
   const gate=el('div',{class:'room-airlock'},el('div',{class:'room-frame'},doorPanel('port'),doorPanel('starboard'),el('i',{class:'room-locking-bars','aria-hidden':'true'})),release);
   const actions=el('div',{class:'room-actions'});
-  const walkButton=button(L('station'),()=>{
-    p={x:0,z:9.55,angle:0};paint();canvas.focus({preventScroll:true});
-  });
-  const enterButton=button(L('screen'),onScreen,'room-button room-primary');
+  const walkButton=button(L('station'),()=>approach('station'));
+  const enterButton=button(L('screen'),()=>approach('lesson'),'room-button room-primary');
   const circuitButton=button(C('station'),openCircuit,'room-button room-primary');
   circuitButton.hidden=true;
   const bench=button(L('console'),openConsole);
   const quietCheck=el('input',{type:'checkbox'});quietCheck.checked=quiet;
   const quietLabel=el('label',{class:'room-quiet'},quietCheck,' '+L('quiet'));
-  quietCheck.addEventListener('change',()=>{quiet=quietCheck.checked;held.clear();root.classList.toggle('quiet',quiet);paint();},opt);
+  function setQuiet(value){
+    quiet=value;quietCheck.checked=quiet;root.classList.toggle('quiet',quiet);stop();
+    if(quiet&&flight)finishFlight();
+  }
+  quietCheck.addEventListener('change',()=>setQuiet(quietCheck.checked),opt);
+  motion?.addEventListener?.('change',e=>setQuiet(e.matches),opt);
   const nav=el('div',{class:'room-controls','aria-label':L('controls')});
   const directions=[['ArrowLeft','↶','left'],['KeyW','▲','walk'],['KeyS','▼','back'],['ArrowRight','↷','right']];
   const commandPanel=el('section',{class:'room-terminal','aria-label':L('work')});commandPanel.hidden=true;
@@ -231,71 +289,181 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     nav.append(b);
   }
   actions.append(walkButton,circuitButton,enterButton,bench,quietLabel);
-  scene.append(canvas,label,gate,circuitPanel);root.append(top,scene,intro,nav,actions,commandPanel);
+  scene.append(canvas,label,gate,circuitPanel,cancel);root.append(top,scene,intro,nav,actions,commandPanel);
   root.classList.toggle('quiet',quiet);container.append(root);
+  function setExpanded(value){
+    if(expanded===value)return;
+    expanded=value;
+    root.classList.toggle('room-expanded',expanded);
+    enlarge.textContent=L(expanded?'restore':'expand');
+    enlarge.setAttribute('aria-pressed',String(expanded));
+    if(expanded){
+      for(let node=root;node.parentElement&&node!==d.body;node=node.parentElement){
+        for(const sibling of node.parentElement.children){
+          if(sibling!==node&&!sibling.inert){sibling.inert=true;mutedSiblings.push(sibling);}
+        }
+      }
+    }else{
+      for(const sibling of mutedSiblings)sibling.inert=false;
+      mutedSiblings=[];
+    }
+    resize();
+  }
+  function toggleSize(){
+    if(expanded){
+      if(d.fullscreenElement===root){d.exitFullscreen().catch(()=>{});return;}
+      setExpanded(false);return;
+    }
+    setExpanded(true);
+    if(d.fullscreenEnabled&&root.requestFullscreen){
+      root.requestFullscreen().then(()=>{
+        if(!expanded&&d.fullscreenElement===root)d.exitFullscreen().catch(()=>{});
+      }).catch(()=>{}); // The expanded CSS view is already active.
+    }
+  }
+  d.addEventListener('fullscreenchange',()=>{
+    if(d.fullscreenElement===root)fullscreenSeen=true;
+    else if(fullscreenSeen){fullscreenSeen=false;setExpanded(false);}
+  },opt);
+  function leave(action){
+    if(disposed||leaving)return;
+    leaving=true;
+    flight=null;stop();action();
+  }
+  function finishLesson(){
+    if(expanded){
+      if(d.fullscreenElement===root)d.exitFullscreen().catch(()=>{});
+      setExpanded(false);
+    }
+    leave(onScreen);
+  }
   function openAirlock(){
     if(opened)return;opened=true;gate.classList.add('unlocked');root.classList.add('entered');
     gate.setAttribute('aria-hidden','true');gate.inert=true;paint();canvas.focus({preventScroll:true});
   }
   function paint(){
     if(disposed)return;
-    if(ctx)screenPolygon=drawScene(ctx,canvas,p,title,circuitEnabled?output:null);
-    const near=nearScreen(p);label.textContent=near?L('near'):L('approach');
-    enterButton.hidden=!near;walkButton.hidden=near;
-    circuitButton.hidden=!circuitEnabled||!near;
+    if(ctx&&circuitPanel.hidden)screenPolygon=drawScene(ctx,canvas,p,title,circuitEnabled?output:null);
+    if(flight)return;
+    const near=nearScreen(p),caption=near?L('near'):L('approach');
+    if(label.textContent!==caption)label.textContent=caption;
+    if(enterButton.hidden===near)enterButton.hidden=!near;
+    if(walkButton.hidden!==near)walkButton.hidden=near;
+    const hideCircuit=!circuitEnabled||!near;
+    if(circuitButton.hidden!==hideCircuit)circuitButton.hidden=hideCircuit;
   }
   function resize(){
-    const r=scene.getBoundingClientRect(),dpr=Math.min(w.devicePixelRatio||1,1.5);
-    canvas.width=Math.max(1,Math.round(r.width*dpr));canvas.height=Math.max(1,Math.round(r.height*dpr));paint();
+    if(disposed||root.hidden||!circuitPanel.hidden)return;
+    const r=canvas.getBoundingClientRect(),size=roomCanvasSize(r.width,r.height,w.devicePixelRatio);
+    if(canvas.width!==size.width)canvas.width=size.width;
+    if(canvas.height!==size.height)canvas.height=size.height;
+    paint();
   }
   const observer=typeof w.ResizeObserver==='function'?new w.ResizeObserver(resize):null;
   observer?.observe(scene);w.addEventListener('resize',resize,opt);
+  function watchPixelRatio(){
+    // Moving a window to another display can change DPR at the same CSS size.
+    const density=w.matchMedia?.('(resolution: '+(w.devicePixelRatio||1)+'dppx)');
+    density?.addEventListener?.('change',()=>{resize();watchPixelRatio();},{...opt,once:true});
+  }
+  watchPixelRatio();
   const values=keys=>{
     const has=key=>Number(keys.has(key));return [
       Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown')),
       has('KeyD')-has('KeyA'),has('ArrowRight')-has('ArrowLeft')];
   };
   function step(key){
-    if(!opened||!commandPanel.hidden)return;
+    if(!opened||flight||!commandPanel.hidden||!circuitPanel.hidden)return;
     const dir=values(new Set([key]));
     const repetitions=quiet?3:1;
     for(let i=0;i<repetitions;i++)p=moveInRoom(p,...dir,quiet?.12:.045);
     paint();
   }
   function tick(now){
-    frame=0;if(!held.size||disposed||quiet||!opened||!commandPanel.hidden){last=0;return;}
-    const dt=last?Math.min((now-last)/1000,.06):0;last=now;
+    frame=null;
+    if(disposed||leaving)return;
+    if(flight){
+      const progress=within(0,(now-flight.start)/flight.duration,1);
+      if(progress===1){finishFlight();return;}
+      p=cameraBetween(flight.from,flightTarget(),progress);
+      paint();schedule();return;
+    }
+    if(!held.size||quiet||!opened||!commandPanel.hidden||!circuitPanel.hidden){last=null;return;}
+    const dt=last===null?0:(now-last)/1000;last=now;
     p=moveInRoom(p,...values(held),dt);paint();schedule();
   }
-  function schedule(){if(!frame&&!quiet&&!disposed&&held.size)frame=w.requestAnimationFrame(tick);}
+  function schedule(){
+    if(frame!==null||quiet||disposed||leaving||(!flight&&!held.size))return;
+    if(last===null)last=w.performance.now();
+    frame=w.requestAnimationFrame(tick);
+  }
+  function stop(){
+    held.clear();pointerKeys.clear();last=null;
+    if(!flight&&frame!==null){w.cancelAnimationFrame(frame);frame=null;}
+  }
+  function flightTarget(){
+    return flight.target==='lesson'?screenCamera(canvas.width,canvas.height):{x:0,z:9.55,angle:0};
+  }
+  function endFlight(){
+    const completed=flight;flight=null;stop();cancel.hidden=true;
+    root.classList.remove('room-travelling');canvas.inert=false;nav.inert=false;actions.inert=false;
+    return completed;
+  }
+  function finishFlight(){
+    p=flightTarget();
+    const completed=endFlight();paint();
+    if(completed.target==='lesson'){finishLesson();return;}
+    if(completed.target==='circuit'){openCircuit();return;}
+    canvas.focus({preventScroll:true});
+  }
+  function cancelFlight(refocus){
+    if(!flight)return;
+    const cancelled=endFlight();p=cancelled.from;paint();
+    if(cancelled.fromCircuit){openCircuit();return;}
+    if(refocus)canvas.focus({preventScroll:true});
+  }
+  function approach(target){
+    if(!opened||flight||leaving||disposed)return;
+    const fromCircuit=!circuitPanel.hidden;
+    if(fromCircuit)closeCircuit(false);
+    commandPanel.hidden=true;stop();
+    flight={from:{...p},target,fromCircuit,start:w.performance.now(),duration:target==='lesson'?850:650};
+    if(quiet||!ctx||!w.requestAnimationFrame){finishFlight();return;}
+    root.classList.add('room-travelling');canvas.inert=true;nav.inert=true;actions.inert=true;
+    cancel.hidden=false;cancel.focus({preventScroll:true});schedule();
+  }
   canvas.addEventListener('keydown',e=>{
-    if(!opened||!commandPanel.hidden)return;
-    if(e.code==='KeyE'&&nearScreen(p)){e.preventDefault();circuitEnabled?openCircuit():onScreen();return;}
+    if(!opened||flight||!commandPanel.hidden||!circuitPanel.hidden)return;
+    if(e.code==='KeyE'&&nearScreen(p)){e.preventDefault();circuitEnabled?openCircuit():approach('lesson');return;}
     if(!['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))return;
     e.preventDefault();
     if(!held.has(e.code)){held.add(e.code);step(e.code);schedule();}
     else if(quiet&&e.repeat)step(e.code);
   },opt);
   w.addEventListener('keyup',e=>{held.delete(e.code);},opt);
-  const stop=()=>{held.clear();pointerKeys.clear();last=0;};
   canvas.addEventListener('click',event=>{
-    if(!opened||!screenPolygon||!circuitPanel.hidden)return;
+    if(!opened||flight||!screenPolygon||!circuitPanel.hidden)return;
     const r=canvas.getBoundingClientRect();
     const x=(event.clientX-r.left)*canvas.width/r.width,y=(event.clientY-r.top)*canvas.height/r.height;
     const crosses=screenPolygon.map(([ax,ay],i)=>{
       const [bx,by]=screenPolygon[(i+1)%4];return (bx-ax)*(y-ay)-(by-ay)*(x-ax);
     });
     if(crosses.every(c=>c>=0)||crosses.every(c=>c<=0)){
-      if(!nearScreen(p)){p={x:0,z:9.55,angle:0};paint();}
-      openCircuit();
+      if(circuitEnabled&&nearScreen(p))openCircuit();
+      else approach(circuitEnabled?'circuit':'lesson');
     }
   },opt);
   canvas.addEventListener('blur',stop,opt);w.addEventListener('blur',stop,opt);
-  d.addEventListener('visibilitychange',()=>{if(d.hidden)stop();},opt);
-  function closeCircuit(){
+  d.addEventListener('visibilitychange',()=>{if(d.hidden){cancelFlight(false);stop();}},opt);
+  root.addEventListener('keydown',event=>{
+    if(event.key!=='Escape'||event.defaultPrevented)return;
+    if(flight){event.preventDefault();cancelFlight(true);}
+    else if(expanded){event.preventDefault();toggleSize();enlarge.focus({preventScroll:true});}
+  },opt);
+  function closeCircuit(refocus=true){
     circuitPanel.hidden=true;root.classList.remove('signal-open');
     nav.inert=false;actions.inert=false;canvas.inert=false;
-    circuitButton.focus({preventScroll:true});
+    resize();if(refocus)circuitButton.focus({preventScroll:true});
   }
   function openCircuit(){
     if(!opened||!circuitEnabled||!nearScreen(p))return;
@@ -332,7 +500,7 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     },'room-button room-primary');
     const next=button(C(stage===2?'lesson':'next'),()=>{
       if(!stageSolved)return;
-      if(stage===2){onScreen();return;}
+      if(stage===2){approach('lesson');return;}
       stage++;stageSolved=false;showCircuit();
     },'room-button room-primary');
     function refresh(){
@@ -356,7 +524,7 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   }
   circuitPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeCircuit();}},opt);
   function openConsole(){
-    if(!opened)return;stop();commandPanel.hidden=false;showTask();
+    if(!opened||flight)return;stop();commandPanel.hidden=false;showTask();
   }
   function showTask(){
     const task=tasks[taskIndex];solved=false;commandPanel.replaceChildren();
@@ -364,11 +532,12 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     const output=el('pre',{class:'room-command-output',dir:'ltr'}),status=el('p',{role:'status'});
     const form=el('form',{class:'room-command-form'},el('span',{'aria-hidden':'true'},task.mode==='Bash'?'$':'›'),cmd,el('button',{type:'submit',class:'room-button room-primary'},L('run')));
     const next=button(L('next'),()=>{taskIndex=(taskIndex+1)%tasks.length;showTask();});next.hidden=true;
-    const help=el('details',{},el('summary',{},L('hint')),el('code',{dir:'ltr'},task.mode==='Bash'?'pwd · ls · cat FILE · wc -l FILE':'values[index]'));
     const close=button('× '+L('close'),()=>{commandPanel.hidden=true;bench.focus();});
     commandPanel.append(el('div',{class:'terminal-bar'},el('strong',{},task.mode+' · '+L('sandbox')),close),
       el('h2',{},task.ask[lang]||task.ask.de),el('code',{class:'room-context',dir:'ltr'},task.mode==='Bash'?'/campus':'const values = [7, 13, 21];'),
-      form,output,status,help,next);
+      form,output,status,next);
+    mountCopy(commandPanel,{lang,goal:task.mode,getContext:()=>({task:(task.ask[lang]||task.ask.de)+" · "+
+      (task.mode==='Bash'?'/campus':'const values = [7, 13, 21];'),attempt:cmd.value})});
     form.addEventListener('submit',e=>{
       e.preventDefault();const result=evaluateRoomCommand(cmd.value,task.id);output.textContent=result.output||'';
       status.textContent=result.solved?L('done'):result.accepted?L('retry'):L('bad');
@@ -377,5 +546,8 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     cmd.focus();
   }
   resize();
-  return ()=>{disposed=true;stop();scope.abort();observer?.disconnect();if(frame)w.cancelAnimationFrame(frame);root.remove();};
+  const dispose=()=>{disposed=true;flight=null;stop();scope.abort();observer?.disconnect();setExpanded(false);root.remove();};
+  dispose.show=()=>{leaving=false;root.hidden=false;resize();};
+  dispose.hide=()=>{flight=null;stop();setExpanded(false);root.hidden=true;};
+  return dispose;
 }
