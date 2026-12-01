@@ -18,6 +18,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 PACKER = runpy.run_path(str(ROOT / "werkzeug/package-gratis-lernen.py"))
 DOMAINS = ("gratis-lernen.de", "www.gratis-lernen.de")
+ENTRY_PATHS = ("", "index.htm", "index.html")
 STORE = "halveth-lernen-releases"
 BEGIN = b"\n# BEGIN HALVETH GRATIS-LERNEN 1\n"
 END = b"# END HALVETH GRATIS-LERNEN 1\n"
@@ -120,15 +121,23 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def public(path, host=DOMAINS[0], limit=MAX_SIZE):
+def public(path, host=DOMAINS[0], limit=MAX_SIZE, *, canonical_entry=False):
     if host not in DOMAINS:
         raise ValueError("Unexpected HTTPS hostname.")
-    url = f"https://{host}/{path}?edition-check=" + secrets.token_hex(12)
-    request = urllib.request.Request(url, headers={"Accept-Encoding": "identity", "Cache-Control":"no-cache"})
+    url = f"https://{host}/{path}"
+    headers = {"Accept-Encoding": "identity"}
+    if not canonical_entry:
+        url += "?edition-check=" + secrets.token_hex(12)
+        headers["Cache-Control"] = "no-cache"
+    request = urllib.request.Request(url, headers=headers)
     with urllib.request.build_opener(NoRedirect()).open(request, timeout=35) as response:
         data = response.read(limit + 1)
         if len(data) > limit or response.status != 200:
             raise ValueError("HTTPS verification failed.")
+        if canonical_entry:
+            directives = ",".join(response.headers.get_all("Cache-Control", [])).lower().split(",")
+            if not any(directive.strip() == "no-cache" for directive in directives):
+                raise ValueError(f"Missing cache revalidation on https://{host}/{path}")
         if path.endswith(".mjs") and response.headers.get_content_type() not in {"text/javascript","application/javascript"}:
             raise ValueError("Host returned an invalid JavaScript content type.")
         return data
@@ -211,6 +220,15 @@ def config(revision, baseline, files):
     labels = "|".join(re.escape(n) for n in dirs)
     flat = "|".join(re.escape(n) for n in root_files)
     section = f"# release {revision}\nRewriteEngine On\n"
+    # THE_REQUEST keeps the browser's entry URL across internal release rewrites.
+    # Merge preserves any stricter cache policy supplied by the existing host.
+    section += (
+        "<IfModule mod_headers.c>\n"
+        'Header always merge Cache-Control "no-cache" '
+        '"expr=%{HTTPS} == \'on\' && req(\'Host\') =~ m#^(?:www[.])?gratis-lernen[.]de(?::443)?$#i '
+        '&& %{THE_REQUEST} =~ m#^[A-Z]+[[:space:]]+/(?:index[.]html?)?(?:[?][^[:space:]]*)?[[:space:]]#"\n'
+        "</IfModule>\n"
+    )
     section += gate + f"RewriteRule ^(?:index\\.html?)?$ {prefix}/index.html [END]\n"
     section += gate + f"RewriteRule ^({labels})/?$ {prefix}/$1/index.html [END]\n"
     section += gate + f"RewriteRule ^((?:{labels})/.+|{flat})$ {prefix}/$1 [END]\n"
@@ -281,10 +299,10 @@ def deploy(ftp, files, revision, baseline_hash, action):
         if previous != live:
             put(ftp,".htaccess",live,previous)
         try:
-            for path in ("", "index.htm", "index.html", PACKER["MARKER"], "gratis-lernen/ui.mjs", "offline-worker.js", "eltern/index.html"):
+            for path in (*ENTRY_PATHS, PACKER["MARKER"], "gratis-lernen/ui.mjs", "offline-worker.js", "eltern/index.html"):
                 name = "index.html" if path in ("", "index.htm") else path
                 for host in DOMAINS:
-                    if public(path,host) != files[name]:
+                    if public(path, host, canonical_entry=path in ENTRY_PATHS) != files[name]:
                         raise ValueError("Live readback differs after switching: /"+path)
         except Exception:
             if previous != live and existing(ftp,".htaccess")==live:
