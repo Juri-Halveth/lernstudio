@@ -1,0 +1,29 @@
+{
+  "schema": "lernstudio.read-api.v1",
+  "baseURL": "https://juri-halveth.github.io/lernstudio/",
+  "curriculumSha256": "2b24f02a2b800ba5f4d4788ccc3a143b4174c88554f8e60b051484e3ade277d4",
+  "curriculumDigestMode": "UTF8_LF_NORMALIZED",
+  "lessonCount": 733,
+  "trackCount": 15,
+  "endpoints": {
+    "lessons": "https://juri-halveth.github.io/lernstudio/api/lessons.json",
+    "agentSpace": "https://juri-halveth.github.io/lernstudio/api/space.json",
+    "packetContract": "https://juri-halveth.github.io/lernstudio/api/learning-contract.v1.json",
+    "packetExample": "https://juri-halveth.github.io/lernstudio/api/example-learning-packet.json"
+  },
+  "routes": {
+    "journey": "https://juri-halveth.github.io/lernstudio/",
+    "map": "https://juri-halveth.github.io/lernstudio/#map",
+    "connections": "https://juri-halveth.github.io/lernstudio/#connections",
+    "workshop": "https://juri-halveth.github.io/lernstudio/#lab",
+    "import": "https://juri-halveth.github.io/lernstudio/#bridge"
+  },
+  "contributionGuide": "https://github.com/Juri-Halveth/lernstudio/blob/main/AGENT_LEARNING.md",
+  "capabilities": {
+    "publicReads": true,
+    "explicitLocalPacketPreview": true,
+    "remoteWrites": false,
+    "backgroundAgents": false,
+    "automaticCollection": false
+  }
+}
