@@ -63,6 +63,26 @@ test("local signature unlocks the correct namespace; no automatic sign-in after 
   options.provider.request = async ({ method }) => method === "eth_requestAccounts" ? [addresses[1]] : method === "eth_chainId" ? "0x1" : signatures[1];
   assert.deepEqual((await profile.connect("en")).completed, []);
 });
+test("explicit wallet choice uses only the chosen provider and retains account-change protection", async () => {
+  const { profile, options, methods } = setup();
+  const chosen = new EventEmitter();
+  const chosenMethods = [];
+  chosen.request = async ({method}) => {
+    chosenMethods.push(method);
+    if (method === "eth_requestAccounts") return [addresses[0]];
+    if (method === "eth_chainId") return "0x1";
+    if (method === "personal_sign") return signatures[0];
+    throw Error("Unexpected RPC");
+  };
+  assert.equal((await profile.connect("en", chosen)).kind,"wallet");
+  assert.deepEqual(chosenMethods,["eth_requestAccounts","eth_chainId","personal_sign"]);
+  assert.deepEqual(methods,[]);
+  assert.equal(options.provider.listenerCount("accountsChanged"),0);
+  chosen.emit("accountsChanged",[addresses[1]]);
+  assert.equal(profile.snapshot().kind,"guest");
+  assert.equal(chosen.listenerCount("accountsChanged"),0);
+  await assert.rejects(() => profile.connect("en", null),{code:"NO_WALLET"});
+});
 test("fresh nonce, address, origin and deadline all bind a signature", async () => {
   for (const mismatch of ["nonce", "origin", "chain", "signer", "expired"]) {
     let calls = 0;
