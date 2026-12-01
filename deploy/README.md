@@ -69,10 +69,14 @@ Bei **preview** entstehen zwei kleine Überleitungspakete für die bestehenden
 Projektadressen. Sie bieten den neuen Einstieg, eine lokale Profilrettung und
 den Abbau alter Offline-Worker.
 
-**replace-existing-pages** prüft die bereits bestehende Lernstudio-Adresse,
-den gebundenen Git-Hauptzweig, den öffentlichen Domainmarker und die
-Startseite von gratis-lernen.de. Erst nach dieser Live-Prüfung ersetzt
-der Workflow die bisherige Pages-Ausgabe durch die Überleitung.
+**replace-existing-pages** prüft die bereits bestehende Lernstudio-Adresse
+und die Domain-ZIP zum aktuellen Git-Hauptzweig. Von gratis-lernen.de ruft
+der Workflow jede öffentliche Paketdatei und für jede `index.html` auch die
+Verzeichnisadresse per HTTPS ab. Dazu gehören die Startseite unter `/`,
+der Versionsbeleg und alle JavaScript-Module. Jede Antwort muss innerhalb
+der archivierten Dateigröße bytegenau passen. Die Apache-Konfiguration
+`gratis-lernen/.htaccess` ist serverintern. Eine fehlende oder abweichende
+öffentliche Datei stoppt die Umschaltung und die vorhandene Pages-Ausgabe bleibt erreichbar.
 Beim bisherigen Portal kann das Artefakt **umzug-mein-lernportal** separat
 dessen bisherige Veröffentlichung ablösen. Beide Umzugspakete stammen aus
 diesem Quellrepository.

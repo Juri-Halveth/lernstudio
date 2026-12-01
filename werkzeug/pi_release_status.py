@@ -29,7 +29,7 @@ class StatusFailure(Exception):
 
 
 def read_public(path, limit):
-    """Two fixed HTTPS GETs. No caller-supplied URLs, redirects or auth."""
+    """Read a path on the fixed public HTTPS host, without redirects or auth."""
     connection = http.client.HTTPSConnection(DOMAIN, timeout=7, context=ssl.create_default_context())
     try:
         connection.request("GET", path, headers={"Accept-Encoding": "identity", "Cache-Control":"no-cache",

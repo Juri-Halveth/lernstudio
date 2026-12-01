@@ -69,7 +69,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - name: Verify the current domain release and its entry before switching
+      - name: Verify every public domain file and index alias before switching
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
