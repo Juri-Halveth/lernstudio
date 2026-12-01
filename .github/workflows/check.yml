@@ -17,6 +17,7 @@ jobs:
       - run: npm run build
       - run: python3 werkzeug/package-gratis-lernen.py
       - run: python3 werkzeug/test-gratis-release.py
+      - run: node --test werkzeug/test-pages-move.mjs
       - name: Verify the installation archive against this checkout
         run: |
           sha=$(sha256sum artifacts/gratis-lernen.de.zip | cut -d' ' -f1)

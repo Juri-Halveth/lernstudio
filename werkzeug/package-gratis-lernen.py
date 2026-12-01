@@ -95,12 +95,6 @@ def build(output):
     check_offline(files, offline_bytes)
     files[OFFLINE] = offline_bytes
     revision = source_state()
-    for folder in ("website", "dist"):
-        root = ROOT / folder
-        if any((root / name).read_bytes() != content for name, content in files.items()):
-            raise ValueError(f"{folder} differs from the verified learning edition")
-        (root / MARKER).write_bytes(release_marker({**files, "index.html": (root / "index.html").read_bytes()}, revision, "pages"))
-
     # Keep hash-only navigation at the domain root. Modules use import.meta.url
     # for their own data; ../ath and ../big-bang resolve in both URL layouts.
     page = files["gratis-lernen/index.html"].decode("utf-8")

@@ -1,0 +1,78 @@
+name: Bestehende Pages-Adressen umziehen
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Umzugspaket prüfen oder den bestehenden Lernstudio-Pages-Auftritt nach Domainabnahme ersetzen
+        type: choice
+        required: true
+        default: preview
+        options:
+          - preview
+          - replace-existing-pages
+permissions:
+  contents: read
+concurrency:
+  group: lernstudio-pages-retirement
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: 24
+      - name: Test bookmarks and build the two small transition packages
+        run: |
+          node --test werkzeug/test-pages-move.mjs
+          mkdir artifacts
+          node werkzeug/build-move-pages.mjs lernstudio artifacts/lernstudio
+          node werkzeug/build-move-pages.mjs mein-lernportal artifacts/mein-lernportal
+      - name: Save reusable transition files for the former portal
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: umzug-mein-lernportal
+          path: artifacts/mein-lernportal/
+          include-hidden-files: true
+          if-no-files-found: error
+      - name: Check that the existing address belongs to this project
+        if: inputs.action == 'replace-existing-pages'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url)
+          test "$current" = 'https://juri-halveth.github.io/lernstudio/'
+      - name: Bundle only the transfer page and recovery tools
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: artifacts/lernstudio
+  move:
+    if: inputs.action == 'replace-existing-pages'
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: https://juri-halveth.github.io/lernstudio/
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Verify the current domain release and its entry before switching
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          python3 werkzeug/pi_release_status.py --check --expect-commit "$GITHUB_SHA"
+      - name: Replace existing Pages site with the transfer page
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346

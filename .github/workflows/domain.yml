@@ -1,12 +1,21 @@
-name: Publish Lernstudio
+name: Gratis lernen bei ALL-INKL
 on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      action:
+        description: Aufgabe auf gratis-lernen.de
+        type: choice
+        required: true
+        default: package
+        options:
+          - package
+          - publish
 permissions:
   contents: read
 concurrency:
-  group: lernstudio-pages
+  group: lernstudio-domain
   cancel-in-progress: false
 jobs:
   build:
@@ -21,32 +30,21 @@ jobs:
       - run: npm run build
       - name: Build domain ZIP with the learning game at the root
         run: python3 werkzeug/package-gratis-lernen.py
+      - name: Verify the exact clean edition before distribution
+        run: |
+          sha=$(sha256sum artifacts/gratis-lernen.de.zip | cut -d' ' -f1)
+          python3 werkzeug/deploy-gratis-lernen.py check artifacts/gratis-lernen.de.zip "$sha" --commit "$GITHUB_SHA"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: gratis-lernen-de
           path: artifacts/gratis-lernen.de.zip
           if-no-files-found: error
-      - run: node werkzeug/write-pages-receipt.js
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
-        with:
-          path: website
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - name: Deploy
-        id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
   domain:
-    if: github.ref == 'refs/heads/main' && vars.GRATIS_LERNEN_AUTODEPLOY == 'enabled'
-    needs: deploy
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      ((github.event_name == 'push' && vars.GRATIS_LERNEN_AUTODEPLOY == 'enabled') ||
+       (github.event_name == 'workflow_dispatch' && inputs.action == 'publish'))
+    needs: build
     environment:
       name: gratis-lernen.de
       url: https://gratis-lernen.de/

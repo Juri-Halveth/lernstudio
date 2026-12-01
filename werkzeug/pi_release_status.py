@@ -60,7 +60,7 @@ def release_status(expected=None, fetch=read_public):
             marker = json.loads(marker_bytes.decode("utf-8-sig"))
         except (UnicodeError, ValueError, RecursionError):
             raise StatusFailure("INVALID_MARKER")
-        if not isinstance(marker,dict) or marker.get("schema")!=MARKER_SCHEMA or marker.get("repository")!=REPOSITORY:
+        if not isinstance(marker,dict) or marker.get("schema")!=MARKER_SCHEMA or marker.get("repository")!=REPOSITORY or marker.get("layout")!="domain":
             raise StatusFailure("INVALID_MARKER")
         for field, regex in (("sourceCommit", COMMIT),("indexSha256",DIGEST),("editionSha256",DIGEST)):
             if not isinstance(marker.get(field), str) or not regex.fullmatch(marker[field]):
