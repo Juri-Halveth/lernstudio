@@ -513,6 +513,21 @@ export function createProfile(options = {}) {
     let selected = null;
     let selectedChain = null, lastChain;
     let lastChanged;
+    let phase = "accounts";
+    const requestTimeoutMs = options.walletTimeoutMs === undefined ? 90000 : options.walletTimeoutMs;
+    if (!Number.isSafeInteger(requestTimeoutMs) || requestTimeoutMs < 1 || requestTimeoutMs > 120000) throw error("UNAVAILABLE");
+    async function walletRequest(method, params) {
+      let timer;
+      // Start the injected wallet call in the click's own task. Some wallets
+      // require the browser's transient user activation for their prompt.
+      const request = provider.request({ method, ...(params ? {params} : {}) });
+      try {
+        return await Promise.race([
+          Promise.resolve(request),
+          new Promise((_, reject) => { timer = setTimeout(() => reject(error("WALLET_TIMEOUT")), requestTimeoutMs); })
+        ]);
+      } finally { clearTimeout(timer); }
+    }
     const assertCurrent = () => { if (attempt !== current || disposed) throw error("ACCOUNT_CHANGED"); };
     function changed(accounts) {
       lastChanged = firstAddress(accounts);
@@ -532,10 +547,11 @@ export function createProfile(options = {}) {
       provider.removeListener("chainChanged", changedChain);
     };
     try {
-      selected = firstAddress(await provider.request({ method: "eth_requestAccounts" }));
+      selected = firstAddress(await walletRequest("eth_requestAccounts"));
       assertCurrent();
       if (!selected || (lastChanged !== undefined && lastChanged !== selected)) throw error("ACCOUNT_CHANGED");
-      selectedChain = chainId(await provider.request({ method: "eth_chainId" }));
+      phase = "chain";
+      selectedChain = chainId(await walletRequest("eth_chainId"));
       assertCurrent();
       if (selectedChain === null || (lastChain !== undefined && lastChain !== selectedChain)) throw error("ACCOUNT_CHANGED");
       const issued = now();
@@ -548,7 +564,8 @@ export function createProfile(options = {}) {
         "Issued: " + new Date(issued).toISOString(),
         "Expires: " + new Date(issued + 300000).toISOString()
       ].join("\n");
-      const sig = await provider.request({ method: "personal_sign", params: ["0x" + hex(utf8(challenge)), selected] });
+      phase = "sign";
+      const sig = await walletRequest("personal_sign", ["0x" + hex(utf8(challenge)), selected]);
       assertCurrent();
       const { verifyMessage } = await import("./vendor/wallet-verifier.mjs");
       let signer;
@@ -563,7 +580,8 @@ export function createProfile(options = {}) {
     } catch (reason) {
       if (attempt === current) disconnect();
       if (reason?.code === 4001) throw error("REJECTED");
-      if (["ACCOUNT_CHANGED", "EXPIRED", "INVALID_SIGNATURE"].includes(reason?.code)) throw reason;
+      if (phase === "sign" && [-32601, 4200].includes(reason?.code)) throw error("SIGNATURE_UNSUPPORTED");
+      if (["ACCOUNT_CHANGED", "EXPIRED", "INVALID_SIGNATURE", "WALLET_TIMEOUT"].includes(reason?.code)) throw reason;
       throw error("UNAVAILABLE");
     }
   }

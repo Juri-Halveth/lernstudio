@@ -4,10 +4,10 @@ const tracks = ["atelier","einstieg","html","ideenwerkstatt","js","ki","machine"
 module.exports = Object.freeze([
   "expedition.js", "gratis-lernen/arrival.mjs",
   "gratis-lernen/index.html", "gratis-lernen/atlas.css", "gratis-lernen/ui.mjs", "gratis-lernen/copy.mjs",
-  "gratis-lernen/reader.mjs", "gratis-lernen/arabic-archive.mjs", "gratis-lernen/practical.mjs",
+  "gratis-lernen/reader.mjs", "gratis-lernen/reader-flow.css", "gratis-lernen/python-desk.mjs", "gratis-lernen/python-desk.css", "gratis-lernen/arabic-archive.mjs", "gratis-lernen/practical.mjs",
   "gratis-lernen/catalog/endeck/model.mjs", "gratis-lernen/catalog/endeck/learning.mjs", "gratis-lernen/catalog/endeck/LICENSE.txt",
   "gratis-lernen/catalog/protection.mjs", "gratis-lernen/catalog/research.mjs",
-  "gratis-lernen/room.mjs", "gratis-lernen/room.css",
+  "gratis-lernen/room.mjs", "gratis-lernen/room.css", "gratis-lernen/room-scenarios.mjs",
   "gratis-lernen/classroom.mjs", "gratis-lernen/classroom.css", "gratis-lernen/heft.mjs",
   "gratis-lernen/campus-tools.mjs", "gratis-lernen/question-desk.mjs", "gratis-lernen/workbench-records.mjs",
   "gratis-lernen/plot-desk.mjs", "gratis-lernen/plot-formula.mjs", "gratis-lernen/plot-copy.mjs", "gratis-lernen/plot-desk.css",

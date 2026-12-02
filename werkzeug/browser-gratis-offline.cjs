@@ -41,7 +41,7 @@ async function check(browser, canonical) {
     const first = build(tmp);
     await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
     const address="http://127.0.0.1:"+server.address().port;
-    context=await browser.newContext({locale:"en",reducedMotion:"reduce"});
+    context=await browser.newContext({locale:"en",reducedMotion:"reduce",viewport:{width:390,height:844}});
     let page=await context.newPage();
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
@@ -73,11 +73,47 @@ async function check(browser, canonical) {
     blocked=true;await context.setOffline(true);
     await page.reload();await panel().getByText("The verified pack is available on this device.").waitFor();
     await page.goto(offlineURL.replace("#home","#room/binary"));await page.locator("canvas").first().waitFor({state:"attached"});
+    await page.goto(offlineURL.replace("#home","#room/area"));
+    await page.getByRole("button",{name:"Lay one row"}).click();
+    await page.getByRole("button",{name:"Lay one row"}).click();
+    assert.match(await page.locator(".scenario-feedback").innerText(),/6 \/ 6/);
+    await page.locator(".scenario-top button").first().click();
+    assert.equal(new URL(page.url()).hash,"#atlas");
+    assert.equal(await page.locator(".atlas-explore").evaluate(node=>node.open),false);
+    await page.goto(offlineURL.replace("#home","#room/interval"));
+    await page.locator(".scenario-pair-actions button").first().click();
+    await page.locator(".scenario-pair-actions button").last().click();
+    assert(await page.locator(".scenario-feedback[data-result]").count());
+    await page.goto(offlineURL.replace("#home","#room/py-0-1"));
+    assert.equal(await page.locator(".room-entrance").count(),1);
     await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".choices button").first().waitFor();
+    await page.goto(offlineURL.replace("#home","#atlas/library"));
+    assert.match(await page.locator(".result-title").first().getAttribute("href"),/^#read\//);
     await page.goto(offlineURL.replace("#home","#read/py-0-1"));await page.locator(".reader h1").waitFor();
-    assert((await page.locator(".reader").innerText()).length>100);
+    const stages=page.locator(".lesson-step");
+    assert((await stages.count())>1);
+    assert.equal(await page.locator(".lesson-step:visible").count(),1);
+    await page.locator(".lesson-step-nav").getByRole("button",{name:"Continue"}).click();
+    assert.match(await page.locator(".lesson-step-count").innerText(),/^Step 2 \/ /);
+    assert.equal(await page.locator(".lesson-step:visible").count(),1);
+    const pythonStep=await page.locator(".python-desk").evaluate(node=>Number(node.closest(".lesson-step").dataset.step));
+    for(let i=1;i<pythonStep;i++)await page.locator(".lesson-step-nav").getByRole("button",{name:"Continue"}).click();
+    await page.locator(".python-desk-editor").fill('print("Hallo Welt")');
+    await page.locator(".python-desk-run").click();
+    assert.equal(await page.locator(".python-desk-output").innerText(),"Hallo Welt\n");
+    await page.goto(offlineURL.replace("#home","#read/py-0-1"));
+    for(let i=0;i<pythonStep;i++)await page.locator(".lesson-step-nav").getByRole("button",{name:"Continue"}).click();
+    assert.equal(await page.locator(".python-desk-editor").inputValue(),'print("Hallo Welt")');
+    assert.equal(await page.locator(".python-desk-output").innerText(),"Hallo Welt\n");
+    await page.setViewportSize({width:320,height:568});
+    const size=await page.evaluate(()=>({height:document.documentElement.scrollHeight-window.innerHeight,width:document.documentElement.scrollWidth-window.innerWidth}));
+    assert(size.height<=2 && size.width<=2,JSON.stringify(size));
+    await page.setViewportSize({width:390,height:844});
     await page.goto(offlineURL.replace("#home","#profile"));
-    await page.locator("details.profile-secondary").filter({has:panel()}).locator("summary").first().click();
+    await page.locator("details.profile-secondary").filter({hasText:"Notebook & data"}).locator("summary").first().click();
+    await panel().waitFor();
+    await page.waitForTimeout(500);
+    assert.equal(await page.locator("details.profile-secondary").filter({hasText:"Notebook & data"}).evaluate(node=>node.open),true);
     await panel().getByRole("button",{name:"Check for an update"}).waitFor();
     await context.setOffline(false);blocked=false;poison=false;
     await panel().getByRole("button",{name:"Check for an update"}).click();
@@ -89,6 +125,28 @@ async function check(browser, canonical) {
     await page.waitForFunction(id=>navigator.serviceWorker.controller?.scriptURL.includes(id),second.id);
     const updated=await page.evaluate(()=>caches.keys());
     assert.equal(updated.length,1);assert(updated[0].endsWith(second.id));
+    const walletPage=await context.newPage(),walletErrors=[];
+    walletPage.on("pageerror",error=>walletErrors.push(error.message));
+    await walletPage.addInitScript(()=>{
+      const address="0x1111111111111111111111111111111111111111";
+      window.ethereum={
+        on(){},removeListener(){},
+        async request({method}){
+          if(method==="eth_requestAccounts")return [address];
+          if(method==="eth_chainId")return "0x1";
+          if(method==="personal_sign")throw Object.assign(new Error("unsupported"),{code:-32601});
+          throw new Error("Unexpected wallet method: "+method);
+        }
+      };
+    });
+    await walletPage.setViewportSize({width:320,height:568});
+    await walletPage.goto(address+home+"?lang=en#profile");
+    await walletPage.locator(".profile-wallet-choice").first().click();
+    await walletPage.locator(".profile-message").getByText(/cannot sign the local sign-in message/).waitFor();
+    const walletBounds=await walletPage.locator(".profile-message").evaluate(node=>({bottom:node.getBoundingClientRect().bottom,height:innerHeight,scrollY}));
+    assert(walletBounds.bottom<=walletBounds.height+2 && walletBounds.scrollY===0,JSON.stringify(walletBounds));
+    assert.deepEqual(walletErrors,[]);
+    await walletPage.close();
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,bytes:first.assets.reduce((n,a)=>n+a[2],0),freshConsent:true,offlineGame:true,offlineReader:true,rejectedCorruption:true,laterEdition:true}));
   } finally {

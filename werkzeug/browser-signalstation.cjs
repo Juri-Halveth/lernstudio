@@ -76,9 +76,9 @@ async function check(browser,address,c){
     await page.reload();await page.locator(".choices button").first().waitFor();
     assert(await page.evaluate(()=>Object.keys(localStorage).some(key=>key.endsWith(":room-signal-route")&&localStorage.getItem(key)==="1")));
     await page.goto(url.replace("#room/"+c.lesson,"#room/py-0-1"));
-    await page.locator(".room-release").click();await page.locator(".room-actions button").first().click();
-    assert.equal(await page.locator(".room-actions button").nth(1).isVisible(),false);
-    await page.locator(".room-actions button").nth(2).click();await page.locator(".reader h1").waitFor();
+    await page.locator(".room-entrance").waitFor();
+    assert.equal(await page.locator(".room-viewport canvas").count(),0);
+    await page.locator(".room-entrance .room-primary").click();await page.locator(".reader h1").waitFor();
     assert.deepEqual(errors,[]);
     console.log(c.lang,c.width,c.input,"wrong output / 3 circuits / saved / original route / archive verified");
   }finally{await context.close();}

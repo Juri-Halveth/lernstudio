@@ -110,6 +110,25 @@ test("reject, malformed signature, missing wallet and insecure origin keep guest
     assert.deepEqual(profile.complete("keep-learning").completed, ["keep-learning"]);
   }
 });
+test("unsupported personal_sign reports the missing wallet capability", async () => {
+  for (const rpcCode of [-32601, 4200]) {
+    const { profile, options } = setup();
+    options.provider.request = async ({ method }) => {
+      if (method === "eth_requestAccounts") return [addresses[0]];
+      if (method === "eth_chainId") return "0x1";
+      throw Object.assign(new Error("unsupported method"), { code: rpcCode });
+    };
+    await assert.rejects(() => profile.connect("en"), { code: "SIGNATURE_UNSUPPORTED" });
+    assert.equal(profile.snapshot().kind, "guest");
+  }
+});
+test("a silent wallet request times out while local guest progress remains usable", async () => {
+  const { profile, options } = setup({ walletTimeoutMs: 5 });
+  options.provider.request = async () => new Promise(() => {});
+  await assert.rejects(() => profile.connect("en"), { code: "WALLET_TIMEOUT" });
+  assert.equal(profile.snapshot().kind, "guest");
+  assert.deepEqual(profile.complete("after-timeout").completed, ["after-timeout"]);
+});
 test("account changed while the wallet dialog was open cancels even a valid pending signature", async () => {
   const { profile, options } = setup();
   let resolveSignature, ready;

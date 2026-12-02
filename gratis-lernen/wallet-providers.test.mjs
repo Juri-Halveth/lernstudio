@@ -60,6 +60,45 @@ test("a legacy provider announced later is deduplicated and renamed without chan
   wallets.dispose();
 });
 
+test("LEVIATHAN legacy provider array keeps two selectable wallet objects", () => {
+  const target = new EventTarget();
+  const first = provider(), second = provider();
+  target.ethereum = {providers:[first,second]};
+  const wallets = createWalletProviders({target});
+  const listed = wallets.snapshot();
+  assert.deepEqual(listed.map(item=>item.name),["Browser-Wallet · 1","Browser-Wallet · 2"]);
+  assert.equal(wallets.getProvider(listed[0].id),first);
+  assert.equal(wallets.getProvider(listed[1].id),second);
+  announce(target,second,"Second Wallet");
+  assert.equal(wallets.getProvider(listed[1].id),second);
+  assert.equal(wallets.snapshot()[1].name,"Second Wallet");
+  wallets.dispose();
+});
+
+test("an empty legacy providers array cannot hide a usable parent wallet", () => {
+  for (const children of [[],[{request(){}}]]) {
+    const target = new EventTarget();
+    target.ethereum = {...provider(),providers:children};
+    const wallets = createWalletProviders({target});
+    assert.equal(wallets.snapshot().length,1);
+    assert.equal(wallets.getProvider(wallets.snapshot()[0].id),target.ethereum);
+    wallets.dispose();
+  }
+});
+
+test("LEVIATHAN Trust direct injection remains selectable beside the legacy slot", () => {
+  const target = new EventTarget();
+  const trust = provider(), legacy = provider();
+  target.trustwallet = {ethereum:trust};
+  target.ethereum = legacy;
+  const wallets = createWalletProviders({target});
+  const listed = wallets.snapshot();
+  assert.deepEqual(listed.map(item=>item.name),["Trust Wallet","Browser-Wallet"]);
+  assert.equal(wallets.getProvider(listed[0].id),trust);
+  assert.equal(wallets.getProvider(listed[1].id),legacy);
+  wallets.dispose();
+});
+
 test("malformed announcements are ignored rather than offered for sign-in", () => {
   const target = new EventTarget();
   target.ethereum = Object.defineProperty({},"request",{get() { throw Error("bad provider"); }});
