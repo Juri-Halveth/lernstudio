@@ -125,6 +125,28 @@ async function check(browser, canonical) {
     await page.waitForFunction(id=>navigator.serviceWorker.controller?.scriptURL.includes(id),second.id);
     const updated=await page.evaluate(()=>caches.keys());
     assert.equal(updated.length,1);assert(updated[0].endsWith(second.id));
+    const walletPage=await context.newPage(),walletErrors=[];
+    walletPage.on("pageerror",error=>walletErrors.push(error.message));
+    await walletPage.addInitScript(()=>{
+      const address="0x1111111111111111111111111111111111111111";
+      window.ethereum={
+        on(){},removeListener(){},
+        async request({method}){
+          if(method==="eth_requestAccounts")return [address];
+          if(method==="eth_chainId")return "0x1";
+          if(method==="personal_sign")throw Object.assign(new Error("unsupported"),{code:-32601});
+          throw new Error("Unexpected wallet method: "+method);
+        }
+      };
+    });
+    await walletPage.setViewportSize({width:320,height:568});
+    await walletPage.goto(address+home+"?lang=en#profile");
+    await walletPage.locator(".profile-wallet-choice").first().click();
+    await walletPage.locator(".profile-message").getByText(/cannot sign the local sign-in message/).waitFor();
+    const walletBounds=await walletPage.locator(".profile-message").evaluate(node=>({bottom:node.getBoundingClientRect().bottom,height:innerHeight,scrollY}));
+    assert(walletBounds.bottom<=walletBounds.height+2 && walletBounds.scrollY===0,JSON.stringify(walletBounds));
+    assert.deepEqual(walletErrors,[]);
+    await walletPage.close();
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,bytes:first.assets.reduce((n,a)=>n+a[2],0),freshConsent:true,offlineGame:true,offlineReader:true,rejectedCorruption:true,laterEdition:true}));
   } finally {
