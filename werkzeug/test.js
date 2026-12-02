@@ -2,7 +2,7 @@
 const path=require("node:path");
 const {execFileSync}=require("node:child_process");
 require("./build-learning-api.cjs").generate();
-execFileSync(process.execPath, ["--test", ...["arabic-archive.test.mjs","profile.test.mjs","heft.test.mjs","room.test.mjs",
+execFileSync(process.execPath, ["--test", ...["arabic-archive.test.mjs","profile.test.mjs","wallet-providers.test.mjs","profile-card.test.mjs","heft.test.mjs","room.test.mjs",
   "campus-tools.test.mjs","plot-desk.test.mjs","science-desk.test.mjs","catalog/catalog.test.mjs","migration.test.mjs"]
   .map(file=>path.join(__dirname,"..","gratis-lernen",file))], {stdio:"inherit"});
 execFileSync(process.execPath,[path.join(__dirname,"../tests/entry-routing.cjs")],{stdio:"inherit"});

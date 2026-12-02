@@ -76,7 +76,9 @@ async function check(browser, canonical) {
     await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".choices button").first().waitFor();
     await page.goto(offlineURL.replace("#home","#read/py-0-1"));await page.locator(".reader h1").waitFor();
     assert((await page.locator(".reader").innerText()).length>100);
-    await page.goto(offlineURL.replace("#home","#profile"));await panel().getByRole("button",{name:"Check for an update"}).waitFor();
+    await page.goto(offlineURL.replace("#home","#profile"));
+    await page.locator("details.profile-secondary").filter({has:panel()}).locator("summary").first().click();
+    await panel().getByRole("button",{name:"Check for an update"}).waitFor();
     await context.setOffline(false);blocked=false;poison=false;
     await panel().getByRole("button",{name:"Check for an update"}).click();
     await panel().getByText(/New edition saved/).waitFor();

@@ -7,8 +7,9 @@ import { mountClassroom } from "./classroom.mjs";
 import { mountHeft } from "./heft.mjs";
 import { mountOffline } from "./offline.mjs";
 import { mountProfileCard } from "./profile-card.mjs";
-import { maxBackupBytes } from "./profile-data.mjs";
+import { avatars, drawPortrait, maxBackupBytes } from "./profile-data.mjs";
 import { createProfile } from "./profile.mjs";
+import { createWalletProviders } from "./wallet-providers.mjs";
 import { languages, label } from "./copy.mjs";
 import { paintOrrery } from "./orrery.mjs";
 import { subjects, labEntries, word, searchMatches, mountCopy } from "./campus-tools.mjs";
@@ -49,11 +50,35 @@ let classroom;
 let classroomKey;
 let sessionKey, roomController, disposeDesk, lastDeskKey;
 let profileEpoch = 0;
+let walletDirectory, walletListVisible = false, walletLooking = false, walletSearchTimer;
 const languageParam = new URL(location.href).searchParams.get("lang");
 let savedLang;
 try { savedLang = localStorage.getItem("halveth-gratis-lernen-language"); } catch {}
 let lang = [languageParam, savedLang, navigator.language?.split("-")[0], "de"].find(v => languages.includes(v));
 const t = key => label(key,lang);
+const profileWords={
+  entry:["DEIN EINSTIEG","YOUR ARRIVAL","بدايتك","ТВОЙ СТАРТ"],
+  gate:["Deine Figur. Dein Lernuniversum.","Your character. Your learning universe.","شخصيتك. عالمك للتعلّم.","Твой персонаж. Твоя учебная вселенная."],
+  steps:["Wallet wählen, Nachricht signieren, Figur wählen, Namen geben. Dann geht’s los.","Choose a wallet, sign a message, pick a character and name it. Then enter.","اختر محفظة ووقّع رسالة، ثم اختر شخصية واسمًا. بعدها ابدأ.","Выбери кошелёк, подпиши сообщение, выбери персонажа и имя. Затем начинай."],
+  connect:["Wallet verbinden","Connect wallet","ربط المحفظة","Подключить кошелёк"],
+  choose:["Wallet auswählen","Choose a wallet","اختر محفظة","Выбери кошелёк"],
+  finding:["Wallets werden gesucht …","Looking for wallets …","جارٍ البحث عن المحافظ …","Поиск кошельков …"],
+  retry:["Erneut suchen","Search again","إعادة البحث","Искать снова"],
+  missing:["Keine passende Browser-Wallet gefunden. Du kannst direkt ohne Wallet lernen.","No compatible browser wallet found. You can learn without one.","لم نعثر على محفظة متوافقة في المتصفح. يمكنك التعلّم من دونها.","Совместимый кошелёк не найден. Учиться можно и без него."],
+  unavailable:["Diese Wallet ist nicht mehr verfügbar. Wähle sie erneut.","This wallet is no longer available. Choose again.","هذه المحفظة لم تعد متاحة. اخترها من جديد.","Этот кошелёк больше не доступен. Выбери его снова."],
+  guestPlay:["Ohne Wallet lernen","Learn without wallet","التعلّم دون محفظة","Учиться без кошелька"],
+  local:["Die Signatur kostet nichts. Dein Lernstand bleibt in diesem Browser.","The signature has no fee. Progress stays in this browser.","التوقيع بلا رسوم. يبقى تقدّمك في هذا المتصفح.","Подпись бесплатна. Прогресс хранится в этом браузере."],
+  signed:["WALLET VERBUNDEN","WALLET CONNECTED","المحفظة متصلة","КОШЕЛЁК ПОДКЛЮЧЁН"],
+  new:["Wer fliegt mit dir?","Who flies with you?","من يرافقك في الرحلة؟","Кто отправится с тобой?"],
+  newIntro:["Figur wählen, Namen geben – und rein in den Lernraum.","Choose a character, give it a name, and enter the learning room.","اختر شخصية واسمًا، ثم ادخل غرفة التعلّم.","Выбери персонажа и имя, затем входи в учебную комнату."],
+  returning:["Willkommen zurück.","Welcome back.","مرحبًا بعودتك.","С возвращением."],
+  enter:["Lernraum betreten","Enter learning room","ادخل غرفة التعلّم","Войти в учебную комнату"],
+  edit:["Figur ändern","Change character","تغيير الشخصية","Изменить персонажа"],
+  change:["Wallet wechseln","Switch wallet","تغيير المحفظة","Сменить кошелёк"],
+  data:["Heft & Daten","Notebook & data","الدفتر والبيانات","Тетрадь и данные"],
+  guestEdit:["Lokale Figur gestalten","Edit local character","تعديل الشخصية المحلية","Изменить локального персонажа"]
+};
+const pt=key=>profileWords[key]?.[languages.indexOf(lang)] ?? profileWords[key]?.[0] ?? key;
 const local = field => typeof field === "string" ? field : (field?.[lang] || field?.de || "");
 const number = n => new Intl.NumberFormat(lang).format(n);
 function el(tag, attrs = {}, ...children) {
@@ -273,30 +298,56 @@ function atlas() {
   main.append(el("section",{class:"section atlas"},el("p",{class:"eyeline dark"},t("tag")),el("h1",{},t("atlas")),fieldLinks(),el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),tabs,result));
   draw();
 }
+const profileGlyphs=["🪐","🦊","🦉","🐋","⭐","🍃","🌙","🤖"];
+function profilePortrait(identity) {
+  const picture=el("span",{class:"profile-portrait","aria-hidden":"true"});
+  if(identity?.image){
+    try{const canvas=el("canvas");drawPortrait(canvas,identity.image);picture.append(canvas);return picture;}catch{}
+  }
+  picture.textContent=profileGlyphs[avatars.indexOf(identity?.avatar)] ?? profileGlyphs[0];
+  return picture;
+}
+function openWalletList() {
+  walletListVisible=true;
+  if(!walletDirectory){
+    walletDirectory=createWalletProviders({target:window});
+    walletDirectory.subscribe(()=>{
+      if(walletDirectory.snapshot().length)walletLooking=false;
+      if(view==="profile" && walletListVisible && !busy)render(false);
+    });
+  }
+  walletLooking=!walletDirectory.snapshot().length;
+  walletDirectory.refresh();
+  if(walletDirectory.snapshot().length)walletLooking=false;
+  clearTimeout(walletSearchTimer);
+  walletSearchTimer=setTimeout(()=>{walletLooking=false;if(view==="profile" && walletListVisible && !busy)render(false);},400);
+  render(false);
+}
+async function connectWallet(id) {
+  if(busy)return;
+  const selected=walletDirectory?.getProvider(id);
+  if(!selected){toast=pt("unavailable");render(false);return;}
+  busy=true;toast="";render(false);
+  try{await profile.connect(lang,selected);walletListVisible=false;}
+  catch(e){toast=t(["NO_WALLET","REJECTED","ACCOUNT_CHANGED"].includes(e.code)?e.code:"walletFail");}
+  finally{busy=false;if(view==="profile")render(false);}
+}
 function profileView() {
   const state=profile.snapshot();
+  const needsCharacter=state.kind==="wallet" && !state.identity?.alias;
   const file=el("input",{type:"file",accept:".json,application/json",hidden:""});
   const status=el("p",{class:"profile-message",role:"status"},toast);
   const report=key=>{toast=t(key);status.textContent=toast;};
   file.addEventListener("change",async()=>{
-    const chosen=file.files[0]; const epoch=profileEpoch;
+    const chosen=file.files[0];const epoch=profileEpoch;
     if(!chosen)return;
     try{
       if(chosen.size>maxBackupBytes)throw Error();
-      const text=await chosen.text(); if(epoch!==profileEpoch){report("ACCOUNT_CHANGED");return;}
+      const text=await chosen.text();if(epoch!==profileEpoch){report("ACCOUNT_CHANGED");return;}
       profile.importProgress(text,{legacyIds:libraryIds,validIds});
       toast=t("restored");render(false);
     }catch{report("invalid");}
   });
-  const sign=button(t(busy?"connectPending":state.kind==="wallet"?"disconnect":"connect"),async()=>{
-    if(busy)return;
-    if(state.kind==="wallet"){profile.disconnect();toast="";render(false);return;}
-    busy=true;toast="";render(false);
-    try{await profile.connect(lang);}
-    catch(e){toast=t(["NO_WALLET","REJECTED","ACCOUNT_CHANGED"].includes(e.code)?e.code:"walletFail");}
-    finally{busy=false;if(view==="profile")render(false);}
-  },"button violet");
-  sign.disabled=busy;
   const back=button(t("backup"),()=>{
     const blob=new Blob([profile.exportProgress()],{type:"application/json"});
     const url=URL.createObjectURL(blob);const a=el("a",{href:url,download:"gratis-lernen.json"});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
@@ -305,21 +356,62 @@ function profileView() {
   const allowedLegacy=saved.length?button(t("legacy")+" ("+number(saved.length)+")",()=>{
     profile.importProgress(JSON.stringify({schema:"gratis-lernen/progress/v1",completed:saved}),{validIds:setIds});toast=t("restored");render(false);
   },"button simple"):null;
+  const panel=el("section",{class:"section profile-panel"});
+  const copy=el("div",{class:"profile-stage-copy"});
+  const art=el("div",{class:"profile-stage-art","aria-hidden":"true"},el("span",{},profileGlyphs[avatars.indexOf(state.identity?.avatar)] ?? profileGlyphs[0]));
+  const stage=el("div",{class:"profile-stage"},copy,art);
+  let editorDisclosure;
+  if(state.kind==="guest"){
+    copy.append(el("p",{class:"eyeline"},pt("entry")),el("h1",{},pt("gate")),el("p",{},pt("steps")));
+    const walletList=el("div",{class:"profile-wallet-list"});
+    let walletHint=null;
+    if(!walletListVisible)walletList.append(button(pt("connect"),openWalletList,"profile-wallet-choice"));
+    else {
+      walletList.classList.add("is-chooser");
+      const choices=walletDirectory?.snapshot() ?? [];
+      for(const choice of choices){const option=button(choice.name,()=>connectWallet(choice.id),"profile-wallet-choice");option.disabled=busy;walletList.append(option);}
+      walletList.append(button(pt("retry"),openWalletList,"button simple"));
+      walletHint=el("p",{role:"status"},pt(choices.length?"choose":walletLooking?"finding":"missing"));
+    }
+    copy.append(walletList);
+    if(walletHint)copy.append(walletHint);
+    copy.append(el("p",{},pt("local")),link(pt("guestPlay"),"#room/"+encodeURIComponent(lessons[0].id),"text-link"),status);
+  }else if(needsCharacter){
+    copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("new")),el("p",{},pt("newIntro")),status);
+  }else{
+    const identity=el("div",{class:"profile-identity"},profilePortrait(state.identity),el("h2",{},state.identity.alias));
+    const actions=el("div",{class:"profile-wallet-list"},
+      link(pt("enter"),"#room/"+encodeURIComponent(lessons[0].id),"profile-wallet-choice"),
+      button(pt("edit"),()=>{editorDisclosure.open=true;editorDisclosure.querySelector("summary")?.focus();},"button simple"),
+      button(pt("change"),()=>{walletListVisible=false;profile.disconnect();toast="";},"button simple"));
+    copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("returning")),identity,actions,el("p",{},pt("local")),status);
+  }
+  panel.append(stage);
   const cardHost=el("div",{});
-  const notebookHost=el("div",{});
-  main.append(el("section",{class:"section profile-panel"},el("p",{class:"eyeline dark"},t(state.kind==="wallet"?"wallet":"guest")),el("h1",{},state.identity?.alias||t("local")),cardHost,
+  if(needsCharacter)panel.append(cardHost);
+  else{
+    editorDisclosure=el("details",{class:"profile-secondary"},el("summary",{},pt(state.kind==="wallet"?"edit":"guestEdit")),cardHost);
+    panel.append(editorDisclosure);
+  }
+  const disposeCard=mountProfileCard(cardHost,profile,lang,{legacyIds:libraryIds,validIds,
+    onComplete:()=>needsCharacter?go("room/"+encodeURIComponent(lessons[0].id)):render(false),
+    onImported:()=>render(false)});
+  const notebookHost=el("div",{}),offlineHost=el("div",{});
+  const data=el("details",{class:"profile-secondary"});
+  const settings=el("div",{class:"profile-settings"},
     el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved"))),
     el("p",{},t("localHelp")),state.persistent?null:el("p",{role:"status"},t("nosave")),
-    el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),notebookHost,
-    el("hr"),el("h2",{},t("wallet")),el("p",{},t("walletHelp")),sign,status));
-  const disposeCard=mountProfileCard(cardHost,profile,lang,{legacyIds:libraryIds,validIds});
-  const entries = [
+    el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),
+    notebookHost,offlineHost);
+  data.append(el("summary",{},pt("data")),settings);panel.append(data);
+  main.append(panel);
+  const entries=[
     ...lessons.map(item=>({id:"game/"+item.id,title:local(item.title),href:"#play/"+encodeURIComponent(item.id)})),
     ...library.map(item=>notebookEntry(item,"read")),
     ...labEntries.map(item=>notebookEntry(item,"lab"))
   ];
   const disposeNotebook=mountHeft(notebookHost,profile,lang,entries);
-  const disposeOffline=mountOffline(main,lang);
+  const disposeOffline=mountOffline(offlineHost,lang);
   disposeView=()=>{disposeOffline();disposeCard?.();disposeNotebook?.();};
 }
 function render(focus=false) {

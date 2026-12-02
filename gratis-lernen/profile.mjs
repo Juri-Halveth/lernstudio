@@ -499,9 +499,9 @@ export function createProfile(options = {}) {
     refresh();
     return notify();
   }
-  async function connect(language = globalThis.document?.documentElement?.lang ?? "en") {
+  async function connect(language = globalThis.document?.documentElement?.lang ?? "en", selectedProvider = undefined) {
     if (disposed) throw error("UNAVAILABLE");
-    const provider = options.provider ?? globalThis.window?.ethereum;
+    const provider = selectedProvider === undefined ? options.provider ?? globalThis.window?.ethereum : selectedProvider;
     if (!provider?.request) throw error("NO_WALLET");
     if (!provider.on || !provider.removeListener || !crypto?.subtle || !crypto.getRandomValues) throw error("UNAVAILABLE");
     let url;

@@ -13,7 +13,7 @@ module.exports = Object.freeze([
   "gratis-lernen/plot-desk.mjs", "gratis-lernen/plot-formula.mjs", "gratis-lernen/plot-copy.mjs", "gratis-lernen/plot-desk.css",
   "gratis-lernen/science-desk.mjs", "gratis-lernen/science-desk.css",
   "gratis-lernen/offline.mjs", "gratis-lernen/offline-worker.js",
-  "gratis-lernen/profile-card.mjs", "gratis-lernen/profile-data.mjs", "gratis-lernen/orrery.mjs", "gratis-lernen/profile.mjs", "gratis-lernen/catalog/index.mjs",
+  "gratis-lernen/profile-card.mjs", "gratis-lernen/profile-data.mjs", "gratis-lernen/orrery.mjs", "gratis-lernen/profile.mjs", "gratis-lernen/wallet-providers.mjs", "gratis-lernen/catalog/index.mjs",
   "gratis-lernen/catalog/missions.mjs", "gratis-lernen/catalog/heritage.mjs",
   "gratis-lernen/catalog/exact-percent.mjs", "gratis-lernen/catalog/LICENSE-APACHE-2.0.txt",
   "gratis-lernen/vendor/wallet-verifier.mjs", "gratis-lernen/vendor/wallet-verifier-LICENSE.txt",
