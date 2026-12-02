@@ -136,9 +136,16 @@ async function check(browser, canonical) {
         on(){},removeListener(){},
         async request({method}){
           window.__walletCalls.push(method);
-          if(method==="eth_requestAccounts")return [address];
+          if(method==="eth_requestAccounts"){
+            window.__selectedOptionConnectedWhenRequested=Boolean(window.__selectedOption?.isConnected);
+            window.__userActivationWhenRequested=navigator.userActivation?.isActive ?? null;
+            return [address];
+          }
           if(method==="eth_chainId")return "0x1";
-          if(method==="personal_sign")throw Object.assign(new Error("unsupported"),{code:-32601});
+          if(method==="personal_sign"){
+            await new Promise(resolve=>setTimeout(resolve,60));
+            throw Object.assign(new Error("unsupported"),{code:-32601});
+          }
           throw new Error("Unexpected wallet method: "+method);
         }
       };
@@ -158,17 +165,44 @@ async function check(browser, canonical) {
     assert.deepEqual(await walletPage.evaluate(()=>window.__walletCalls),[]);
     const firstOption=await walletPage.locator(".profile-wallet-option").first().elementHandle();
     await walletPage.evaluate(()=>{
-      const late={on(){},removeListener(){},request(){throw Error("Wrong wallet selected");}};
-      window.dispatchEvent(new CustomEvent("eip6963:announceProvider",{detail:{info:{name:"Second wallet"},provider:late}}));
+      window.__lateWalletCalls=[];
+      const late={
+        on(){},removeListener(){},
+        async request({method}){
+          window.__lateWalletCalls.push(method);
+          if(method==="eth_requestAccounts"){
+            window.__selectedOptionConnectedWhenRequested=Boolean(window.__selectedOption?.isConnected);
+            window.__userActivationWhenRequested=navigator.userActivation?.isActive ?? null;
+            return ["0x1111111111111111111111111111111111111111"];
+          }
+          if(method==="eth_chainId")return "0x1";
+          if(method==="personal_sign"){
+            await new Promise(resolve=>setTimeout(resolve,60));
+            throw Object.assign(new Error("unsupported"),{code:-32601});
+          }
+          throw Error("Unexpected wallet method: "+method);
+        }
+      };
+      const announceLate=()=>window.dispatchEvent(new CustomEvent("eip6963:announceProvider",{detail:{info:{name:"Second wallet"},provider:late}}));
+      window.addEventListener("eip6963:requestProvider",announceLate);
+      announceLate();
     });
     assert.equal(await walletPage.locator(".profile-wallet-option").count(),2);
     assert.equal(await firstOption.evaluate(node=>node.isConnected),true);
     await walletPage.locator(".profile-wallet-trigger").click();
     assert.equal(await walletPage.locator(".profile-wallet-option").count(),0);
     await walletPage.locator(".profile-wallet-trigger").click();
+    await walletPage.locator(".profile-wallet-option").nth(1).waitFor();
     assert.equal(await walletPage.locator(".profile-wallet-option").count(),2);
-    await walletPage.locator(".profile-wallet-option").first().click();
+    await walletPage.getByRole("button",{name:"Second wallet"}).evaluate(node=>window.__selectedOption=node);
+    await walletPage.getByRole("button",{name:"Second wallet"}).click();
+    await walletPage.locator(".profile-message").getByText(/Wallet request is pending/).waitFor();
+    assert.equal(await walletPage.getByRole("button",{name:"Second wallet"}).isDisabled(),true);
     await walletPage.locator(".profile-message").getByText(/cannot sign the local sign-in message/).waitFor();
+    assert.deepEqual(await walletPage.evaluate(()=>window.__walletCalls),[]);
+    assert.deepEqual(await walletPage.evaluate(()=>window.__lateWalletCalls),["eth_requestAccounts","eth_chainId","personal_sign"]);
+    assert.equal(await walletPage.evaluate(()=>window.__selectedOptionConnectedWhenRequested),true);
+    assert.equal(await walletPage.evaluate(()=>window.__userActivationWhenRequested),true);
     assert.equal(await walletPage.locator(".profile-wallet-option").count(),2);
     const walletBounds=await walletPage.locator(".profile-message").evaluate(node=>({bottom:node.getBoundingClientRect().bottom,height:innerHeight,scrollY}));
     assert(walletBounds.bottom<=walletBounds.height+2 && walletBounds.scrollY===0,JSON.stringify(walletBounds));

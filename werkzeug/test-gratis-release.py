@@ -14,7 +14,7 @@ MOD = runpy.run_path(str(Path(__file__).with_name("deploy-gratis-lernen.py")))["
 REV = "a" * 64
 MARKER = MOD["PACKER"]["MARKER"]
 FILES = {"index.html":b"new",MARKER:b"release","gratis-lernen/index.html":b"game","gratis-lernen/ui.mjs":b"export {}",
-         "gratis-lernen/atlas.css":b"body{}","gratis-lernen/wallet-providers.mjs":b"export {}",
+         "gratis-lernen/atlas.css":b"body{}","gratis-lernen/wallet-directory.mjs":b"export {}",
          "offline-worker.js":b"worker","eltern/index.html":b"parent","gratis-lernen/.htaccess":b"AddType text/javascript .mjs\n"}
 
 
@@ -124,7 +124,7 @@ class ReleaseTest(unittest.TestCase):
         self.assertCountEqual(ftp.checked_entries, [(host, path) for host in MOD["DOMAINS"]
                                                     for path in ("", "index.htm", "index.html",MARKER,
                                                                  "gratis-lernen/ui.mjs", "gratis-lernen/atlas.css",
-                                                                 "gratis-lernen/wallet-providers.mjs")])
+                                                                 "gratis-lernen/wallet-directory.mjs")])
         self.assertEqual(ftp.files["index.htm"],b"legacy entry")
         self.assertFalse(any("proof-" in x or ".ht-halveth-" in x for x in ftp.files))
 

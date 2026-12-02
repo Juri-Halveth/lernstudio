@@ -122,6 +122,14 @@ test("unsupported personal_sign reports the missing wallet capability", async ()
     assert.equal(profile.snapshot().kind, "guest");
   }
 });
+test("wallet permission, pending request and connection failures remain distinct", async () => {
+  for (const [rpcCode, expected] of [[-32002,"WALLET_REQUEST_PENDING"],[4100,"WALLET_UNAUTHORIZED"],[4900,"WALLET_DISCONNECTED"],[4901,"WALLET_DISCONNECTED"]]) {
+    const { profile, options } = setup();
+    options.provider.request = async () => { throw Object.assign(new Error("wallet refused"), {code:rpcCode}); };
+    await assert.rejects(() => profile.connect("en"), {code:expected});
+    assert.equal(profile.snapshot().kind,"guest");
+  }
+});
 test("a silent wallet request times out while local guest progress remains usable", async () => {
   const { profile, options } = setup({ walletTimeoutMs: 5 });
   options.provider.request = async () => new Promise(() => {});

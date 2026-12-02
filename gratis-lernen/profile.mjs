@@ -580,6 +580,9 @@ export function createProfile(options = {}) {
     } catch (reason) {
       if (attempt === current) disconnect();
       if (reason?.code === 4001) throw error("REJECTED");
+      if (reason?.code === -32002) throw error("WALLET_REQUEST_PENDING");
+      if (reason?.code === 4100) throw error("WALLET_UNAUTHORIZED");
+      if ([4900,4901].includes(reason?.code)) throw error("WALLET_DISCONNECTED");
       if (phase === "sign" && [-32601, 4200].includes(reason?.code)) throw error("SIGNATURE_UNSUPPORTED");
       if (["ACCOUNT_CHANGED", "EXPIRED", "INVALID_SIGNATURE", "WALLET_TIMEOUT"].includes(reason?.code)) throw reason;
       throw error("UNAVAILABLE");

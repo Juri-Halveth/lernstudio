@@ -9,7 +9,7 @@ import { mountOffline } from "./offline.mjs";
 import { mountProfileCard } from "./profile-card.mjs";
 import { avatars, drawPortrait, maxBackupBytes } from "./profile-data.mjs";
 import { createProfile } from "./profile.mjs";
-import { createWalletProviders } from "./wallet-providers.mjs";
+import { createWalletProviders } from "./wallet-directory.mjs";
 import { languages, label } from "./copy.mjs";
 import { paintOrrery } from "./orrery.mjs";
 import { subjects, labEntries, word, searchMatches, mountCopy } from "./campus-tools.mjs";
@@ -50,7 +50,7 @@ let classroom;
 let classroomKey;
 let sessionKey, roomController, disposeDesk, lastDeskKey;
 let profileEpoch = 0;
-let walletDirectory, walletLooking = false, walletSearchTimer, walletChoicesUpdate, walletChooserOpen = false;
+let walletDirectory, walletChoicesUpdate, walletChooserOpen = false;
 const languageParam = new URL(location.href).searchParams.get("lang");
 let savedLang;
 try { savedLang = localStorage.getItem("halveth-gratis-lernen-language"); } catch {}
@@ -61,10 +61,12 @@ const profileWords={
   gate:["Lernuniversum betreten.","Enter the learning universe.","ادخل عالم التعلّم.","Войти в мир обучения."],
   steps:["Wallet wählen. Dann Figur und Namen festlegen – und los.","Choose a wallet. Then pick a character and name – and go.","اختر محفظة، ثم شخصية واسمًا، وانطلق.","Выбери кошелёк, затем персонажа и имя — и вперёд."],
   connect:["Wallet verbinden","Connect wallet","ربط المحفظة","Подключить кошелёк"],
-  choose:["Wallet auswählen","Choose a wallet","اختر محفظة","Выбери кошелёк"],
+  choose:["Hier verfügbare EVM-Wallet wählen","Choose an EVM wallet available here","اختر محفظة EVM متاحة هنا","Выбери доступный здесь EVM-кошелёк"],
   finding:["Wallets werden gesucht …","Looking for wallets …","جارٍ البحث عن المحافظ …","Поиск кошельков …"],
+  requesting:["Wallet-Anfrage läuft. Prüfe das Fenster deiner Wallet-Erweiterung und entsperre sie dort bei Bedarf …","Wallet request is pending. Check your wallet extension window and unlock it there if needed …","طلب المحفظة قيد الانتظار. تحقّق من نافذة إضافة المحفظة وافتح قفلها هناك عند الحاجة …","Запрос кошелька ожидает ответа. Проверь окно расширения и при необходимости разблокируй кошелёк …"],
   retry:["Erneut suchen","Search again","إعادة البحث","Искать снова"],
-  missing:["Keine passende Browser-Wallet gefunden. Du kannst direkt ohne Wallet lernen.","No compatible browser wallet found. You can learn without one.","لم نعثر على محفظة متوافقة في المتصفح. يمكنك التعلّم من دونها.","Совместимый кошелёк не найден. Учиться можно и без него."],
+  missing:["Keine kompatible EVM-Wallet gefunden. Du kannst direkt ohne Wallet lernen.","No compatible EVM wallet found. You can learn without one.","لم نعثر على محفظة EVM متوافقة. يمكنك التعلّم من دونها.","Совместимый EVM-кошелёк не найден. Учиться можно и без него."],
+  conflict:["Browser-Wallets meldeten dieselbe Kennung. Diese mehrdeutige Auswahl bleibt gesperrt. Prüfe deine Erweiterungen oder lerne ohne Wallet.","Browser wallets reported the same identifier. This ambiguous choice is blocked. Check your extensions or learn without a wallet.","أبلغت محافظ المتصفح عن المعرّف نفسه. هذا الاختيار الملتبس محظور. تحقّق من الإضافات أو تعلّم دون محفظة.","Кошельки сообщили один идентификатор. Неоднозначный выбор заблокирован. Проверь расширения или учись без кошелька."],
   unavailable:["Diese Wallet ist nicht mehr verfügbar. Wähle sie erneut.","This wallet is no longer available. Choose again.","هذه المحفظة لم تعد متاحة. اخترها من جديد.","Этот кошелёк больше не доступен. Выбери его снова."],
   guestPlay:["Ohne Wallet lernen","Learn without wallet","التعلّم دون محفظة","Учиться без кошелька"],
   local:["Die Signatur kostet nichts. Dein Lernstand bleibt in diesem Browser.","The signature has no fee. Progress stays in this browser.","التوقيع بلا رسوم. يبقى تقدّمك في هذا المتصفح.","Подпись бесплатна. Прогресс хранится в этом браузере."],
@@ -318,13 +320,9 @@ function discoverWallets(refresh=false) {
   if(!walletDirectory){
     walletDirectory=createWalletProviders({target:window});
     walletDirectory.subscribe(()=>{
-      if(walletDirectory.snapshot().length)walletLooking=false;
       if(view==="profile" && !busy)walletChoicesUpdate?.();
     });
   }else if(refresh)walletDirectory.refresh();
-  walletLooking=!walletDirectory.snapshot().length;
-  clearTimeout(walletSearchTimer);
-  if(walletLooking)walletSearchTimer=setTimeout(()=>{walletLooking=false;if(view==="profile" && !busy)walletChoicesUpdate?.();},400);
 }
 function openWalletList() {
   walletChooserOpen=true;
@@ -335,9 +333,13 @@ async function connectWallet(id) {
   if(busy)return;
   const selected=walletDirectory?.getProvider(id);
   if(!selected){toast=pt("unavailable");render(false);return;}
-  busy=true;toast="";render(false);
-  try{await profile.connect(lang,selected);walletChooserOpen=false;}
-  catch(e){toast=t(["NO_WALLET","REJECTED","ACCOUNT_CHANGED","SIGNATURE_UNSUPPORTED","WALLET_TIMEOUT","INVALID_SIGNATURE","EXPIRED","UNAVAILABLE"].includes(e.code)?e.code:"walletFail");}
+  busy=true;toast=pt("requesting");
+  // Start the injected RPC in this click's task, before rebuilding the view.
+  // Some extensions use transient user activation to open their own dialog.
+  const connection=profile.connect(lang,selected);
+  render(false);
+  try{await connection;walletChooserOpen=false;toast="";}
+  catch(e){toast=t(["NO_WALLET","REJECTED","ACCOUNT_CHANGED","SIGNATURE_UNSUPPORTED","WALLET_TIMEOUT","WALLET_REQUEST_PENDING","WALLET_UNAUTHORIZED","WALLET_DISCONNECTED","INVALID_SIGNATURE","EXPIRED","UNAVAILABLE"].includes(e.code)?e.code:"walletFail");}
   finally{busy=false;if(view==="profile"){render(false);if(toast)main.querySelector(".profile-wallet-trigger")?.focus({preventScroll:true});}}
 }
 function profileView() {
@@ -378,6 +380,7 @@ function profileView() {
     },"profile-wallet-choice profile-wallet-trigger");
     walletTrigger.setAttribute("aria-controls","profile-wallet-options");
     walletTrigger.setAttribute("aria-expanded",String(walletChooserOpen));
+    walletTrigger.disabled=busy;
     const walletPanel=el("div",{id:"profile-wallet-options",class:"profile-wallet-panel"});
     const walletList=el("div",{class:"profile-wallet-list is-chooser"});
     const walletHint=el("p",{class:"profile-wallet-hint",role:"status"});
@@ -388,6 +391,8 @@ function profileView() {
       walletTrigger.setAttribute("aria-expanded",String(walletChooserOpen));
       if(!walletChooserOpen){walletPanel.replaceChildren();return;}
       const choices=walletDirectory?.snapshot() ?? [];
+      const liveIds=new Set(choices.map(choice=>choice.id));
+      for(const [id,option] of choiceButtons)if(!liveIds.has(id)){option.remove();choiceButtons.delete(id);}
       for(const choice of choices){
         let option=choiceButtons.get(choice.id);
         if(!option){
@@ -398,12 +403,14 @@ function profileView() {
         if(option.textContent!==choice.name)option.textContent=choice.name;
         option.disabled=busy;
       }
-      if(choices.length || walletLooking)retryButton?.remove();
+      const searching=walletDirectory?.isSearching() ?? false;
+      const conflict=walletDirectory?.hasConflict() ?? false;
+      if(choices.length || searching)retryButton?.remove();
       else{
         retryButton??=button(pt("retry"),openWalletList,"button simple");
         if(!retryButton.isConnected)walletList.append(retryButton);
       }
-      walletHint.textContent=pt(choices.length?"choose":walletLooking?"finding":"missing");
+      walletHint.textContent=pt(choices.length?"choose":searching?"finding":conflict?"conflict":"missing");
       if(!walletHint.isConnected)walletPanel.append(walletHint,walletList);
     };
     copy.append(status,walletTrigger,walletPanel);
