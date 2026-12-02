@@ -50,7 +50,7 @@ let classroom;
 let classroomKey;
 let sessionKey, roomController, disposeDesk, lastDeskKey;
 let profileEpoch = 0;
-let walletDirectory, walletLooking = false, walletSearchTimer, walletChoicesUpdate;
+let walletDirectory, walletLooking = false, walletSearchTimer, walletChoicesUpdate, walletChooserOpen = false;
 const languageParam = new URL(location.href).searchParams.get("lang");
 let savedLang;
 try { savedLang = localStorage.getItem("halveth-gratis-lernen-language"); } catch {}
@@ -327,6 +327,7 @@ function discoverWallets(refresh=false) {
   if(walletLooking)walletSearchTimer=setTimeout(()=>{walletLooking=false;if(view==="profile" && !busy)walletChoicesUpdate?.();},400);
 }
 function openWalletList() {
+  walletChooserOpen=true;
   discoverWallets(true);
   walletChoicesUpdate?.();
 }
@@ -335,9 +336,9 @@ async function connectWallet(id) {
   const selected=walletDirectory?.getProvider(id);
   if(!selected){toast=pt("unavailable");render(false);return;}
   busy=true;toast="";render(false);
-  try{await profile.connect(lang,selected);}
+  try{await profile.connect(lang,selected);walletChooserOpen=false;}
   catch(e){toast=t(["NO_WALLET","REJECTED","ACCOUNT_CHANGED","SIGNATURE_UNSUPPORTED","WALLET_TIMEOUT","INVALID_SIGNATURE","EXPIRED","UNAVAILABLE"].includes(e.code)?e.code:"walletFail");}
-  finally{busy=false;if(view==="profile")render(false);}
+  finally{busy=false;if(view==="profile"){render(false);if(toast)main.querySelector(".profile-wallet-trigger")?.focus({preventScroll:true});}}
 }
 function profileView() {
   const state=profile.snapshot();
@@ -370,23 +371,44 @@ function profileView() {
   if(needsCharacter){panel.classList.add("is-creating");stage.classList.add("is-creating");}
   let editorDisclosure;
   if(state.kind==="guest"){
-    if(!walletDirectory)discoverWallets();
     copy.append(el("p",{class:"eyeline"},pt("entry")),el("h1",{},pt("gate")),el("p",{},pt("steps")));
+    const walletTrigger=button(pt("connect"),()=>{
+      if(walletChooserOpen){walletChooserOpen=false;walletChoicesUpdate?.();return;}
+      openWalletList();
+    },"profile-wallet-choice profile-wallet-trigger");
+    walletTrigger.setAttribute("aria-controls","profile-wallet-options");
+    walletTrigger.setAttribute("aria-expanded",String(walletChooserOpen));
+    const walletPanel=el("div",{id:"profile-wallet-options",class:"profile-wallet-panel"});
     const walletList=el("div",{class:"profile-wallet-list is-chooser"});
     const walletHint=el("p",{class:"profile-wallet-hint",role:"status"});
+    const choiceButtons=new Map();
+    let retryButton;
     walletChoicesUpdate=()=>{
-      if(!walletList.parentNode)return;
+      if(!walletPanel.isConnected)return;
+      walletTrigger.setAttribute("aria-expanded",String(walletChooserOpen));
+      if(!walletChooserOpen){walletPanel.replaceChildren();return;}
       const choices=walletDirectory?.snapshot() ?? [];
-      walletList.replaceChildren(...choices.map(choice=>{
-        const option=button(choice.name,()=>connectWallet(choice.id),"profile-wallet-choice");
-        option.disabled=busy;return option;
-      }));
-      if(!choices.length && !walletLooking)walletList.append(button(pt("retry"),openWalletList,"button simple"));
+      for(const choice of choices){
+        let option=choiceButtons.get(choice.id);
+        if(!option){
+          option=button(choice.name,()=>connectWallet(choice.id),"profile-wallet-choice profile-wallet-option");
+          choiceButtons.set(choice.id,option);
+          walletList.append(option);
+        }
+        if(option.textContent!==choice.name)option.textContent=choice.name;
+        option.disabled=busy;
+      }
+      if(choices.length || walletLooking)retryButton?.remove();
+      else{
+        retryButton??=button(pt("retry"),openWalletList,"button simple");
+        if(!retryButton.isConnected)walletList.append(retryButton);
+      }
       walletHint.textContent=pt(choices.length?"choose":walletLooking?"finding":"missing");
+      if(!walletHint.isConnected)walletPanel.append(walletHint,walletList);
     };
-    copy.append(status,walletList,walletHint);
-    walletChoicesUpdate();
+    copy.append(status,walletTrigger,walletPanel);
     copy.append(el("p",{},pt("local")),link(pt("guestPlay"),"#room/"+encodeURIComponent(lessons[0].id),"text-link"));
+    if(walletChooserOpen)discoverWallets();
   }else if(needsCharacter){
     copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("new")),el("p",{},pt("newIntro")),status);
   }else{
@@ -394,7 +416,7 @@ function profileView() {
     const actions=el("div",{class:"profile-wallet-list"},
       link(pt("enter"),"#room/"+encodeURIComponent(lessons[0].id),"profile-wallet-choice"),
       button(pt("edit"),()=>{editorDisclosure.open=true;editorDisclosure.querySelector("summary")?.focus();},"button simple"),
-      button(pt("change"),()=>{profile.disconnect();toast="";},"button simple"));
+      button(pt("change"),()=>{walletChooserOpen=false;profile.disconnect();toast="";},"button simple"));
     copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("returning")),identity,actions,el("p",{},pt("local")),status);
   }
   panel.append(stage);
@@ -408,6 +430,7 @@ function profileView() {
     onComplete:()=>needsCharacter?go("room/"+encodeURIComponent(lessons[0].id)):render(false),
     onImported:()=>render(false)});
   main.append(panel);
+  if(state.kind==="guest")walletChoicesUpdate?.();
   let disposeNotebook,disposeOffline;
   if(!needsCharacter){
     const notebookHost=el("div",{}),offlineHost=el("div",{});
@@ -439,6 +462,7 @@ function render(focus=false) {
   disposeView=null;
   const [page,id,sub] = route();
   const fromRoom = view==="room";
+  if(view==="profile" && page!=="profile")walletChooserOpen=false;
   view=page||"home";
   setChrome();
   const entry = view==="play" ? lessons.find(item=>item.id===id) :

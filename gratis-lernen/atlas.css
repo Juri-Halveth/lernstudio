@@ -196,6 +196,9 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
 .profile-stage-copy>.profile-message:empty{display:none}
 .profile-stage-copy>.profile-message:not(:empty){margin:.5rem 0;padding:.6rem .7rem;border-inline-start:3px solid #ffd36d;border-radius:8px;color:#fff4db;background:#552a48;line-height:1.35}
 .profile-wallet-list{margin:.7rem 0 .3rem}
+.profile-wallet-trigger{margin:.7rem 0 .3rem}
+.profile-wallet-panel{max-width:620px}
+.profile-wallet-panel .profile-wallet-list.is-chooser{max-height:min(42vh,250px);overflow-y:auto;overscroll-behavior:contain;padding:8px 10px 12px;border:1px solid #e8c9fa7a;border-radius:14px;background:#100d2966}
 .profile-wallet-hint{font-size:.9rem;line-height:1.3}
 .profile-panel>.profile-secondary{margin-top:10px}
 .profile-panel.is-creating{max-width:780px}
@@ -229,6 +232,7 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
   .profile-wallet-list{gap:7px;margin:.65rem 0 .2rem}
   .profile-wallet-choice{min-height:46px}
   .profile-wallet-list.is-chooser{max-height:176px;padding:6px}
+  .profile-wallet-panel .profile-wallet-list.is-chooser{max-height:176px;padding:6px}
   .profile-stage-art{opacity:.28}
   .profile-panel>.profile-secondary{margin-top:8px}
   .profile-stage.is-creating{padding:16px}
