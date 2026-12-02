@@ -7,6 +7,8 @@ const controls = {
   ar: ["العودة إلى الغرفة", "تكبير الشاشة", "تصغير الشاشة", "شاشة الدرس"],
   ru: ["Вернуться в класс", "Увеличить экран", "Уменьшить экран", "Учебный экран"],
 };
+const missionLabel={de:"Dein Auftrag",en:"Your mission",ar:"مهمتك",ru:"Твоё задание"};
+const libraryLabel={de:"Zur Bibliothek",en:"Back to library",ar:"العودة إلى المكتبة",ru:"В библиотеку"};
 
 function practiceTerminal(el, lang) {
   const [name, run, unsupported] = {
@@ -35,10 +37,15 @@ export function mountClassroom(host, { entry, lang, title, mode, profile, el, ap
   const content = el("div", {class:"monitor-page"});
   const toggle = el("button", {type:"button", class:"monitor-expand", "aria-pressed":"false"}, enlarge);
   const isWorkshop = mode==="workshop";
-  const roomLink = el("a", {class:"desk-back", href:isWorkshop?"#atlas/workshop":"#room/"+encodeURIComponent(entry.id)},
-    "‹ ",isWorkshop ? {de:"Werkstätten",en:"Workshops",ar:"الورش",ru:"Мастерские"}[lang] : back);
+  const roomLink = el("a", {class:"desk-back", href:isWorkshop?"#atlas/workshop":mode==="read"?"#atlas/library":"#room/"+encodeURIComponent(entry.id)},
+    "‹ ",isWorkshop ? {de:"Werkstätten",en:"Workshops",ar:"الورش",ru:"Мастерские"}[lang] : mode==="read"?libraryLabel[lang]:back);
   const toolbar = el("div", {class:"monitor-bar"}, roomLink, toggle);
-  const monitor = el("section", {class:"lesson-monitor", "aria-label":screen}, toolbar, content, practiceTerminal(el, lang));
+  const intro=typeof entry.intro==='string'?entry.intro:entry.intro?.[lang]??entry.intro?.de;
+  const purpose=intro?el("div",{class:"lesson-purpose"},el("strong",{},missionLabel[lang]),el("p",{},intro)):null;
+  // The virtual Bash folder belongs to the server/Bash lessons, not every subject.
+  const bashPractice=entry.track==="srv"||entry.id==="recipes";
+  const monitor = el("section", {class:"lesson-monitor", "aria-label":screen}, toolbar, purpose, content,
+    bashPractice?practiceTerminal(el,lang):null);
   const notebook = el("aside", {class:"lesson-notebook",tabindex:"-1"});
   if(!isWorkshop){
     const [openHeft,backToTask]={
@@ -47,8 +54,16 @@ export function mountClassroom(host, { entry, lang, title, mode, profile, el, ap
     }[lang];
     const bookLink=el("button",{type:"button",class:"mobile-desk-jump"},openHeft);
     const taskLink=el("button",{type:"button",class:"mobile-desk-jump"},backToTask);
-    bookLink.addEventListener("click",()=>notebook.focus());
-    taskLink.addEventListener("click",()=>{const first=content.querySelector("h1")||toggle;first.tabIndex=-1;first.focus();});
+    bookLink.addEventListener("click",()=>{
+      shell.classList.add("notebook-open");
+      notebook.focus({preventScroll:true});
+    });
+    taskLink.addEventListener("click",()=>{
+      shell.classList.remove("notebook-open");
+      const first=content.querySelector("h1")||toggle;
+      first.tabIndex=-1;
+      first.focus({preventScroll:true});
+    });
     toolbar.append(bookLink);notebook.append(taskLink);
   }
   const desk = el("div", {class:"lesson-desk"}, monitor, isWorkshop?null:notebook);

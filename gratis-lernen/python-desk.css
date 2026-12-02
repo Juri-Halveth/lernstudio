@@ -1,0 +1,13 @@
+.python-desk{display:grid;gap:.55rem;max-width:65ch;margin:.8rem 0;padding:clamp(.85rem,2vw,1.3rem);border:1px solid var(--line);border-radius:1rem;background:var(--paper)}
+.python-desk-title{font:650 clamp(1.2rem,2.4vw,1.55rem)/1.2 var(--sans);letter-spacing:0;margin:0}
+.python-desk-task,.python-desk-scope,.python-desk-feedback{margin:0;line-height:1.45}
+.python-desk-scope{color:var(--muted);font-size:.84rem}
+.python-desk-label{display:grid;gap:.3rem;font-size:.84rem;font-weight:700}
+.python-desk-editor{box-sizing:border-box;width:100%;min-height:4.5rem;resize:vertical;padding:.7rem .8rem;border:1px solid var(--line);border-radius:.65rem;background:var(--sheet);color:var(--ink);font:500 1rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;text-align:left;unicode-bidi:plaintext}
+.python-desk-editor:focus-visible,.python-desk-run:focus-visible{outline:3px solid var(--violet);outline-offset:3px}
+.python-desk-run{justify-self:start;min-width:8rem}
+.python-desk-feedback{min-height:1.5em;font-weight:650}
+.python-desk-output-title{font:700 .8rem/1.3 var(--sans);margin:.3rem 0 0}
+.python-desk-output{box-sizing:border-box;max-width:100%;margin:0;padding:.6rem .8rem;border-radius:.6rem;background:var(--deep);color:#fff;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:500 .92rem/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;text-align:left}
+.python-desk [hidden]{display:none}
+@media(max-width:480px){.python-desk{padding:.75rem}.python-desk-run{width:100%}.python-desk-editor{min-height:4rem}}

@@ -58,9 +58,17 @@ export function createWalletProviders({target = globalThis.window} = {}) {
   if (attached) target.addEventListener("eip6963:announceProvider", announced);
   function refresh() {
     if (disposed) return snapshot();
-    let legacy;
+    let legacy, trust, injected;
     try { legacy = target?.ethereum; } catch { legacy = null; }
-    if (usable(legacy)) add(legacy, fallbackName, false);
+    try { trust = target?.trustwallet?.ethereum; } catch { trust = null; }
+    if (usable(trust)) add(trust, "Trust Wallet", false);
+    // Older extensions may share window.ethereum and expose their individual
+    // providers only through its non-standard providers array. LEVIATHAN uses
+    // the same fallback, while EIP-6963 announcements remain authoritative for
+    // the displayed name when the same object announces itself later.
+    try { injected = Array.isArray(legacy?.providers) ? [...legacy.providers.slice(0, 20), legacy] : [legacy]; }
+    catch { injected = [legacy]; }
+    for (const candidate of injected) if (usable(candidate)) add(candidate, fallbackName, false);
     if (attached) target.dispatchEvent(new Event("eip6963:requestProvider"));
     return snapshot();
   }

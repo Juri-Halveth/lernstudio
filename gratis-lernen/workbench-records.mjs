@@ -1,5 +1,6 @@
 import {passedParabolaOriginal, passedParabolaTransfer} from "./plot-desk.mjs";
 import {normalizeScienceAttempt, passedBotanyAttempt, passedPassageAttempt, scienceAttemptSummary} from "./science-desk.mjs";
+import {evaluatePythonExercise,recordablePythonSource} from "./python-desk.mjs";
 import {library} from "./catalog/index.mjs";
 
 const skills = new Map([
@@ -22,6 +23,7 @@ const shapes = ["", "up-wide", "up-narrow", "down-wide", "down-narrow"];
 
 function entryForAttempt(key) {
   if (typeof key !== "string" || key.length > 160) return null;
+  if (key === "python/py-0-1-v1") return "read/py-0-1";
   if (["lab/botany-v1","lab/passage-v1","lab/questions-v1"].includes(key)) return key.slice(0, -3);
   const parsed = plotKey.exec(key) ?? quizKey.exec(key);
   return parsed && readings.has(parsed[1]) ? "read/" + parsed[1] : null;
@@ -57,6 +59,9 @@ const choice = value => Number.isSafeInteger(value) && value >= 0 && value <= 12
 function validAttempt(key, value) {
   const owner = entryForAttempt(key);
   if (!owner || !plain(value)) return false;
+  if (key === "python/py-0-1-v1") return Object.keys(value).sort().join() === "passed,source" &&
+    recordablePythonSource(value.source) && typeof value.passed === "boolean" &&
+    (!value.passed || evaluatePythonExercise(value.source).passed);
   if (key === "lab/questions-v1") return Object.keys(value).sort().join() === "cap,chosen,tested" &&
     [1,2].includes(value.cap) && Array.isArray(value.chosen) && value.chosen.length <= value.cap &&
     Object.keys(value.chosen).length === value.chosen.length && value.chosen.every(id => ["A","B","C"].includes(id)) &&

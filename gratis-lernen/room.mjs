@@ -1,5 +1,6 @@
 // Walkable, locally drawn learning room and a virtual, read-only practice console.
 import { mountCopy } from "./campus-tools.mjs";
+import { mountGeneralEntrance, mountScenarioRoom } from "./room-scenarios.mjs";
 const T=(de,en,ar,ru)=>({de,en,ar,ru});
 const circuitText={
   station:T('Signalweiche','Signal router','موزّع الإشارات','Коммутатор'),
@@ -225,7 +226,10 @@ export function drawClassroomBackdrop(canvas){
 export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminalComplete,position=null}) {
   const d=container.ownerDocument, w=d.defaultView, L=k=>phrases[k][lang]||phrases[k].de;
   const title=typeof entry.title==='string'?entry.title:(entry.title[lang]||entry.title.de);
+  const scenario=mountScenarioRoom(container,{lang,entry,onScreen,onExit});
+  if(scenario)return scenario;
   const circuitEnabled=['arrival','binary'].includes(entry.id);
+  if(!circuitEnabled)return mountGeneralEntrance(container,{lang,entry,onScreen,onExit});
   const C=key=>circuitText[key][lang]||circuitText[key].en;
   const loc=word=>word[lang]||word.en;
   let high=false,low=false,stage=0,output=0,stageSolved=false,screenPolygon=null;

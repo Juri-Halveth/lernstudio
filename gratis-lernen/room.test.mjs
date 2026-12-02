@@ -2,6 +2,62 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {circuitSignal,evaluateRoomCommand,moveInRoom,renderRoom,roomCanvasSize,terminalTaskIds} from './room.mjs';
+import {lessons as calculationLessons} from './catalog/missions.mjs';
+import {intervalBounds,intervalConclusion} from './room-scenarios.mjs';
+
+test('mosaic room lays actual lesson rows before showing the multiplication',()=>{
+  const {window}=new JSDOM('<main></main>');
+  try{
+    const main=window.document.querySelector('main'),entry=calculationLessons.find(x=>x.id==='area');
+    let entered=0;
+    const room=renderRoom(main,{lang:'en',entry,onScreen:()=>entered++,onExit:()=>{}});
+    assert.equal(main.querySelector('.room-airlock'),null);
+    assert.match(main.querySelector('.scenario-task').textContent,/2 rows and 3 columns/);
+    const lay=[...main.querySelectorAll('.scenario-stage button')].find(x=>x.textContent==='Lay one row');
+    lay.click();assert.match(main.querySelector('.scenario-feedback').textContent,/3 \/ 6/);
+    lay.click();assert.match(main.querySelector('.scenario-feedback').textContent,/2 × 3 = 6/);
+    assert.equal(main.querySelectorAll('.mosaic-tile.is-placed').length,6);
+    main.querySelector('.scenario-actions button').click();assert.equal(entered,1);
+    room.hide();assert.equal(main.querySelector('.scenario-room').hidden,true);
+    room.show();room.dispose();assert.equal(main.children.length,0);
+  }finally{window.close();}
+});
+
+test('interval room needs both extremal pairs and keeps the model classification',()=>{
+  const {window}=new JSDOM('<main></main>');
+  try{
+    const main=window.document.querySelector('main'),entry=calculationLessons.find(x=>x.id==='interval');
+    const bounds=intervalBounds(entry.questions[2].params);
+    assert.equal(intervalConclusion(bounds),'possible');
+    const room=renderRoom(main,{lang:'de',entry,onScreen:()=>{},onExit:()=>{}});
+    const checks=main.querySelectorAll('.scenario-pair-actions button');
+    assert.equal(checks.length,2);
+    checks[0].click();assert.match(main.querySelector('.scenario-sample').textContent,/≤/);
+    assert.equal(main.querySelector('.scenario-feedback').dataset.result,undefined);
+    checks[1].click();assert.match(main.querySelector('.scenario-sample').textContent,/>/);
+    assert.equal(main.querySelector('.scenario-feedback').dataset.result,'possible');
+    assert.match(main.querySelector('.scenario-feedback').textContent,/Ergebnis/);
+    assert.equal(typeof room,'function');
+    room();
+    assert.throws(()=>intervalBounds({early:'[4, 2]',late:'[1, 3]'}),TypeError);
+  }finally{window.close();}
+});
+
+test('lessons without a dedicated experiment use an honest direct entrance',()=>{
+  const {window}=new JSDOM('<main></main>');
+  try{
+    const main=window.document.querySelector('main');
+    let entered=0;
+    const room=renderRoom(main,{lang:'de',entry:{id:'generic',title:{de:'Eine Fachlektion'},intro:{de:'Echtes Lernziel'}},
+      onScreen:()=>entered++,onExit:()=>{}});
+    assert.equal(main.querySelector('canvas'),null);
+    assert.match(main.querySelector('.room-entrance-note').textContent,/noch nicht/);
+    assert.match(main.querySelector('.room-entrance-intro').textContent,/Echtes Lernziel/);
+    main.querySelector('.room-entrance .room-primary').click();
+    assert.equal(entered,1);
+    room.dispose();
+  }finally{window.close();}
+});
 
 test('room canvas follows CSS size while bounding its backing buffer',()=>{
   assert.deepEqual(roomCanvasSize(360,270,2),{width:720,height:540});
@@ -16,7 +72,7 @@ test('room canvas follows CSS size while bounding its backing buffer',()=>{
   }
 });
 
-test('room camera cancels, takes elapsed frame time and drops pending navigation on disposal',()=>{
+test('real signal room camera cancels and drops a pending station approach on disposal',()=>{
   const {window}=new JSDOM('<main></main>');
   try{
     const d=window.document,main=d.querySelector('main'),frames=new Map();
@@ -33,21 +89,23 @@ test('room camera cancels, takes elapsed frame time and drops pending navigation
       const callbacks=Array.from(frames.values());frames.clear();
       for(const callback of callbacks)callback(now);
     };
-    const mount=()=>renderRoom(main,{entry:{id:'practice',title:'Test'},position:{x:0,z:9.55,angle:0},
+    const mount=()=>renderRoom(main,{entry:{id:'binary',title:'Test'},position:{x:0,z:8,angle:0},
       onScreen:()=>{lessons++;},onExit(){}});
     const click=selector=>main.querySelector(selector).click();
     let dispose=mount();
-    click('.room-release');click('.room-actions .room-primary:not([hidden])');
+    click('.room-release');click('.room-actions .room-button:not([hidden])');
     assert.equal(frames.size,1);advance(200);
     assert.equal(main.querySelector('.room-cancel').hidden,false);
     main.querySelector('.room-cancel').dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
     assert.equal(frames.size,0);assert.equal(lessons,0);
-    click('.room-actions .room-primary:not([hidden])');advance(800);
-    assert.equal(lessons,0);advance(1050);
-    assert.equal(lessons,1);assert.equal(frames.size,0);
+    click('.room-actions .room-button:not([hidden])');advance(800);
+    assert.equal(main.querySelector('.signal-open'),null);advance(1050);
+    assert.equal(frames.size,0);
+    click('.room-actions .room-primary:not([hidden])');
+    assert.ok(main.querySelector('.signal-open'));assert.equal(lessons,0);
     dispose();
-    dispose=mount();click('.room-release');click('.room-actions .room-primary:not([hidden])');dispose();advance(2400);
-    assert.equal(lessons,1);assert.equal(frames.size,0);
+    dispose=mount();click('.room-release');click('.room-actions .room-button:not([hidden])');dispose();advance(2400);
+    assert.equal(lessons,0);assert.equal(frames.size,0);
   }finally{window.close();}
 });
 

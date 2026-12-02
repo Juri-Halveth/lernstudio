@@ -189,3 +189,69 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
 @media(prefers-color-scheme:dark){.profile-card,.profile-secondary{box-shadow:0 12px 34px #09071150}.character-option{color:#251b35}.character-option[aria-pressed=true]{box-shadow:0 0 0 3px #725297,0 10px 24px #0006}.color-option[aria-pressed=true]{box-shadow:0 0 0 3px #fff,0 0 0 6px #26222e,0 0 0 8px #c6a9ec}}
 @media(prefers-reduced-motion:reduce){.profile-wallet-choice,.character-option,.color-option{transition:none!important}.profile-wallet-choice:hover,.profile-wallet-choice:active,.character-option:hover,.character-option[aria-pressed=true],.color-option:hover,.color-option[aria-pressed=true]{transform:none}}
 
+/* The first character choice stays in the same viewport as its name and finish action. */
+.profile-panel{margin:12px auto 12px}
+.profile-stage-copy h1{max-width:17ch}
+.profile-stage-copy>p{margin:.45rem 0}
+.profile-stage-copy>.profile-message:empty{display:none}
+.profile-stage-copy>.profile-message:not(:empty){margin:.5rem 0;padding:.6rem .7rem;border-inline-start:3px solid #ffd36d;border-radius:8px;color:#fff4db;background:#552a48;line-height:1.35}
+.profile-wallet-list{margin:.7rem 0 .3rem}
+.profile-wallet-hint{font-size:.9rem;line-height:1.3}
+.profile-panel>.profile-secondary{margin-top:10px}
+.profile-panel.is-creating{max-width:780px}
+.profile-stage.is-creating{display:block;min-height:0;padding:22px}
+.profile-stage.is-creating .profile-stage-art{display:none}
+.profile-stage.is-creating .profile-stage-copy h1{font-size:clamp(1.8rem,3vw,2.35rem);margin:.1rem 0 .35rem}
+.profile-stage.is-creating .profile-stage-copy>p{font-size:.88rem;line-height:1.3;margin:.2rem 0 .5rem}
+.profile-stage.is-creating .profile-stage-copy .profile-message:empty{display:none}
+.profile-stage.is-creating .profile-card{padding:14px;border:1px solid #d5bee9;color:var(--ink);background:#fdf9ff}
+.profile-stage.is-creating .profile-card p{color:var(--muted)}
+.profile-stage.is-creating .profile-card .profile-identity{min-height:0;margin:0 0 8px;padding:7px 10px;background:#eee3fa}
+.profile-stage.is-creating .profile-card .profile-identity h2{font-size:1.12rem}
+.profile-stage.is-creating .profile-portrait{width:50px;border-radius:14px;font-size:1.8rem}
+.profile-stage.is-creating .character-grid{gap:6px;margin:8px 0}
+.profile-stage.is-creating .character-option{min-height:66px;padding:4px;font-size:.72rem}
+.profile-stage.is-creating .character-option>span:first-child{font-size:1.75rem}
+.profile-stage.is-creating .profile-card>p{margin:4px 0;font-size:.82rem}
+.profile-stage.is-creating .color-grid{flex-wrap:nowrap;gap:8px;margin:4px 0 9px}
+.profile-stage.is-creating .color-option{width:38px;min-height:38px}
+.profile-stage.is-creating .profile-card .cta-row{flex-wrap:nowrap;align-items:end;gap:8px}
+.profile-stage.is-creating .profile-name{flex:1;max-width:none;gap:2px;font-size:.82rem}
+.profile-stage.is-creating .profile-name input{min-height:42px;padding:7px 9px}
+.profile-stage.is-creating .profile-card .cta-row>.button{min-height:42px;padding:7px 14px}
+.profile-stage.is-creating .profile-card>.profile-secondary{display:none}
+@media(max-width:650px){
+  .profile-panel{margin:12px auto 16px}
+  .profile-stage{min-height:0;padding:20px}
+  .profile-stage-copy h1,.profile-stage-copy h2{max-width:100%;font-size:clamp(1.8rem,8vw,2.25rem);line-height:1.06;margin:.1rem 0 .6rem}
+  .profile-stage-copy>.eyeline{margin:0 0 4px}
+  .profile-stage-copy>p{line-height:1.35;margin:.45rem 0}
+  .profile-wallet-list{gap:7px;margin:.65rem 0 .2rem}
+  .profile-wallet-choice{min-height:46px}
+  .profile-wallet-list.is-chooser{max-height:176px;padding:6px}
+  .profile-stage-art{opacity:.28}
+  .profile-panel>.profile-secondary{margin-top:8px}
+  .profile-stage.is-creating{padding:16px}
+  .profile-stage.is-creating .profile-stage-copy h1{font-size:1.65rem}
+  .profile-stage.is-creating .profile-card{padding:10px}
+  .profile-stage.is-creating .character-option{min-height:61px;font-size:.67rem}
+  .profile-stage.is-creating .character-option>span:first-child{font-size:1.55rem}
+  .profile-stage.is-creating .color-option{width:34px;min-height:34px}
+}
+@media(max-width:350px){
+  .profile-stage.is-creating .profile-card .profile-identity{display:none}
+  .profile-stage.is-creating .character-grid{margin-top:0}
+}
+
+/* The atlas begins with one usable next step. Search and the full catalog stay available on demand. */
+.atlas-next-label{margin:1rem 0 .6rem;color:var(--muted);font-weight:700}
+.atlas-next .lesson-card{max-width:620px;min-height:165px;border-color:#a78bc8;background:linear-gradient(125deg,#faf5ff,var(--sheet));box-shadow:0 12px 30px #25184612}
+.atlas-explore{max-width:900px;margin-top:1.2rem;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
+.atlas-explore>summary{cursor:pointer;list-style:none;padding:1rem 1.2rem;font-weight:700;color:var(--violet)}
+.atlas-explore>summary::-webkit-details-marker{display:none}
+.atlas-explore>summary::after{content:"+";float:inline-end;font-size:1.35rem;line-height:1}
+.atlas-explore[open]>summary::after{content:"−"}
+.atlas-explore-body{padding:0 1.2rem 1.3rem}
+.atlas-explore-body .world-paths{margin-top:.7rem}
+@media(max-width:650px){.atlas-next .lesson-card{min-height:0}.atlas-explore>summary{padding:.8rem 1rem}.atlas-explore-body{padding:0 1rem 1rem}}
+

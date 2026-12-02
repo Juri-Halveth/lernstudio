@@ -42,7 +42,7 @@ let view = "";
 let trackFilter = "";
 let selectedTab = "game";
 let search = "";
-let limit = 18;
+let limit = 4;
 let toast = "";
 let busy = false;
 let disposeView;
@@ -50,7 +50,7 @@ let classroom;
 let classroomKey;
 let sessionKey, roomController, disposeDesk, lastDeskKey;
 let profileEpoch = 0;
-let walletDirectory, walletListVisible = false, walletLooking = false, walletSearchTimer;
+let walletDirectory, walletLooking = false, walletSearchTimer, walletChoicesUpdate;
 const languageParam = new URL(location.href).searchParams.get("lang");
 let savedLang;
 try { savedLang = localStorage.getItem("halveth-gratis-lernen-language"); } catch {}
@@ -58,8 +58,8 @@ let lang = [languageParam, savedLang, navigator.language?.split("-")[0], "de"].f
 const t = key => label(key,lang);
 const profileWords={
   entry:["DEIN EINSTIEG","YOUR ARRIVAL","بدايتك","ТВОЙ СТАРТ"],
-  gate:["Deine Figur. Dein Lernuniversum.","Your character. Your learning universe.","شخصيتك. عالمك للتعلّم.","Твой персонаж. Твоя учебная вселенная."],
-  steps:["Wallet wählen, Nachricht signieren, Figur wählen, Namen geben. Dann geht’s los.","Choose a wallet, sign a message, pick a character and name it. Then enter.","اختر محفظة ووقّع رسالة، ثم اختر شخصية واسمًا. بعدها ابدأ.","Выбери кошелёк, подпиши сообщение, выбери персонажа и имя. Затем начинай."],
+  gate:["Lernuniversum betreten.","Enter the learning universe.","ادخل عالم التعلّم.","Войти в мир обучения."],
+  steps:["Wallet wählen. Dann Figur und Namen festlegen – und los.","Choose a wallet. Then pick a character and name – and go.","اختر محفظة، ثم شخصية واسمًا، وانطلق.","Выбери кошелёк, затем персонажа и имя — и вперёд."],
   connect:["Wallet verbinden","Connect wallet","ربط المحفظة","Подключить кошелёк"],
   choose:["Wallet auswählen","Choose a wallet","اختر محفظة","Выбери кошелёк"],
   finding:["Wallets werden gesucht …","Looking for wallets …","جارٍ البحث عن المحافظ …","Поиск кошельков …"],
@@ -259,7 +259,7 @@ function resolveResource(raw) {
 }
 function libraryRow(item) {
   const available=item.title?.[lang];
-  const url="#room/"+encodeURIComponent(item.id);
+  const url="#read/"+encodeURIComponent(item.id);
   const details=[local(item.trackTitle)];
   if(!available) details.push(t("legacyDe"));
   const body=el("div",{},el("small",{},details.join(" · ")),link(local(item.title),url,"result-title"));
@@ -270,9 +270,12 @@ function atlas() {
   const input=el("input",{type:"search",value:search,placeholder:t("search"),"aria-label":t("search")});
   const result=el("div",{id:"atlas-results"});
   const tabs=el("div",{class:"tabs",role:"group","aria-label":t("atlas")});
+  const next=lessons.find(item=>progressOf(item)<item.questions.length) ?? lessons[0];
+  const explore=el("details",{class:"atlas-explore"});
+  explore.open=Boolean(route()[1] || search.trim());
   function draw() {
     tabs.replaceChildren(...["game","library","workshop"].map(key=>{
-      const b=button(t(key),()=>{trackFilter="";selectedTab=key;limit=18;history.replaceState(null,"","#atlas/"+key);draw();tabs.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});},"tab");
+      const b=button(t(key),()=>{trackFilter="";selectedTab=key;limit=4;history.replaceState(null,"","#atlas/"+key);draw();tabs.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});},"tab");
       b.setAttribute("aria-pressed",String(key===selectedTab));return b;
     }));
     const rows=selectedTab==="game"?[...lessons,...labEntries]:selectedTab==="library"?(trackFilter?library.filter(x=>x.track===trackFilter):library):workshops;
@@ -291,11 +294,15 @@ function atlas() {
         return el("article",{class:"result-row"},first,link(arrow(),url,"go-icon"));
       })));
     }
-    if(matches.length>limit)result.append(button(t("more"),()=>{const old=limit;limit+=30;draw();result.querySelectorAll(".result-title")[old]?.focus({preventScroll:true});},"button simple more"));
+    if(matches.length>limit)result.append(button(t("more"),()=>{const old=limit;limit+=6;draw();result.querySelectorAll(".result-title")[old]?.focus({preventScroll:true});},"button simple more"));
     for(const a of result.querySelectorAll(".go-icon")) a.setAttribute("aria-label",a.parentElement.querySelector(".result-title")?.textContent||t("atlas"));
   }
-  input.addEventListener("input",()=>{search=input.value;limit=18;draw();});
-  main.append(el("section",{class:"section atlas"},el("p",{class:"eyeline dark"},t("tag")),el("h1",{},t("atlas")),fieldLinks(),el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),tabs,result));
+  input.addEventListener("input",()=>{search=input.value;limit=4;draw();});
+  explore.append(el("summary",{},word(["Alle Lernwege entdecken","Explore all learning paths","استكشف جميع مسارات التعلّم","Все учебные пути"],lang)),
+    el("div",{class:"atlas-explore-body"},fieldLinks(),el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),tabs,result));
+  main.append(el("section",{class:"section atlas"},el("p",{class:"eyeline dark"},t("tag")),el("h1",{},t("atlas")),
+    el("p",{class:"atlas-next-label"},word(["Dein nächster Schritt","Your next step","خطوتك التالية","Твой следующий шаг"],lang)),
+    el("div",{class:"atlas-next"},card(next)),explore));
   draw();
 }
 const profileGlyphs=["🪐","🦊","🦉","🐋","⭐","🍃","🌙","🤖"];
@@ -307,29 +314,29 @@ function profilePortrait(identity) {
   picture.textContent=profileGlyphs[avatars.indexOf(identity?.avatar)] ?? profileGlyphs[0];
   return picture;
 }
-function openWalletList() {
-  walletListVisible=true;
+function discoverWallets(refresh=false) {
   if(!walletDirectory){
     walletDirectory=createWalletProviders({target:window});
     walletDirectory.subscribe(()=>{
       if(walletDirectory.snapshot().length)walletLooking=false;
-      if(view==="profile" && walletListVisible && !busy)render(false);
+      if(view==="profile" && !busy)walletChoicesUpdate?.();
     });
-  }
+  }else if(refresh)walletDirectory.refresh();
   walletLooking=!walletDirectory.snapshot().length;
-  walletDirectory.refresh();
-  if(walletDirectory.snapshot().length)walletLooking=false;
   clearTimeout(walletSearchTimer);
-  walletSearchTimer=setTimeout(()=>{walletLooking=false;if(view==="profile" && walletListVisible && !busy)render(false);},400);
-  render(false);
+  if(walletLooking)walletSearchTimer=setTimeout(()=>{walletLooking=false;if(view==="profile" && !busy)walletChoicesUpdate?.();},400);
+}
+function openWalletList() {
+  discoverWallets(true);
+  walletChoicesUpdate?.();
 }
 async function connectWallet(id) {
   if(busy)return;
   const selected=walletDirectory?.getProvider(id);
   if(!selected){toast=pt("unavailable");render(false);return;}
   busy=true;toast="";render(false);
-  try{await profile.connect(lang,selected);walletListVisible=false;}
-  catch(e){toast=t(["NO_WALLET","REJECTED","ACCOUNT_CHANGED"].includes(e.code)?e.code:"walletFail");}
+  try{await profile.connect(lang,selected);}
+  catch(e){toast=t(["NO_WALLET","REJECTED","ACCOUNT_CHANGED","SIGNATURE_UNSUPPORTED","WALLET_TIMEOUT","INVALID_SIGNATURE","EXPIRED","UNAVAILABLE"].includes(e.code)?e.code:"walletFail");}
   finally{busy=false;if(view==="profile")render(false);}
 }
 function profileView() {
@@ -360,22 +367,26 @@ function profileView() {
   const copy=el("div",{class:"profile-stage-copy"});
   const art=el("div",{class:"profile-stage-art","aria-hidden":"true"},el("span",{},profileGlyphs[avatars.indexOf(state.identity?.avatar)] ?? profileGlyphs[0]));
   const stage=el("div",{class:"profile-stage"},copy,art);
+  if(needsCharacter){panel.classList.add("is-creating");stage.classList.add("is-creating");}
   let editorDisclosure;
   if(state.kind==="guest"){
+    if(!walletDirectory)discoverWallets();
     copy.append(el("p",{class:"eyeline"},pt("entry")),el("h1",{},pt("gate")),el("p",{},pt("steps")));
-    const walletList=el("div",{class:"profile-wallet-list"});
-    let walletHint=null;
-    if(!walletListVisible)walletList.append(button(pt("connect"),openWalletList,"profile-wallet-choice"));
-    else {
-      walletList.classList.add("is-chooser");
+    const walletList=el("div",{class:"profile-wallet-list is-chooser"});
+    const walletHint=el("p",{class:"profile-wallet-hint",role:"status"});
+    walletChoicesUpdate=()=>{
+      if(!walletList.parentNode)return;
       const choices=walletDirectory?.snapshot() ?? [];
-      for(const choice of choices){const option=button(choice.name,()=>connectWallet(choice.id),"profile-wallet-choice");option.disabled=busy;walletList.append(option);}
-      walletList.append(button(pt("retry"),openWalletList,"button simple"));
-      walletHint=el("p",{role:"status"},pt(choices.length?"choose":walletLooking?"finding":"missing"));
-    }
-    copy.append(walletList);
-    if(walletHint)copy.append(walletHint);
-    copy.append(el("p",{},pt("local")),link(pt("guestPlay"),"#room/"+encodeURIComponent(lessons[0].id),"text-link"),status);
+      walletList.replaceChildren(...choices.map(choice=>{
+        const option=button(choice.name,()=>connectWallet(choice.id),"profile-wallet-choice");
+        option.disabled=busy;return option;
+      }));
+      if(!choices.length && !walletLooking)walletList.append(button(pt("retry"),openWalletList,"button simple"));
+      walletHint.textContent=pt(choices.length?"choose":walletLooking?"finding":"missing");
+    };
+    copy.append(status,walletList,walletHint);
+    walletChoicesUpdate();
+    copy.append(el("p",{},pt("local")),link(pt("guestPlay"),"#room/"+encodeURIComponent(lessons[0].id),"text-link"));
   }else if(needsCharacter){
     copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("new")),el("p",{},pt("newIntro")),status);
   }else{
@@ -383,36 +394,45 @@ function profileView() {
     const actions=el("div",{class:"profile-wallet-list"},
       link(pt("enter"),"#room/"+encodeURIComponent(lessons[0].id),"profile-wallet-choice"),
       button(pt("edit"),()=>{editorDisclosure.open=true;editorDisclosure.querySelector("summary")?.focus();},"button simple"),
-      button(pt("change"),()=>{walletListVisible=false;profile.disconnect();toast="";},"button simple"));
+      button(pt("change"),()=>{profile.disconnect();toast="";},"button simple"));
     copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("returning")),identity,actions,el("p",{},pt("local")),status);
   }
   panel.append(stage);
   const cardHost=el("div",{});
-  if(needsCharacter)panel.append(cardHost);
+  if(needsCharacter)stage.append(cardHost);
   else{
     editorDisclosure=el("details",{class:"profile-secondary"},el("summary",{},pt(state.kind==="wallet"?"edit":"guestEdit")),cardHost);
-    panel.append(editorDisclosure);
+    if(state.kind==="wallet")panel.append(editorDisclosure);
   }
   const disposeCard=mountProfileCard(cardHost,profile,lang,{legacyIds:libraryIds,validIds,
     onComplete:()=>needsCharacter?go("room/"+encodeURIComponent(lessons[0].id)):render(false),
     onImported:()=>render(false)});
-  const notebookHost=el("div",{}),offlineHost=el("div",{});
-  const data=el("details",{class:"profile-secondary"});
-  const settings=el("div",{class:"profile-settings"},
-    el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved"))),
-    el("p",{},t("localHelp")),state.persistent?null:el("p",{role:"status"},t("nosave")),
-    el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),
-    notebookHost,offlineHost);
-  data.append(el("summary",{},pt("data")),settings);panel.append(data);
   main.append(panel);
-  const entries=[
-    ...lessons.map(item=>({id:"game/"+item.id,title:local(item.title),href:"#play/"+encodeURIComponent(item.id)})),
-    ...library.map(item=>notebookEntry(item,"read")),
-    ...labEntries.map(item=>notebookEntry(item,"lab"))
-  ];
-  const disposeNotebook=mountHeft(notebookHost,profile,lang,entries);
-  const disposeOffline=mountOffline(offlineHost,lang);
-  disposeView=()=>{disposeOffline();disposeCard?.();disposeNotebook?.();};
+  let disposeNotebook,disposeOffline;
+  if(!needsCharacter){
+    const notebookHost=el("div",{}),offlineHost=el("div",{});
+    const data=el("details",{class:"profile-secondary"});
+    const settings=el("div",{class:"profile-settings"},
+      el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved"))),
+      el("p",{},t("localHelp")),state.persistent?null:el("p",{role:"status"},t("nosave")),
+      el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),
+      notebookHost,offlineHost);
+    if(state.kind==="guest")settings.prepend(editorDisclosure);
+    data.append(el("summary",{},pt("data")),settings);panel.append(data);
+    let dataMounted=false;
+    data.addEventListener("toggle",()=>{
+      if(!data.isConnected || !data.open || dataMounted)return;
+      dataMounted=true;
+      const entries=[
+        ...lessons.map(item=>({id:"game/"+item.id,title:local(item.title),href:"#play/"+encodeURIComponent(item.id)})),
+        ...library.map(item=>notebookEntry(item,"read")),
+        ...labEntries.map(item=>notebookEntry(item,"lab"))
+      ];
+      disposeNotebook=mountHeft(notebookHost,profile,lang,entries);
+      disposeOffline=mountOffline(offlineHost,lang);
+    });
+  }
+  disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeCard?.();disposeNotebook?.();};
 }
 function render(focus=false) {
   disposeView?.();
@@ -470,7 +490,7 @@ function render(focus=false) {
       classroom?.hide();
       roomController??=renderRoom(main,{lang,entry:roomEntry,
         onScreen:()=>go((roomEntry.tool?"lab/":gameLesson?"play/":"read/")+encodeURIComponent(id)+(classroomKey===JSON.stringify(["read","portal"])?"/portal":"")),
-        onExit:()=>go(gameLesson||roomEntry.tool?"atlas/game":"atlas/library"),
+        onExit:()=>go(gameLesson||roomEntry.tool?"atlas":"atlas/library"),
         onTerminalComplete:task=>{if(roomTaskIds.has(task))profile.complete(task);}
       });
       roomController.show();
@@ -491,7 +511,7 @@ profile.subscribe(state=>{
   profileEpoch++;
   if(previousKind!==state.kind){previousKind=state.kind;round=null;toast="";if(!busy)render(false);}
 });
-window.addEventListener("hashchange",()=>{toast="";limit=18;render(true);});
+window.addEventListener("hashchange",()=>{toast="";limit=4;render(true);});
 window.addEventListener("pageshow",e=>{if(e.persisted)render(false);});
 render();
 
