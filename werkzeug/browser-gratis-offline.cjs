@@ -129,9 +129,13 @@ async function check(browser, canonical) {
     walletPage.on("pageerror",error=>walletErrors.push(error.message));
     await walletPage.addInitScript(()=>{
       const address="0x1111111111111111111111111111111111111111";
+      window.__walletCalls=[];
+      window.__discoveryRequests=0;
+      window.addEventListener("eip6963:requestProvider",()=>window.__discoveryRequests++);
       window.ethereum={
         on(){},removeListener(){},
         async request({method}){
+          window.__walletCalls.push(method);
           if(method==="eth_requestAccounts")return [address];
           if(method==="eth_chainId")return "0x1";
           if(method==="personal_sign")throw Object.assign(new Error("unsupported"),{code:-32601});
@@ -141,8 +145,31 @@ async function check(browser, canonical) {
     });
     await walletPage.setViewportSize({width:320,height:568});
     await walletPage.goto(address+home+"?lang=en#profile");
-    await walletPage.locator(".profile-wallet-choice").first().click();
+    assert.equal(await walletPage.locator(".profile-wallet-trigger").count(),1);
+    assert.equal(await walletPage.locator(".profile-wallet-option").count(),0);
+    assert.deepEqual(await walletPage.evaluate(()=>({requests:window.__discoveryRequests,calls:window.__walletCalls})),{requests:0,calls:[]});
+    const openerBounds=await walletPage.locator(".profile-wallet-trigger").evaluate(node=>({bottom:node.getBoundingClientRect().bottom,height:innerHeight,scrollY}));
+    assert(openerBounds.bottom<=openerBounds.height+2 && openerBounds.scrollY===0,JSON.stringify(openerBounds));
+    await walletPage.locator(".profile-wallet-trigger").focus();
+    await walletPage.keyboard.press("Enter");
+    await walletPage.locator(".profile-wallet-option").first().waitFor();
+    assert.equal(await walletPage.locator(".profile-wallet-trigger").getAttribute("aria-expanded"),"true");
+    assert.equal(await walletPage.evaluate(()=>window.__discoveryRequests)>0,true);
+    assert.deepEqual(await walletPage.evaluate(()=>window.__walletCalls),[]);
+    const firstOption=await walletPage.locator(".profile-wallet-option").first().elementHandle();
+    await walletPage.evaluate(()=>{
+      const late={on(){},removeListener(){},request(){throw Error("Wrong wallet selected");}};
+      window.dispatchEvent(new CustomEvent("eip6963:announceProvider",{detail:{info:{name:"Second wallet"},provider:late}}));
+    });
+    assert.equal(await walletPage.locator(".profile-wallet-option").count(),2);
+    assert.equal(await firstOption.evaluate(node=>node.isConnected),true);
+    await walletPage.locator(".profile-wallet-trigger").click();
+    assert.equal(await walletPage.locator(".profile-wallet-option").count(),0);
+    await walletPage.locator(".profile-wallet-trigger").click();
+    assert.equal(await walletPage.locator(".profile-wallet-option").count(),2);
+    await walletPage.locator(".profile-wallet-option").first().click();
     await walletPage.locator(".profile-message").getByText(/cannot sign the local sign-in message/).waitFor();
+    assert.equal(await walletPage.locator(".profile-wallet-option").count(),2);
     const walletBounds=await walletPage.locator(".profile-message").evaluate(node=>({bottom:node.getBoundingClientRect().bottom,height:innerHeight,scrollY}));
     assert(walletBounds.bottom<=walletBounds.height+2 && walletBounds.scrollY===0,JSON.stringify(walletBounds));
     assert.deepEqual(walletErrors,[]);
