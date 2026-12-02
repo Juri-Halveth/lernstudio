@@ -300,7 +300,7 @@ def deploy(ftp, files, revision, baseline_hash, action):
             put(ftp,".htaccess",live,previous)
         try:
             checked = (*ENTRY_PATHS, PACKER["MARKER"], "gratis-lernen/ui.mjs",
-                       "gratis-lernen/atlas.css", "gratis-lernen/wallet-providers.mjs",
+                       "gratis-lernen/atlas.css", "gratis-lernen/wallet-directory.mjs",
                        "offline-worker.js", "eltern/index.html")
             revalidate = set(checked) - {"offline-worker.js", "eltern/index.html"}
             for path in checked:
