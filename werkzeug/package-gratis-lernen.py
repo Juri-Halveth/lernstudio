@@ -76,6 +76,15 @@ def check_offline(files, offline_bytes):
         raise ValueError("The offline index is stale or does not bind exactly the learning assets")
 
 
+def domain_entry(source, commit):
+    """Give the online entry fresh asset URLs without changing offline source bytes."""
+    if not re.fullmatch(r"[a-f0-9]{40}", commit):
+        raise ValueError("Invalid source commit for domain asset URLs")
+    return re.sub(rb'(\b(?:src|href)=")\./(?!\.)([^"?#]+)(")',
+                  lambda match: match[1] + b"./gratis-lernen/" + match[2]
+                  + b"?edition=" + commit.encode("ascii") + match[3], source)
+
+
 def build(output):
     allowed = json.loads(subprocess.check_output(
         ["node", "-e", "process.stdout.write(JSON.stringify(require('./werkzeug/gratis-files')))"],
@@ -97,8 +106,7 @@ def build(output):
     revision = source_state()
     # Keep hash-only navigation at the domain root. Modules use import.meta.url
     # for their own data; ../ath and ../big-bang resolve in both URL layouts.
-    page = files["gratis-lernen/index.html"].decode("utf-8")
-    files["index.html"] = re.sub(r'(\b(?:src|href)=")\./(?!\.)', r'\1./gratis-lernen/', page).encode()
+    files["index.html"] = domain_entry(files["gratis-lernen/index.html"], revision["sourceCommit"])
     files["gratis-lernen/.htaccess"] = b"AddType text/javascript .mjs\n"
     files["offline-worker.js"] = files["gratis-lernen/offline-worker.js"]
     files[MARKER] = release_marker(files, revision, "domain")
