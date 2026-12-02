@@ -14,6 +14,7 @@ MOD = runpy.run_path(str(Path(__file__).with_name("deploy-gratis-lernen.py")))["
 REV = "a" * 64
 MARKER = MOD["PACKER"]["MARKER"]
 FILES = {"index.html":b"new",MARKER:b"release","gratis-lernen/index.html":b"game","gratis-lernen/ui.mjs":b"export {}",
+         "gratis-lernen/atlas.css":b"body{}","gratis-lernen/wallet-providers.mjs":b"export {}",
          "offline-worker.js":b"worker","eltern/index.html":b"parent","gratis-lernen/.htaccess":b"AddType text/javascript .mjs\n"}
 
 
@@ -77,6 +78,15 @@ class Fixture:
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_domain_entry_versions_assets_without_changing_offline_source(self):
+        source=b'<link href="./atlas.css"><script src="./ui.mjs"></script>'
+        expected=(b'<link href="./gratis-lernen/atlas.css?edition='+b"a"*40
+                  +b'"><script src="./gratis-lernen/ui.mjs?edition='+b"a"*40+b'"></script>')
+        self.assertEqual(MOD["PACKER"]["domain_entry"](source,"a"*40), expected)
+        self.assertEqual(source,b'<link href="./atlas.css"><script src="./ui.mjs"></script>')
+        with self.assertRaisesRegex(ValueError,"source commit"):
+            MOD["PACKER"]["domain_entry"](source,"bad")
+
     def test_exact_git_source_on_checkout_with_different_line_endings(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
@@ -112,7 +122,9 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(ftp.public(""),b"new")
         self.assertEqual(ftp.public("index.htm"),b"new")
         self.assertCountEqual(ftp.checked_entries, [(host, path) for host in MOD["DOMAINS"]
-                                                    for path in ("", "index.htm", "index.html")])
+                                                    for path in ("", "index.htm", "index.html",MARKER,
+                                                                 "gratis-lernen/ui.mjs", "gratis-lernen/atlas.css",
+                                                                 "gratis-lernen/wallet-providers.mjs")])
         self.assertEqual(ftp.files["index.htm"],b"legacy entry")
         self.assertFalse(any("proof-" in x or ".ht-halveth-" in x for x in ftp.files))
 
@@ -148,24 +160,36 @@ class ReleaseTest(unittest.TestCase):
         self.assertEqual(ftp.files[".htaccess"], previous)
         self.assertEqual(ftp.public("index.htm"), b"new")
 
+    def test_missing_module_cache_policy_restores_previous_edition(self):
+        ftp=Fixture()
+        self.route(ftp)
+        previous=ftp.files[".htaccess"]
+        ftp.missing_policy=("gratis-lernen.de", "gratis-lernen/ui.mjs")
+        with patch.dict(MOD,public=ftp.public),self.assertRaisesRegex(ValueError,"cache revalidation"):
+            MOD["deploy"](ftp,FILES,"b"*64,MOD["EMPTY_SHA"],"activate")
+        self.assertEqual(ftp.files[".htaccess"],previous)
+
     def test_browser_url_requires_unqualified_revalidation_in_response(self):
-        url = "https://gratis-lernen.de/"
-        for values, expected in (([], False), (["max-age=600"], False),
+        for path in ("", "gratis-lernen/ui.mjs"):
+            url = "https://gratis-lernen.de/" + path
+            for values, expected in (([], False), (["max-age=600"], False),
                                  (['no-cache="Set-Cookie"'], False),
                                  (["private", "No-Cache, no-transform"], True)):
-            with self.subTest(values=values), patch("urllib.request.build_opener") as opener:
-                headers = Message()
-                for value in values:
-                    headers.add_header("Cache-Control", value)
-                opener.return_value.open.return_value = addinfourl(io.BytesIO(b"page"), headers, url, 200)
-                if expected:
-                    self.assertEqual(MOD["public"]("", canonical_entry=True), b"page")
-                else:
-                    with self.assertRaisesRegex(ValueError, "cache revalidation"):
-                        MOD["public"]("", canonical_entry=True)
-                request = opener.return_value.open.call_args.args[0]
-                self.assertEqual(request.full_url, url)
-                self.assertIsNone(request.get_header("Cache-control"))
+                with self.subTest(path=path,values=values), patch("urllib.request.build_opener") as opener:
+                    headers = Message()
+                    if path.endswith(".mjs"):
+                        headers.add_header("Content-Type", "text/javascript")
+                    for value in values:
+                        headers.add_header("Cache-Control", value)
+                    opener.return_value.open.return_value = addinfourl(io.BytesIO(b"page"), headers, url, 200)
+                    if expected:
+                        self.assertEqual(MOD["public"](path, canonical_entry=True), b"page")
+                    else:
+                        with self.assertRaisesRegex(ValueError, "cache revalidation"):
+                            MOD["public"](path, canonical_entry=True)
+                    request = opener.return_value.open.call_args.args[0]
+                    self.assertEqual(request.full_url, url)
+                    self.assertIsNone(request.get_header("Cache-control"))
 
     def test_unapproved_baseline_and_wrong_www_stop_before_writing(self):
         ftp=Fixture()

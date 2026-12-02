@@ -66,10 +66,10 @@ def archive_files(path, expected, commit):
     PACKER["check_offline"]({n:files[n] for n in names}, files[PACKER["OFFLINE"]])
     if files["offline-worker.js"] != files["gratis-lernen/offline-worker.js"]:
         raise ValueError("Domain offline worker differs from the source.")
-    entry = re.sub(rb'(\b(?:src|href)=")\./(?!\.)', rb'\1./gratis-lernen/', files["gratis-lernen/index.html"])
+    marker = json.loads(files[PACKER["MARKER"]])
+    entry = PACKER["domain_entry"](files["gratis-lernen/index.html"], marker["sourceCommit"])
     if files["index.html"] != entry or files["gratis-lernen/.htaccess"] != b"AddType text/javascript .mjs\n":
         raise ValueError("Unexpected domain entry or Apache configuration.")
-    marker = json.loads(files[PACKER["MARKER"]])
     source = {"sourceCommit": marker["sourceCommit"], "sourceState": marker["sourceState"]}
     if not re.fullmatch(r"[a-f0-9]{40}", source["sourceCommit"]) or source["sourceState"] not in {"COMMIT", "BASE_WITH_LOCAL_CHANGES"}:
         raise ValueError("Unrecognized source identity.")
@@ -220,13 +220,13 @@ def config(revision, baseline, files):
     labels = "|".join(re.escape(n) for n in dirs)
     flat = "|".join(re.escape(n) for n in root_files)
     section = f"# release {revision}\nRewriteEngine On\n"
-    # THE_REQUEST keeps the browser's entry URL across internal release rewrites.
+    # All public files have stable URLs, so every domain response must revalidate.
     # Merge preserves any stricter cache policy supplied by the existing host.
     section += (
         "<IfModule mod_headers.c>\n"
         'Header always merge Cache-Control "no-cache" '
-        '"expr=%{HTTPS} == \'on\' && req(\'Host\') =~ m#^(?:www[.])?gratis-lernen[.]de(?::443)?$#i '
-        '&& %{THE_REQUEST} =~ m#^[A-Z]+[[:space:]]+/(?:index[.]html?)?(?:[?][^[:space:]]*)?[[:space:]]#"\n'
+        '"expr=%{HTTPS} == \'on\' && req(\'Host\') =~ m#^(?:www[.])?gratis-lernen[.]de(?::443)?$#i'
+        '"\n'
         "</IfModule>\n"
     )
     section += gate + f"RewriteRule ^(?:index\\.html?)?$ {prefix}/index.html [END]\n"
@@ -299,10 +299,14 @@ def deploy(ftp, files, revision, baseline_hash, action):
         if previous != live:
             put(ftp,".htaccess",live,previous)
         try:
-            for path in (*ENTRY_PATHS, PACKER["MARKER"], "gratis-lernen/ui.mjs", "offline-worker.js", "eltern/index.html"):
+            checked = (*ENTRY_PATHS, PACKER["MARKER"], "gratis-lernen/ui.mjs",
+                       "gratis-lernen/atlas.css", "gratis-lernen/wallet-providers.mjs",
+                       "offline-worker.js", "eltern/index.html")
+            revalidate = set(checked) - {"offline-worker.js", "eltern/index.html"}
+            for path in checked:
                 name = "index.html" if path in ("", "index.htm") else path
                 for host in DOMAINS:
-                    if public(path, host, canonical_entry=path in ENTRY_PATHS) != files[name]:
+                    if public(path, host, canonical_entry=path in revalidate) != files[name]:
                         raise ValueError("Live readback differs after switching: /"+path)
         except Exception:
             if previous != live and existing(ftp,".htaccess")==live:
