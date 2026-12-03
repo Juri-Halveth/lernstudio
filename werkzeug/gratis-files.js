@@ -14,7 +14,7 @@ module.exports = Object.freeze([
   "gratis-lernen/quest-flight.mjs", "gratis-lernen/quest-flight-renderer.mjs", "gratis-lernen/quest-flight-scene.mjs",
   "gratis-lernen/quest-orbit-sky.webp", "gratis-lernen/quest-laptop.webp", "gratis-lernen/quest-laptop-charging.webp",
   "gratis-lernen/linux-workstation.mjs", "gratis-lernen/linux-workstation.css", "gratis-lernen/linux-shell.mjs",
-  "gratis-lernen/computer-exterior.mjs", "gratis-lernen/computer-exterior.css",
+  "gratis-lernen/computer-exterior.mjs", "gratis-lernen/computer-exterior.css", "gratis-lernen/keyboard-layout.mjs", "gratis-lernen/keyboard-trainer.mjs",
   "gratis-lernen/quest-desktop.mjs", "gratis-lernen/quest-desktop.css",
   "gratis-lernen/lesson-sound.mjs", "gratis-lernen/lesson-keys.wav", "gratis-lernen/lesson-wind.wav",
   "gratis-lernen/reading-lab.mjs", "gratis-lernen/reading-models.mjs", "gratis-lernen/game-experiment.mjs",

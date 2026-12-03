@@ -1,3 +1,6 @@
+import { KEYBOARD_KEYS, KEYBOARD_SIZE } from "./keyboard-layout.mjs";
+import { mountKeyboardTrainer, keyHue } from "./keyboard-trainer.mjs";
+
 const languages = {de:0,en:1,ar:2,ru:3};
 const words = {
   title:["Dein Arbeitsplatz von außen","Your workstation from the outside","محطة عملك من الخارج","Рабочее место снаружи"],
@@ -14,7 +17,7 @@ const words = {
   displayOn:["Das HDMI-Kabel überträgt das Bild vom Laptop zum Monitor. Zieh es ab und beobachte beide Bildschirme.","The HDMI cable carries the picture from the laptop to the monitor. Unplug it and watch both screens.","ينقل كابل HDMI الصورة من الحاسوب المحمول إلى الشاشة. افصله وراقب الشاشتين.","Кабель HDMI передаёт изображение с ноутбука на монитор. Отсоедини его и посмотри на оба экрана."],
   displayOff:["Der große Monitor hat sein eigenes Netzteil und wartet auf ein Bild. Schließe HDMI wieder an.","The external monitor has its own power supply and is waiting for a picture. Reconnect HDMI.","للشاشة الخارجية مصدر طاقة خاص وهي تنتظر صورة. أعد توصيل HDMI.","У внешнего монитора есть собственное питание, и он ждёт изображения. Подключи HDMI снова."],
   screenWaiting:["Das Bildschirmkabel ist verbunden. Erst der eingeschaltete Laptop liefert ein Bild.","The monitor cable is connected. The laptop must be on to send a picture.","كابل الشاشة متصل. شغّل الحاسوب المحمول ليرسل الصورة.","Кабель монитора подключён. Изображение появится, когда ноутбук будет включён."],
-  keyboardOn:["Über USB gelangen Tastendrücke zum Laptop. Drücke K und beobachte den Bildschirm.","USB carries keystrokes to the laptop. Press K and watch the screen.","يرسل USB ضغطات المفاتيح إلى الحاسوب المحمول. اضغط K وراقب الشاشة.","По USB нажатия клавиш передаются ноутбуку. Нажми K и посмотри на экран."],
+  keyboardOn:["Über USB gelangen Tastendrücke zum Laptop. Vergrößere die Tastatur und probiere Shift und den Nummernblock aus.","USB carries keystrokes to the laptop. Enlarge the keyboard and try Shift and the number pad.","يرسل USB ضغطات المفاتيح إلى الحاسوب المحمول. كبّر لوحة المفاتيح وجرّب Shift ولوحة الأرقام.","По USB нажатия передаются ноутбуку. Увеличь клавиатуру и попробуй Shift и цифровой блок."],
   keyboardOff:["Das USB-Kabel ist gelöst. Drücke K und vergleiche die Anzeige.","The USB cable is disconnected. Press K and compare the display.","كابل USB غير متصل. اضغط K وقارن ما يظهر على الشاشة.","Кабель USB отсоединён. Нажми K и сравни показания экрана."],
   noKeystroke:["Die Taste bewegt sich. Der Laptop empfängt kein Zeichen.","The key moves. The laptop receives no character.","يتحرك المفتاح. لم يصل أي حرف إلى الحاسوب المحمول.","Клавиша двигается. Ноутбук не получает символ."],
   keystroke:["Das K ist im Terminal angekommen.","K reached the terminal.","وصل الحرف K إلى الطرفية.","Символ K появился в терминале."],
@@ -22,6 +25,7 @@ const words = {
   disconnect:["Kabel abziehen","Disconnect cable","افصل الكابل","Отсоединить кабель"],
   startup:["Einschalttaste drücken","Press power","اضغط زر التشغيل","Нажать кнопку питания"],
   shutdown:["Laptop herunterfahren","Shut down the laptop","أوقف تشغيل الحاسوب","Завершить работу"],
+  keyDetail:["Tastatur vergrößern","Enlarge the keyboard","تكبير لوحة المفاتيح","Увеличить клавиатуру"],
   test:["Taste K drücken","Press the K key","اضغط المفتاح K","Нажать клавишу K"],
   signal:["Kein Bildsignal","No video signal","لا توجد إشارة فيديو","Нет видеосигнала"],
   muted:["Aus","Off","متوقف","Выкл."],
@@ -42,7 +46,7 @@ function sceneLayout(landscape) {
   };
 }
 
-function hardwareCanvas(canvas, root, buttons, read, translate, onSelect) {
+function hardwareCanvas(canvas, root, buttons, read, translate, onSelect, onKeyDetail) {
   const view=canvas.ownerDocument.defaultView;
   const ctx=canvas.getContext("2d");
   let handle=0, animationStarted=-10000, motion=true, highlightKey=false;
@@ -198,23 +202,35 @@ function hardwareCanvas(canvas, root, buttons, read, translate, onSelect) {
     }
     box(lx+lw*.39,ly+lh*.884,lw*.22,lh*.044,2,"#738992","#8e9da8");
     light(lx+lw*.88,ly+lh*.803,powered?"#81f1b1":"#806b5a");
-    // External keyboard in perspective, with a bright, physically depressible K cap.
-    ctx.save();ctx.transform(1,0,-.16,1,kx+kh*.16,ky);
-    box(0,0,kw,kh,7,gradient(0,0,kw,kh,[[0,"#576975"],[1,"#303d49"]]),"#94a5ad",1.4);
-    const gap=kw*.009,keyW=kw*.052,keyH=kh*.15, start=kw*.034;
-    for(let row=0;row<3;row++){
-      const letters=["1234567890","QWERTYUIOP","ASDFGHJKL"][row];
-      for(let n=0;n<14-row%2;n++){
-        const keyX=start+(n+row*.16)*(keyW+gap), keyY=kh*.115+row*(keyH+kh*.054);
-        const letter=letters[n],isK=letter==="K";
-        const down=isK&&highlightKey&&progress<.65;
-        box(keyX,keyY+(down?2:0),keyW,keyH,1.8,isK&&part==="keyboard"?"#824fbd":"#1c2a34",isK&&part==="keyboard"?"#fbe1ff":"#677782",.75);
-        if(letter)text(letter,keyX+keyW*.50,keyY+keyH*.77,"#dce4e3","500 "+Math.max(5,keyH*.65)+"px system-ui","center");
-      }
+    // The full-size external keyboard and its close-up use the same physical layout.
+    ctx.save();ctx.transform(1,0,-.12,1,kx+kh*.12,ky);
+    const lit=keyboard&&powered;
+    box(0,0,kw,kh,5,gradient(0,0,kw,kh,[[0,"#65747a"],[.09,"#182026"],[.78,"#11181d"],[1,"#48535b"]]),"#77868c",1);
+    const ux=kw*.962/KEYBOARD_SIZE.width,uy=kh*.86/KEYBOARD_SIZE.height;
+    const dx=kw*.019,dy=kh*.055;
+    for(const key of KEYBOARD_KEYS){
+      const inset=ux*.06;
+      const x=dx+key.x*ux+inset, y=dy+key.y*uy+inset;
+      const width=key.w*ux-inset*2,height=key.h*uy-inset*2;
+      if(width<=0 || height<=0)continue;
+      const down=key.code==="KeyK" && highlightKey && progress<.65;
+      const hue=keyHue(key),edge=lit?"hsl("+hue+" 84% 61%)":"#58646e";
+      const legend=lit?"hsl("+hue+" 94% 85%)":"#d6dbdd";
+      const cap=down?"#47685d":"#212931";
+      if(key.outline){
+        poly(key.outline.map(([i,j])=>[x+width*i/100,y+height*j/100]),cap,edge,.57);
+      }else box(x,y+(down?1:0),width,height,1,cap,edge,.52);
+      const short=key.label.length<4;
+      if(key.code!=="Space")text(key.label,x+width*.50,y+height*.66,legend,"600 "+Math.max(1.7,Math.min(ux*(short?.40:.23),height*.66))+"px system-ui","center");
     }
-    box(kw*.25,kh*.75,kw*.36,kh*.15,2,"#1c2a34","#75828a",.8);
-    box(kw*.84,kh*.76,kw*.09,kh*.13,2,"#263944","#637685",.8);
-    light(kw*.94,kh*.2,keyboard&&powered?"#9fe4c3":"#647178");
+    const status=read().locks;
+    for(const [i,on] of [status.num,status.caps].entries()){
+      const x=dx+ux*(19.8+i*1.25),y=dy+uy*.46;
+      if(lit && on)light(x,y,"#a5ffc1");
+      else ellipse(x,y,1.8,1.8,"#475150");
+    }
+    const rail=lit?gradient(0,0,kw,0,[[0,"#81e5a9"],[.32,"#4ee0de"],[.67,"#7598f4"],[1,"#e997d9"]]):"#3c4651";
+    line(kw*.032,kh*.965,kw*.965,kh*.965,rail,1.3);
     ctx.restore();
     for(const id of ids){
       const endpoint=paths[id][3], active=id===part;
@@ -243,7 +259,7 @@ function hardwareCanvas(canvas, root, buttons, read, translate, onSelect) {
     const {monitor,laptop,keys,outlet,adapter}=frame.layout;
     const inside=([x,y,w,h])=>px>=x&&px<=x+w&&py>=y&&py<=y+h;
     if(inside(monitor))onSelect("display");
-    else if(inside(keys))onSelect("keyboard");
+    else if(inside(keys)){if(read().part==="keyboard")onKeyDetail();else onSelect("keyboard");}
     else if(inside(laptop)||inside([outlet[0]-26,outlet[1]-24,52,60])||inside([adapter[0]-24,adapter[1]-24,48,48]))onSelect("power");
   }
   canvas.addEventListener("click",point);
@@ -258,10 +274,11 @@ export function mountComputerExterior(host,{lang="de",mode="inspect",state={},on
   const doc=host.ownerDocument;
   const index=languages[lang]??0, t=name=>words[name][index];
   const boot=mode==="boot";
-  const defaults={power:!boot,powered:!boot,display:true,keyboard:true,part:"power",typed:"",bootSequence:[]};
+  const defaults={power:!boot,powered:!boot,display:true,keyboard:true,part:"power",bootSequence:[]};
   for(const [key,value] of Object.entries(defaults)) if(state[key]===undefined)state[key]=value;
   if(!ids.includes(state.part))state.part="power";
   if(!state.power)state.powered=false;
+  state.locks ??= {caps:false,num:true};
   const create=(tag,cls,content)=>{
     const node=doc.createElement(tag);if(cls)node.className=cls;
     if(content!==undefined)node.textContent=content;return node;
@@ -283,7 +300,7 @@ export function mountComputerExterior(host,{lang="de",mode="inspect",state={},on
   const canvas=create("canvas","hw-paint");canvas.setAttribute("aria-hidden","true");stage.append(canvas);
   const selector=create("div","hw-points");selector.setAttribute("role","group");selector.setAttribute("aria-label",t("partNav"));
   const buttons={};
-  let drawing,notice="";
+  let drawing,trainer,notice="",terminalKey="";
   function select(id){
     if(!ids.includes(id))return;
     state.part=id;notice="";update();drawing?.pulse();
@@ -303,6 +320,7 @@ export function mountComputerExterior(host,{lang="de",mode="inspect",state={},on
     const id=state.part;
     if(id==="power" && state.powered)return;
     state[id]=!state[id];notice="";
+    if(id==="keyboard" && !state.keyboard)state.locks={caps:false,num:true};
     if(id==="power"){
       state.bootSequence=state.power?["charger"]:[];
     }
@@ -310,13 +328,14 @@ export function mountComputerExterior(host,{lang="de",mode="inspect",state={},on
   }
   function powerSwitch(){
     if(!state.power){notice=t("noStart");update();drawing?.pulse();return;}
-    state.powered=!state.powered;state.typed="";notice="";
+    state.powered=!state.powered;terminalKey="";notice="";
+    if(!state.powered)state.locks={caps:false,num:true};
     if(state.powered && state.bootSequence[0]==="charger")state.bootSequence=["charger","power"];
     update();drawing?.pulse();
   }
   function testKey(){
     if(state.powered && state.keyboard){
-      state.typed=(state.typed+"K").slice(-10);
+      terminalKey="K";
       notice=t("keystroke");
     }else notice=t("noKeystroke");
     update();drawing?.pulse(true);
@@ -324,7 +343,18 @@ export function mountComputerExterior(host,{lang="de",mode="inspect",state={},on
   const toggle=makeButton("hw-action","",connect);toggle.dataset.exteriorAction="connect";
   const powerButton=makeButton("hw-action","",powerSwitch);powerButton.dataset.exteriorAction="switch";
   const test=makeButton("hw-action",t("test"),testKey);test.dataset.exteriorAction="test";
-  actions.append(toggle,powerButton,test);
+  const keysOpen=makeButton("hw-action kb-exterior-open",t("keyDetail"),openTrainer);
+  keysOpen.dataset.exteriorAction="keyboard-detail";
+  function openTrainer(){
+    if(trainer)return;
+    for(const node of [top,stage,controls])node.inert=true;
+    trainer=mountKeyboardTrainer(surface,{lang,connected:state.powered && state.keyboard,locks:state.locks,onClose:()=>{
+      trainer.destroy();trainer=null;
+      for(const node of [top,stage,controls])node.inert=false;
+      drawing?.pulse();keysOpen.focus({preventScroll:true});
+    }});
+  }
+  actions.append(keysOpen,toggle,powerButton,test);
   const enter=makeButton("hw-enter",t("enter"),()=>{
     if(ready())onEnter?.({power:state.power,powered:state.powered,display:state.display,keyboard:state.keyboard,bootSequence:[...state.bootSequence]});
   });
@@ -345,20 +375,21 @@ export function mountComputerExterior(host,{lang="de",mode="inspect",state={},on
     toggle.textContent=t(state[id]?"disconnect":"connect");
     toggle.hidden=id==="power" && state.powered;
     powerButton.hidden=id!=="power";powerButton.textContent=t(state.powered?"shutdown":"startup");
-    test.hidden=id!=="keyboard";
+    test.hidden=id!=="keyboard";keysOpen.hidden=id!=="keyboard";
     const blockedOn=!state.powered?"powerOff":!state.display?"returnDisplay":!state.keyboard?"keyboardUnplug":"";
     enter.disabled=!ready();enter.title=blockedOn?t(blockedOn):"";
     if(close)close.textContent=t(!boot&&!ready()?"leave":"close");
   }
   function keydown(event){
+    if(trainer)return;
     if(event.key==="Escape" && onClose){event.preventDefault();event.stopPropagation();onClose();return;}
-    if(event.key.toLowerCase()==="k" && state.part==="keyboard" && !event.ctrlKey && !event.metaKey && !event.altKey){
+    if(event.key.toLowerCase()==="k" && event.target===test && state.part==="keyboard" && !event.ctrlKey && !event.metaKey && !event.altKey){
       event.preventDefault();if(!event.repeat)testKey();
     }
   }
   surface.addEventListener("keydown",keydown);
   update();
-  drawing=hardwareCanvas(canvas,stage,buttons,()=>state,t,select);
+  drawing=hardwareCanvas(canvas,stage,buttons,()=>({...state,typed:terminalKey}),t,select,openTrainer);
   heading.focus({preventScroll:true});
-  return {destroy(){drawing.destroy();surface.removeEventListener("keydown",keydown);surface.remove();}};
+  return {destroy(){trainer?.destroy();drawing.destroy();surface.removeEventListener("keydown",keydown);surface.remove();}};
 }

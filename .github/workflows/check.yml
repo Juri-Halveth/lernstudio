@@ -76,6 +76,7 @@ jobs:
           node werkzeug/browser-lernangebot.cjs
           node werkzeug/browser-atlas-lesbarkeit.cjs
           node werkzeug/browser-quests.cjs
+          node werkzeug/browser-keyboard.cjs
           node werkzeug/browser-lesson-sound.cjs
           node werkzeug/browser-beobachtungskurs.mjs
   contracts:

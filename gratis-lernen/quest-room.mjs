@@ -27,6 +27,7 @@ const words = {
   shellLocation:["Zurück zum Übungsordner mit","Return to the practice folder with","ارجع إلى مجلّد التمرين بالأمر","Вернись в учебную папку командой"],
   shellTry:["Die Ausgabe steht im Terminal. Probiere jetzt den Befehl aus der Aufgabe.","Your output is in the terminal. Now try the command in the exercise.","ظهر الناتج في الطرفية. جرّب الآن أمر التمرين.","Результат появился в терминале. Теперь попробуй команду из задания."],
   terminalOpen:["Terminal öffnen","Open the terminal","افتح الطرفية","Открыть терминал"],
+  inspectComputer:["Rechner und Tastatur ansehen","Explore the computer and keyboard","استكشف الحاسوب ولوحة المفاتيح","Осмотреть компьютер и клавиатуру"],
   deviceOpen:["Laptop benutzen","Use the laptop","استخدم الحاسوب","Открыть ноутбук"],
   fileOpen:["Datei öffnen","Open the file","افتح الملف","Открыть файл"],
   "computer-move":["Dateimanager öffnen","Open the file manager","افتح مدير الملفات","Открыть файловый менеджер"],
@@ -190,6 +191,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       task:step.instruction,attempt:describeAnswer(step,draft,format)
     })});
     tools.querySelector(".context-copy").append(attemptPreference.label);
+    if (track==="computer") tools.append(button(t("inspectComputer"),()=>openExterior(false),"quest-text-link"));
     if (tracksWithFiles.has(track)) tools.append(nativeDownloads());
     if (index > 0) tools.append(button(t("log"),() => {auxiliary="log";draw(true);},"quest-text-link"));
     return tools;
