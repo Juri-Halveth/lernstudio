@@ -1,5 +1,6 @@
 import {cameraAt,createStation,createFlightPlan,flightShot} from "./quest-flight-scene.mjs";
 import {gpuRenderer,cpuRenderer} from "./quest-flight-renderer.mjs";
+import {lessonSound} from "./lesson-sound.mjs";
 
 const VIEW_SHIFT_MS=1300;
 const roomViews=[-.56,0,.78,-.31];
@@ -12,6 +13,7 @@ export function mountQuestFlight(canvas,{track}) {
   const scope=new win.AbortController();
   const bind=(node,event,handler)=>node.addEventListener(event,handler,{signal:scope.signal});
   let gl,renderer,backup,image,disposed=false;
+  let endWind;
   let progress=0,plan=createFlightPlan(track),startTime=null,onLand=null,revision=0,frame=0;
   let view=0,viewFrom=0,viewTo=0,viewStart=null;
   let width=0,height=0,scale=1,lastFrame=0,slowFrames=0;
@@ -44,7 +46,12 @@ export function mountQuestFlight(canvas,{track}) {
     renderer.draw(cameraAt(progress,width/height,plan,view),c.width,c.height);
   }
   function queue() {if(!disposed && !doc.hidden && !frame)frame=win.requestAnimationFrame(render)}
+  function silence() {
+    endWind?.();
+    endWind=null;
+  }
   function finish() {
+    silence();
     const callback=onLand,token=revision;
     progress=1;startTime=null;onLand=null;
     record("docked");if(!doc.hidden)paint();
@@ -132,6 +139,7 @@ export function mountQuestFlight(canvas,{track}) {
     }else queue();
   });
   function selectStage(stage,landed) {
+    silence();
     revision++;
     plan=createFlightPlan(track,stage);
     progress=landed?1:0;startTime=null;onLand=null;lastFrame=0;slowFrames=0;
@@ -161,9 +169,11 @@ export function mountQuestFlight(canvas,{track}) {
       onLand=callback;
       if(motion.matches || doc.hidden || !renderer){finish();return}
       startTime=win.performance.now();lastFrame=0;
+      endWind=lessonSound(doc).beginWind("in",plan.duration);
       record("travelling");queue();
     },
     dispose() {
+      silence();
       disposed=true;revision++;onLand=null;scope.abort();sizes.disconnect();
       sky.onload=null;win.cancelAnimationFrame(frame);renderer?.dispose();clearBackup();
       const context=gl;

@@ -23,3 +23,36 @@
   .library-console .lesson-step-nav {gap:.3rem}
   .reader-station-select {max-width:46%;font-size:.84rem;padding-inline:.15rem}
 }
+.reader .reading-lab {display:none}
+.reader.reading-lab-active > :not(.back,.eyeline,h1,.edition-switch,.reading-lab,.practice-context,.practice-dialog,.context-copy) {display:none}
+.reader.reading-lab-active > .practice-context > p {display:none}
+.reader.reading-lab-active > .reading-lab {
+  display:grid;gap:.85rem;padding:clamp(1rem,3vw,2rem);background:var(--sheet);color:var(--ink);
+  border:1px solid var(--line);border-inline-start:4px solid var(--violet);border-radius:.7rem;
+}
+.reading-lab h2 {max-width:56ch;margin:0;font:650 clamp(1.05rem,2.1vw,1.45rem)/1.35 var(--sans,system-ui)}
+.reading-lab p,.reading-lab pre {margin:0;max-width:66ch;overflow-wrap:anywhere;white-space:pre-wrap}
+.reading-lab pre {padding:.75rem .95rem;background:#112030;color:#dbf4ea;border-radius:.45rem;overflow:auto}
+.reading-lab-field {display:grid;gap:.4rem;font-weight:650}
+.reading-lab-field :is(input,textarea) {width:100%;max-width:56ch;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.4rem;padding:.65rem;font:inherit}
+.reading-lab-choices {display:grid;gap:.45rem}
+.reading-lab-choice {border:1px solid var(--line);border-radius:.5rem;color:var(--ink);background:var(--paper);text-align:start;font:inherit;padding:.6rem .88rem;min-height:44px;cursor:pointer}
+.reading-lab-choice:enabled:hover,.reading-lab-choice:focus-visible {border-color:var(--violet)}
+.reading-lab-choice[data-picked=true] {border-inline-start:.35rem solid var(--violet);font-weight:650}
+.reading-lab-feedback:empty {display:none}
+.reading-lab-feedback:not(:empty) {padding:.55rem .8rem;border-inline-start:2px solid currentColor}
+.reading-lab-reopen,.reading-lab-continue {justify-self:start;min-height:44px;background:transparent;color:var(--violet);border:0;text-decoration:underline;text-underline-offset:.2em;font:650 1rem/1.35 var(--sans,system-ui);cursor:pointer}
+.reading-lab-continue {border-block-start:1px solid var(--line);padding:.55rem .15rem 0}
+.reading-lab-preview {padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:.4rem}
+.reading-lab .reading-lab-preview > * {margin:0}
+.reading-lab .reading-lab-tag-button {display:inline-block;padding:.35rem .7rem;border:1px solid currentColor;border-radius:.45rem}
+.reading-lab .reading-lab-tag-li {display:list-item;margin-inline-start:1.2rem}
+.reading-lab .button {justify-self:start}
+.reading-lab-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem}
+.reading-lab-parameter {display:grid;grid-template-columns:1fr auto;align-content:start;gap:.3rem .6rem;font-weight:650}
+.reading-lab-quantity,.reading-lab-model-output {font-variant-numeric:tabular-nums}
+.reading-lab-parameter input {grid-column:span 2;width:100%;margin:0;min-height:44px;accent-color:var(--violet)}
+.reading-lab-result {display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;color:var(--ink)}
+.reading-lab-model-output {font-size:clamp(1.2rem,4vw,1.8rem);font-weight:750}
+.reading-lab-purpose {font-size:.95rem;line-height:1.45}
+.reading-lab :is(input,button,textarea,select):focus-visible {outline:3px solid var(--violet);outline-offset:2px}

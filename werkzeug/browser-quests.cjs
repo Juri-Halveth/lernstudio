@@ -301,6 +301,18 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
         await operate(panel,step,mobile);
         if (step.id === "computer-edit") await panel.locator(".desk-save").click();
         if (step.id === "computer-scale") {
+          const opener = panel.locator(".practice-open");
+          await opener.click();
+          const guide = panel.locator(".practice-dialog[open]");
+          for (const device of ["windows","mac","linux","android","iphone"]) {
+            await guide.locator("select").selectOption(device);
+            const first = await guide.locator(".practice-step p").innerText();
+            await guide.locator(".practice-next").click();
+            assert.notEqual(await guide.locator(".practice-step p").innerText(),first);
+            assert(await guide.locator(".practice-sources a").count()>0);
+          }
+          await page.keyboard.press("Escape");
+          assert(await opener.evaluate(node => node === document.activeElement));
           await checkInstrument(panel,step,lang);
           await panel.locator(".desk-apply").click();
         }

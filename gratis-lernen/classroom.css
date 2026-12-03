@@ -132,6 +132,13 @@
 .classroom.expanded .monitor-page { min-height:76vh; }
 .workshop-desk .lesson-desk { grid-template-columns: minmax(0,1fr); max-width:88rem; }
 .workshop-desk .monitor-page { padding:.65rem; }
+.reading-desk .monitor-page .reader > .back {display:none}
+@media(min-width:821px) {
+  .reading-desk .lesson-desk {grid-template-columns:minmax(0,1fr);max-width:84rem}
+  .reading-desk .lesson-notebook,.reading-desk.notebook-open .lesson-monitor {display:none}
+  .reading-desk.notebook-open .lesson-notebook {display:block;max-width:46rem;width:100%;margin-inline:auto}
+  .reading-desk .mobile-desk-jump {display:inline-block;font:inherit;min-height:44px;background:transparent;color:inherit;border:1px solid currentColor;border-radius:.5rem;padding:.3rem .6rem}
+}
 .workshop-title { margin:.25rem .4rem; font-size:clamp(1.05rem,2vw,1.5rem); }
 .workshop-window { display:block; width:100%; height:72vh; border:0; background:#fff; }
 .workshop-desk.expanded .lesson-desk { max-width:none; }

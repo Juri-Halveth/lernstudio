@@ -5,6 +5,8 @@ import { mountQuestChamber } from "./quest-chamber.mjs";
 import { observationModel } from "./quest-observation-models.mjs";
 import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
 
+import { lessonPractice } from "./lesson-practice.mjs";
+
 const track = "beobachtung";
 const copy = {
   tools:["Hilfe und Dateien","Help and files","المساعدة والملفات","Помощь и файлы"],
@@ -84,7 +86,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     return action;
   }
   function material() {
-    panel.append(writeText(local(current.step.situation)),bench(false),primary(w("predict"),() => {
+    panel.append(writeText(local(current.step.situation)),...lessonPractice(el,current.step.id,lang,local(current.step.title)),bench(false),primary(w("predict"),() => {
       if (draft.phase === "brief") draft.phase = "predict";
       lookAt(1);
     }));
@@ -158,7 +160,10 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
   }
   function addRecords(host,packet) {
     if (packet.answers.length) host.append(el("details",{class:"quest-log-entry",open:current && draft.phase!=="solved" ? "" : null},el("summary",{},w("entries")+" · "+format(packet.answers.length)),
-      el("ol",{},packet.answers.map((record,i)=>el("li",{},t(sequence[i].step.id)+" · ",el("bdi",{},record.answer))))));
+      el("ol",{},packet.answers.map((record,i) => {
+        const step = sequence[i].step;
+        return el("li",{},t(step.id)+" · ",el("bdi",{},record.answer),...lessonPractice(el,step.id,lang,local(step.title)));
+      }))));
     host.append(link(t("more"),"#course/files","quest-text-link"));
     host.append(el("fieldset",{class:"quest-copy-preference"},
       el("legend",{},attemptPreference.heading),attemptPreference.label));

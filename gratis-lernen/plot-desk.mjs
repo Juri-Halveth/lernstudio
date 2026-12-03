@@ -117,6 +117,9 @@ export function mountPlot(container,spec,{lang="de",read=()=>null,write=()=>{},o
   const scope={...values,x:0};
   const save=()=>write(structuredClone(state));
   const section=el("section",{class:"plot-desk","data-plot":spec.id,"aria-label":T(transfer?"transfer":"title")});
+  const changed=(kind,parameter)=>section.dispatchEvent(new doc.defaultView.CustomEvent("reading-plot-change",{
+    bubbles:true,detail:{kind,parameter},
+  }));
   if(transfer)section.classList.add("plot-transfer");
   container.append(section);
   const task=()=>transfer?T("task"):spec.challenge?goal(spec):T("explore");
@@ -170,7 +173,10 @@ export function mountPlot(container,spec,{lang="de",read=()=>null,write=()=>{},o
     const input=el("input",{type:"text",dir:"ltr",maxlength:String(formulaLimit),spellcheck:"false",autocomplete:"off"});
     input.value=state.formula;
     input.addEventListener("input",()=>{
+      if (state.formula===input.value) return;
+      const before=plottedResult();
       state.formula=input.value;compilePrimary();input.setAttribute("aria-invalid",String(!calc));render();save();
+      if(calc && before!==plottedResult()) changed("formula");
     });
     input.setAttribute("aria-invalid",String(!calc));
     section.append(el("label",{class:"plot-formula"},T("fn"),input),formulaError);
@@ -190,8 +196,9 @@ export function mountPlot(container,spec,{lang="de",read=()=>null,write=()=>{},o
     if(Number.isFinite(saved.pan?.[axis])&&Math.abs(saved.pan[axis])<=20)pan[axis]=saved.pan[axis];
   }
   function zoomBy(n){
-    state.zoom=Math.max(-4,Math.min(4,state.zoom+n));
-    render();save();
+    const zoom=Math.max(-4,Math.min(4,state.zoom+n));
+    if(zoom===state.zoom) return;
+    state.zoom=zoom;render();save();changed("zoom");
   }
   const zoomIn=button(T("zoomIn"),()=>zoomBy(1)),zoomOut=button(T("zoomOut"),()=>zoomBy(-1));
   function reset(){
@@ -208,6 +215,7 @@ export function mountPlot(container,spec,{lang="de",read=()=>null,write=()=>{},o
       slider.addEventListener("input",()=>{
         const value=slider.valueAsNumber;
         if(!allowedValue(p,value)||values[p.name]===value)return;
+        const before=plottedResult();
         scope[p.name]=values[p.name]=value;output.textContent=formatValue(value);
         if(firstPrediction){
           state.prediction??="skipped";
@@ -215,6 +223,7 @@ export function mountPlot(container,spec,{lang="de",read=()=>null,write=()=>{},o
           updatePrediction();
         }
         render();
+        if(before!==plottedResult()) changed("parameter",p.name);
         if(spec.challenge&&passedGoal(spec,{values}))check();
         else save();
       });
@@ -223,6 +232,11 @@ export function mountPlot(container,spec,{lang="de",read=()=>null,write=()=>{},o
     section.append(field);
   }
   const table=el("table",{class:"plot-table",dir:"ltr"});
+  function plottedResult(){
+    return JSON.stringify([table.textContent,zeros.textContent,...Array.from(
+      graph.querySelectorAll(".plot-curve"),curve=>curve.getAttribute("d")
+    )]);
+  }
   const details=el("details",{class:"plot-values"},el("summary",{},T("table")),table);
   if(spec.table || transfer)details.open=true;
   section.append(details);

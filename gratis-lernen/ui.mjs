@@ -20,10 +20,13 @@ import { workbenchRecords } from "./workbench-records.mjs";
 
 import { QUEST_TRACK_IDS, getQuestCampaign } from "./catalog/quests.mjs";
 import { mountQuestPortal } from "./quest-portal.mjs";
+import { lessonSound } from "./lesson-sound.mjs";
+import { gameWorkbench } from "./game-experiment.mjs";
 
 
 const main = document.querySelector("#content");
 const chooser = document.querySelector("#lang");
+const sounds = lessonSound(document);
 const lessons = [...catalogLessons,arrival,...practical];
 const profile = createProfile({workbench:workbenchRecords,lessonRequirements:[
   ...lessons.map(lesson=>({id:"game/"+lesson.id,required:lesson.questions.map(q=>q.id)})),
@@ -122,6 +125,7 @@ function setChrome() {
   const courseName = view === "course" && (QUEST_TRACK_IDS.includes(id) ? getQuestCampaign(id,lang).title : id === "beobachtung" && courseText("title",lang));
   document.title = "Gratis Lernen · " + (courseName || (atGate ? gateName : view === "profile" ? t("profile") : t("atlas"))) + " · HALVETH";
   chooser.value=lang; chooser.setAttribute("aria-label",t("language"));
+  sounds.place(lang,document.body.classList.contains("in-quest-room"));
   document.querySelector("#skip").textContent=t("skip");
   const nav=document.querySelector("#main-nav");
   nav.replaceChildren(link(gateName,"#home",atGate?"active":""),link(t("atlas"),"#atlas",view==="atlas"?"active":""));
@@ -232,10 +236,13 @@ function game(container,lesson) {
   container.append(el("div",{class:"game-shell"},
     el("section",{class:"stage"},el("div",{class:"game-top"},el("span",{class:"eyeline dark"},local(lesson.title)),el("span",{},t("step")+" "+number(round.at+1)+" "+t("of")+" "+number(round.questions.length))),
       el("div",{class:"meter","aria-hidden":"true"},round.questions.map((_,i)=>el("i",{class:i<=round.at?"on":""}))),
-      el("h1",{},local(q.prompt)),choices,feedback),p.persistent?null:el("p",{role:"status"},t("nosave"))));
+      el("h1",{},local(q.prompt)),gameWorkbench(lesson,q,lang,el),choices,feedback),p.persistent?null:el("p",{role:"status"},t("nosave"))));
   displayAnswers();
   mountCopy(container,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),attempt:[...round.wrong,...(round.correct?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
-  if(lesson.id==="botany")container.append(link(local(labEntries[0].title),"#room/botany-lab","button simple"));
+  const relatedLab = lesson.id==="botany" ? "botany-lab" :
+    ["query","lab-next-action-navigator","lab-security-research-hub"].includes(lesson.id) ? "fragenbudget" : null;
+  const lab=labEntries.find(entry=>entry.id===relatedLab);
+  if(lab)container.append(link(local(lab.title),"#room/"+lab.id,"button simple"));
 }
 function resolveResource(raw) {
   const url=new URL(raw,document.baseURI);
@@ -565,6 +572,7 @@ async function render(focus=false) {
       } catch {
         if (version !== renderVersion) return;
         document.body.classList.remove("in-quest-room","on-quest-deck");
+        sounds.place(lang,false);
         main.replaceChildren(el("h1",{},t("courseLoadError")),
           button(t("courseReload"),()=>window.location.reload()),link(t("profile"),"#profile","text-link"));
         if (focus) headingFocus();

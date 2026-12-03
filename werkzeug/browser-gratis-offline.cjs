@@ -149,6 +149,8 @@ async function check(browser, canonical) {
     await page.goto(offlineURL.replace("#home","#atlas/library"));
     assert.match(await page.locator(".result-title").first().getAttribute("href"),/^#read\//);
     await page.goto(offlineURL.replace("#home","#read/py-0-1"));await page.locator(".reader h1").waitFor();
+    await page.locator(".reading-lab:visible").waitFor();
+    await page.locator(".reading-lab-continue").click();
     const stages=page.locator(".lesson-step");
     assert((await stages.count())>1);
     assert.equal(await page.locator(".lesson-step:visible").count(),1);

@@ -1,5 +1,6 @@
 import { drawClassroomBackdrop, evaluateRoomCommand, roomCanvasSize } from "./room.mjs";
 import { mountLessonHeft } from "./heft.mjs";
+import { lessonSound } from "./lesson-sound.mjs";
 
 const controls = {
   de: ["Zurück im Raum", "Bildschirm vergrößern", "Bildschirm verkleinern", "Lernbildschirm"],
@@ -67,7 +68,7 @@ export function mountClassroom(host, { entry, lang, title, mode, profile, el, ap
     toolbar.append(bookLink);notebook.append(taskLink);
   }
   const desk = el("div", {class:"lesson-desk"}, monitor, isWorkshop?null:notebook);
-  const shell = el("div", {class:"classroom"+(approach ? " desk-arrival" : "")+(isWorkshop?" workshop-desk":"")}, canvas, desk);
+  const shell = el("div", {class:"classroom"+(approach ? " desk-arrival" : "")+(isWorkshop?" workshop-desk":"")+(mode==="read"?" reading-desk":"")}, canvas, desk);
   host.append(shell);
   const disposeNotebook = !isWorkshop && mountLessonHeft(notebook, profile, lang, notebookEntry ?? {
     id:mode+"/"+entry.id, title, href:"#"+(mode==="game"?"play/":"read/")+encodeURIComponent(entry.id)
@@ -101,9 +102,16 @@ export function mountClassroom(host, { entry, lang, title, mode, profile, el, ap
   window.addEventListener("resize", paint, options);
   return {
     content,
-    show(){shell.hidden=false;},
-    hide(){shell.hidden=true;},
+    show(){
+      shell.hidden=false;
+      lessonSound(host.ownerDocument).place(lang, undefined, toolbar);
+    },
+    hide(){
+      shell.hidden=true;
+      lessonSound(host.ownerDocument).place();
+    },
     dispose() {
+      lessonSound(host.ownerDocument).place();
       observer.disconnect();
       controller.abort();
       if (disposeNotebook) disposeNotebook();

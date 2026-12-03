@@ -8,6 +8,7 @@ import { makeWorkshopWidget, workshopResult, workshopAction, workshopOutput } fr
 import { QUEST_FRAME_MS } from "./quest-frames.mjs";
 import { learningFileLink } from "./offline.mjs";
 import { courseText } from "./course-copy.mjs";
+import { lessonPractice } from "./lesson-practice.mjs";
 
 const words = {
   material:["Zum Thema nachlesen","Read about this topic","اقرأ عن الموضوع","Почитать о теме"],
@@ -203,7 +204,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       event.preventDefault();
       if (submit && !submit.disabled) check(status);
     });
-    consolePanel.append(title(step.title),instruction,form,lessonTools(step));
+    consolePanel.append(title(step.title),...lessonPractice(el,step.id,lang,step.title),instruction,form,lessonTools(step));
   }
   function showReview() {
     const {step} = entry();
@@ -261,6 +262,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
         const {step} = schedule[i];
         const entry = el("details",{class:"quest-log-entry"},el("summary",{},step.title),
           el("pre",{dir:"auto",class:"quest-output"},describeAnswer(step, record.answer,format)));
+        entry.append(...lessonPractice(el,step.id,lang,step.title));
         if (step.fileName) entry.append(workFile(step, record.answer));
         log.append(entry);
       }

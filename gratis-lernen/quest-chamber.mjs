@@ -1,4 +1,5 @@
 import { mountQuestFlight } from "./quest-flight.mjs";
+import { lessonSound } from "./lesson-sound.mjs";
 
 const navigationWords = {
   exit:["Alle Lernpfade", "All learning paths", "كل مسارات التعلّم", "Все учебные маршруты"],
@@ -29,6 +30,7 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
   let panelMotion;
   let pendingSwap;
   let departureMotion;
+  let endDepartureWind;
   let departureShade;
   let startNextFlight;
   const inlineSign = lang === "ar" ? -1 : 1;
@@ -92,6 +94,8 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
 
   function clearDeparture() {
     startNextFlight = null;
+    endDepartureWind?.();
+    endDepartureWind = null;
     departureMotion?.cancel();
     departureMotion = null;
     departureShade?.remove();
@@ -109,10 +113,14 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
     departureShade = el("div", {class:"quest-departure-shade", "aria-hidden":"true"});
     root.append(departureShade);
     root.dataset.departure = "leaving";
+    const departureMs = 840;
+    endDepartureWind = lessonSound(doc).beginWind("out", departureMs);
     departureMotion = departureShade.animate([{opacity:0}, {opacity:1}],
-      {duration:840,easing:"ease-in-out",fill:"forwards"});
+      {duration:departureMs,easing:"ease-in-out",fill:"forwards"});
     startNextFlight = () => {
       startNextFlight = null;
+      endDepartureWind?.();
+      endDepartureWind = null;
       const shade = departureShade;
       shade.style.opacity = "1";
       departureMotion.cancel();
@@ -276,7 +284,10 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
     function tick() {
       count = Math.min(glyphs.length, count + increment);
       if (count === glyphs.length) finishNarration();
-      else ink.textContent = glyphs.slice(0, count).join("");
+      else {
+        ink.textContent = glyphs.slice(0, count).join("");
+        if (line.isConnected) lessonSound(doc).projectTick();
+      }
     }
     finishNarration = () => {
       win.clearInterval(timer);

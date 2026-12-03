@@ -1,6 +1,9 @@
 import { replacementFor } from "./catalog/index.mjs";
 import { mountPlot } from "./plot-desk.mjs";
+import { makeReadingTask, mountReadingLab } from "./reading-lab.mjs";
 import { mountPythonDesk } from "./python-desk.mjs";
+import { makePracticeDialog } from "./lesson-practice.mjs";
+import { readingPractice } from "./catalog/praxis-lesen.mjs";
 import { mountCopy, word } from "./campus-tools.mjs";
 import { arabicText, arabicTextByLesson, arabicEditions, completeArabicLessons } from "./arabic-archive.mjs";
 
@@ -161,6 +164,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     refresh();
     const h=el("h1",{tabindex:"-1",lang:de?"de":lang,dir:"auto"},de?entry.title.de:local(entry.title));
     root.classList.add("lesson-flow");
+    root.classList.remove("reading-lab-active");
     root.replaceChildren(link("← "+t("library"),"#atlas/library","back"),el("p",{class:"eyeline dark"},local(entry.trackTitle)+" · "+flavour),h);
     if(!replacement&&lang!=="de"){
       const bar=el("div",{class:"edition-switch"});
@@ -275,6 +279,13 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     jumpOpen=button(L("openTask"),()=>showStep(required.find(i=>!passed.has(i))??0),"button simple");
     const nav=el("nav",{class:"lesson-step-nav","aria-label":L("step")},previous,counter,next,finish,jumpOpen);
     root.append(nav,msg);
+    const practice = device => readingPractice(entry,lang,device,replacement,blocks);
+    let labContext;
+    const guide = practice();
+    if (guide) {
+      const {opener,dialog} = makePracticeDialog(el,lang,local(entry.title),practice);
+      root.append(el("div",{class:"practice-context"},el("p",{},guide.why),opener),dialog);
+    }
     const selectStation=projection?.navigation({el,nav,counter,steps,go:showStep,lang});
     function canVisit(i){return !projection||done()||known.has(i);}
     function canAdvance(){
@@ -307,7 +318,39 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       if(moveFocus)steps[stepIndex]?.focus({preventScroll:true});
     }
     refresh();showStep(projection?frontier:stepIndex,false);
-    mountCopy(root,{lang,goal:local(entry.title),getContext:()=>activeContext()});
+    if (projection) {
+      const labLang = de ? "de" : lang;
+      const task = makeReadingTask(entry,blocks,values=>parts(values).textContent,labLang);
+      if (task) {
+        const showSource=()=>{
+          lab.restore();
+          root.classList.remove("reading-lab-active");
+          showStep(stepIndex);
+        };
+        const enableLab=()=>{lab.enter();root.classList.add("reading-lab-active");lab.heading.focus({preventScroll:true});};
+        const lab = mountReadingLab(root,task,labLang,{
+          el,profile,leave:showSource,
+          plotTarget:i=>steps[pages.findIndex(item=>item.sourceIndex===i && item.block.plot)].querySelector(".plot-slot"),
+          quizKey:i=>"quiz/"+entry.id+"-"+i+(editionId==="standard"?"":"-"+editionId)+"-v1",
+          accepted:(sourceIndex,index)=>{
+            const pageIndex=pages.findIndex(item=>item.sourceIndex===sourceIndex && item.block.question);
+            steps[pageIndex]?.querySelectorAll(".reader-quiz .choice")[index]?.click();
+          }
+        });
+        labContext=()=>{
+          const attempt=[...lab.section.querySelectorAll("textarea,input,[data-picked=true],.reading-lab-model-output")].map(node=>
+            node.matches("input[type=range]") ? node.getAttribute("aria-label")+" "+node.value : node.value ?? node.textContent);
+          return {task:task.prompt+(task.line?"\n"+task.line:""),attempt:attempt.filter(Boolean).join(" · ")};
+        };
+        const transfer=root.querySelector(".practice-context");
+        if (transfer) root.append(transfer);
+        const reopen=button(lab.again,enableLab,"reading-lab-reopen");
+        stage.before(reopen);
+        if (!frontier && !done() && !stepIndex) {lab.enter();root.classList.add("reading-lab-active");}
+      }
+    }
+    mountCopy(root,{lang,goal:local(entry.title),getContext:()=>
+      root.classList.contains("reading-lab-active") && labContext ? labContext() : activeContext()});
     if(focus)h.focus({preventScroll:true});
   }
   display();

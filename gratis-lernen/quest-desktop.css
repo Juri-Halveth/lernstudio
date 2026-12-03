@@ -1,18 +1,41 @@
-/* Luna's desktop. Its paper, folder and drive stay recognizable from one task to the next. */
+/* One workspace for the file manager, text editor and display settings. */
 .desk-screen {
-  --desk-ink:#183838; --paper:#fffae7; color:#f5fff6; border:solid 3px #385150;
-  border-radius:17px; overflow:hidden; background:#123e40; position:relative; isolation:isolate;
-  font:500 .94rem/1.35 system-ui,sans-serif; text-align:start; box-shadow:0 6px 17px #091c2542;
+  --desk-wall:linear-gradient(130deg,#047c9869 0%,transparent 39%,#6435a47a 94%),
+    radial-gradient(ellipse at 2% 5%,#31abbd99,transparent 58%),url("./quest-orbit-sky.webp");
+  --desk-ink:#152638; --desk-app:#1c2330; --desk-edge:#91a5bc47; --desk-muted:#b7c8db;
+  color:#f5f8ff; background:#101723; border:1px solid #6f879c; border-radius:12px;
+  overflow:hidden; position:relative; isolation:isolate; container-type:inline-size;
+  font:500 .94rem/1.35 system-ui,sans-serif; text-align:start; box-shadow:0 7px 22px #091c2542;
 }
 .desk-screen * { box-sizing:border-box }
-.desk-titlebar { display:flex; gap:.65rem; align-items:center; min-height:32px; padding:.35rem 1rem;
-  color:#e4ffef; background:#153d3f; font-size:.82rem; font-weight:650; letter-spacing:.025em }
-.desk-indicator { border-radius:50%; width:8px; height:8px; background:#a1edbd; box-shadow:0 0 7px #65ebb090 }
+.desk-panel {display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:0 8px 0 12px;
+  min-height:38px;background:#101521;color:#edf4ff;font-size:.81rem;border-bottom:1px solid #ffffff24}
+.desk-system,.desk-app-title {display:inline-flex;align-items:center;gap:7px;min-width:0}
+.desk-system {font-weight:750;letter-spacing:.025em}
+.desk-orbit {position:relative;width:19px;height:19px;border-radius:50%;background:linear-gradient(130deg,#c7f5e1,#739cfc 75%)}
+.desk-orbit:after {content:"";position:absolute;inset:5px -4px;border:1.5px solid #b6d7fd;border-radius:50%;transform:rotate(-30deg)}
+.desk-app-title {color:#dae4ee;justify-content:center;text-align:center}
+.desk-app-glyph {position:relative;width:12px;height:10px;border:1.5px solid currentColor;border-radius:2px;box-shadow:inset 0 2px #c5d5e25c}
+.desk-screen[data-app=settings] .desk-app-glyph {border-radius:50%;width:11px;height:11px;outline:1px dashed currentColor;outline-offset:1px;box-shadow:inset 0 0 0 2px #101521}
+.desk-screen[data-app=editor] .desk-app-glyph {height:13px;width:10px;background:repeating-linear-gradient(transparent 0 3px,#b6cadb 3px 4px)}
+.desk-screen .desk-zoom {display:grid;place-items:center;justify-self:end;width:40px;height:36px;border:0;border-radius:5px;background:transparent;color:#e5f1ff}
+.desk-screen .desk-zoom:hover {background:#334254}
+.desk-zoom-icon {width:13px;height:12px;border:1.5px solid currentColor;border-top-width:3px;border-radius:2px}
+.desk-zoom[aria-expanded=true] .desk-zoom-icon {width:11px;height:10px;box-shadow:2px -2px 0 0 #101521,3px -3px 0 0 currentColor}
+.desk-stage {padding:clamp(10px,2.4vw,27px);background-color:#173759;background-image:var(--desk-wall);background-size:cover;background-position:45% 48%}
+.desk-app-window {background:var(--desk-app);border:1px solid var(--desk-edge);border-radius:9px;overflow:hidden;
+  box-shadow:0 3px 5px #05112033,0 12px 30px #030c1da8}
+.desk-titlebar {display:flex;align-items:center;padding:6px 14px;min-height:31px;background:#293243;border-bottom:1px solid var(--desk-edge);
+  color:#f0f3f8;font-size:.76rem;font-weight:650}
+.desk-window-name {overflow-wrap:anywhere}
+.desk-focus {width:min(980px,calc(100vw - 24px));max-width:100%;max-height:92dvh;overflow:auto;
+  margin:auto;padding:0;background:#101723;color:#f5f8ff;border:1px solid #bcd9ee7a;border-radius:13px;
+  box-shadow:0 22px 100px #010613bd}
+.desk-focus::backdrop {background:#040916c9}
+.desk-focus .desk-stage {padding:clamp(12px,4vw,54px)}
+.desk-focus .desk-screen {border:0}
 .desk-landscape { position:relative; isolation:isolate; display:flex; align-items:center; justify-content:center;
-  gap:clamp(12px,4vw,48px); padding:clamp(16px,3vw,30px); background:
-  radial-gradient(ellipse at 18% 120%,#153d40 0 24%,transparent 24.5%),
-  radial-gradient(ellipse at 66% 119%,#32756d 0 41%,transparent 41.5%),
-  linear-gradient(150deg,#376966,#78aaa0 60%,#b4d7b4); }
+  gap:clamp(12px,4vw,48px); padding:clamp(16px,3vw,30px); background:var(--desk-app); }
 .desk-landscape>* { min-width:0 }
 .desk-screen button { font:inherit; cursor:pointer; touch-action:manipulation }
 .desk-screen .desk-object { color:#123531; background:transparent; border:2px solid transparent; border-radius:12px;
@@ -21,7 +44,7 @@
 .desk-screen button:hover { filter:brightness(1.05) }
 .desk-screen .desk-object:hover {background:#ffffff20}
 .desk-screen .desk-object[aria-pressed=true] { border:2px dashed #fff8cc; background:#dffff320; transform:translateY(-3px) }
-.desk-screen button:focus-visible,.desk-screen textarea:focus-visible,.desk-screen input:focus-visible {
+.desk-screen :is(button,textarea,input,[tabindex]):focus-visible {
   outline:3px solid #fff4aa;outline-offset:2px;box-shadow:0 0 0 5px #1a486c }
 .desk-screen [hidden] {display:none!important}
 .desk-sheet,.desk-writing-pad { display:flex; position:relative; flex-direction:column; justify-content:space-between; color:var(--desk-ink);
@@ -45,10 +68,10 @@
   text-shadow:0 1px #fff3; transform:skewX(-4deg);text-align:center; }
 .desk-link { color:#f1fff0; font: bold 2rem/1 Georgia,serif; transform:rotate(-6deg) }
 [dir=rtl] .desk-link {transform:scaleX(-1)}
-.desk-status { margin:0; color:#f4ffdc; padding:.5rem .85rem; background:#174344; line-height:1.3 }
+.quest-console .desk-status,.desk-focus .desk-status {margin:0;color:#ebf3ff;padding:.5rem .85rem;background:#384764;line-height:1.3;font-size:.87rem}
 .desk-status:empty,.desk-detail:empty {display:none}
-.desk-screen .desk-command,.desk-screen .desk-nudge {background:#fff2c6; border:1px solid #efd896; color:#26392c; font-weight:700;
-  min-height:44px; padding:.47rem .85rem; border-radius:8px; box-shadow:0 2px 0 #785f343d; text-align:center; }
+.desk-screen .desk-command,.desk-screen .desk-nudge {background:#354357;border:1px solid #62758d;color:#f6f9ff;font-weight:650;
+  min-height:44px;padding:.47rem .85rem;border-radius:7px;text-align:center}
 .desk-screen .desk-command:active,.desk-screen .desk-nudge:active {transform:translateY(1px)}
 .desk-photo {width:clamp(98px,17vw,150px);border:6px solid #fff7da;border-bottom-width:5px;border-radius:2px;transform:rotate(-5deg);
   box-shadow:2px 4px 9px #132f3959;background:#fff7da;color:#284849;display:grid;justify-items:stretch}
@@ -65,33 +88,60 @@
 .desk-hull-id {position:absolute;top:57%;font:bold 12px/1 system-ui;color:#304449}
 .desk-editor-column {display:grid;align-content:center;justify-items:start;gap:12px;max-width:65%;width:292px;}
 .desk-writing-pad {width:100%;padding:12px 12px 10px 19px;min-height:102px;gap:7px}
-.desk-screen .desk-writing-pad textarea.quest-editor {border:1px dashed #60827f; border-radius:3px;display:block;width:100%;background:#fff9df56;
-  color:#193a49;padding:3px 6px;min-height:44px;resize:vertical;font:italic 600 1.33rem/1.2 Georgia,serif;letter-spacing:normal;}
+.desk-screen .desk-writing-pad {border:1px solid #718398;border-radius:6px;box-shadow:none;padding:0;gap:0;overflow:hidden;background:#fcfdff}
+.desk-screen .desk-writing-pad:before {display:none}
+.desk-writing-pad>.desk-file-name {align-self:stretch;border-radius:0;padding:6px 9px;background:#dce4ef;color:#263545;border-bottom:1px solid #c6d0dc}
+.desk-screen .desk-writing-pad textarea.quest-editor {border:0;border-radius:0;display:block;width:100%;background:#fcfdff;caret-color:#3154ae;
+  color:#17324b;padding:9px;min-height:68px;resize:vertical;font:550 1.04rem/1.4 ui-monospace,monospace;letter-spacing:normal}
 .desk-editor-table { gap:clamp(12px,4.5vw,55px); }
 .desk-explorer { flex-wrap:wrap;min-height:148px }
 .desk-explorer .desk-back {align-self:flex-end}
 .desk-filed .desk-sheet {margin-inline-start:-35px;transform:rotate(3deg);z-index:1}
 .desk-filed .desk-folder {transform:rotate(-5deg)}
 .desk-read .desk-sheet {width:min(235px,80%);min-height:115px;padding:18px 20px 11px;}
-.desk-display-form {gap:clamp(12px,2.5vw,28px)}
-.desk-display-window {flex:1;min-width:76px;max-width:255px; aspect-ratio:1.5;overflow:hidden;border:5px solid #173b3e;background:#081c2c;
-  box-shadow:0 3px 0 #229080,0 6px 9px #174b4b55;border-radius:9px;position:relative}
-.desk-glow {position:absolute;inset:0;background:linear-gradient(140deg,#077492,#abdba1);filter:brightness(calc(var(--brightness) + 35%))}
-.desk-hill {position:absolute;inset:40% -25% -65%;border-radius:55%;transform:rotate(-12deg);background:repeating-linear-gradient(15deg,#317769 0 10px,#337b6b 11px 22px);}
-.desk-star {position:absolute;width:18%;aspect-ratio:1;border-radius:100%;top:14%;right:19%;background:#ffdf92;box-shadow:0 0 17px #fff6ae;}
-.desk-screen .desk-arrow {position:absolute;left:45%;top:42%;width:var(--pointer-size);aspect-ratio:.8;height:auto;display:block;
-  clip-path:polygon(0 0,94% 52%,59% 59%,81% 92%,64% 100%,41% 65%,16% 91%);background:#fffbdc;transform:rotate(-7deg);}
-.desk-settings {flex:1;max-width:280px;padding:10px;display:grid;gap:8px;background:#eff8e5;color:#213b34;border-radius:10px}
+.desk-display-form {display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:stretch;gap:0;padding:0}
+.desk-display-form:has(>.desk-display-window:only-child) {grid-template-columns:minmax(0,1fr)}
+.desk-screen .desk-display-window {width:100%;max-width:none;min-width:0;height:auto;min-height:160px;aspect-ratio:auto;overflow:hidden;
+  background:#0b1528;border:0;border-radius:0;box-shadow:none;position:relative;touch-action:pan-y}
+.desk-glow {position:absolute;isolation:isolate;inset:0;display:grid;align-content:start;justify-items:start;padding:13px;
+  background-color:#406490;background-image:linear-gradient(150deg,#00afb982 0%,transparent 42%,#9f65e0a1 100%),
+    radial-gradient(ellipse 96% 60% at 63% 114%,#171c41 55%,#acb8ff 55.6%,#72acc175 58%,transparent 64%),url("./quest-orbit-sky.webp");
+  background-size:cover;background-position:center;filter:brightness(calc(var(--brightness) * 1.65))}
+.desk-screen .desk-preview-folder {display:grid;align-items:end;justify-items:start;background:none;border:0;color:white;min-height:55px;max-width:100%;
+  padding:4px;border-radius:6px;text-align:start}
+.desk-preview-folder .desk-folder {width:60px;height:40px;margin:6px 0 0;transform:none}
+.desk-preview-folder .desk-folder-front {font-size:.64rem;border-radius:3px 4px 6px 6px}
+.desk-preview-folder:hover,.desk-preview-folder:focus-visible {background:#bbdaff32}
+.desk-screen .desk-paper-preview {position:absolute;inset-inline-end:7%;inset-block-end:9%;width:min(55%,10rem);padding:0;transform:rotate(-3deg);border:1px solid #fff2cc;border-radius:3px;color:#332d27;background:#f8e9b5;box-shadow:0 6px 12px #070d27a3;text-align:start;overflow:hidden}
+.desk-paper-preview small,.desk-paper-preview samp {display:block;padding:.35rem .65rem}
+.desk-paper-preview small {color:#423b28;background:#e6d39a;font-size:.68rem}
+.desk-paper-preview samp {font:600 .92rem/1.3 var(--mono,monospace);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.desk-preview-windows {position:absolute;inset:8px;display:grid;place-items:center;pointer-events:none}
+.desk-glow:has(.desk-mini-window) .desk-paper-preview {visibility:hidden}
+.desk-mini-window {background:#273248;color:#f5f8ff;border:1px solid #9cadca;border-radius:6px;overflow:hidden;min-width:min(100%,100px);
+  max-width:100%;box-shadow:0 5px 15px #10192d99;pointer-events:auto}
+.desk-mini-window header {font-size:.75rem;display:flex;align-items:center;justify-content:space-between;gap:4px;background:#394861;padding-inline-start:7px}
+.desk-screen .desk-mini-close,.desk-screen .desk-mini-file {color:#eef6ff;background:transparent;border:0;min-height:38px}
+.desk-screen .desk-mini-close {font-size:1.15rem;min-width:38px}
+.desk-screen .desk-mini-file {display:block;width:100%;padding:5px 10px;text-align:start;text-decoration:underline}
+.desk-mini-content {display:block;padding:7px 9px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:7em;overflow:auto}
+.desk-screen .desk-arrow {position:absolute;inset-inline-start:auto;right:auto;left:clamp(0px,var(--pointer-x,53%),calc(100% - var(--pointer-size)));
+  top:clamp(0px,var(--pointer-y,56%),calc(100% - 1.25 * var(--pointer-size)));width:var(--pointer-size);aspect-ratio:.8;height:auto;display:block;
+  transform:none;background:transparent;clip-path:none;pointer-events:none;filter:drop-shadow(0 1px 2px #121a2ecc)}
+.desk-arrow:before,.desk-arrow:after {content:"";position:absolute;inset:0;background:#131c2c;clip-path:polygon(0 0,95% 54%,59% 59%,81% 91%,63% 100%,40% 67%,9% 91%)}
+.desk-arrow:after {inset:2px;background:#fff}
+@media(hover:hover) and (pointer:fine){.desk-display-window,.desk-display-window * {cursor:none!important}}
+.desk-settings {min-width:0;padding:12px;display:grid;gap:9px;background:#242e3e;color:#eef6ff;border-inline-start:1px solid var(--desk-edge)}
 .desk-setting>div:first-child {display:flex;justify-content:space-between;gap:5px;font-weight:650;align-items:center;font-size:.81rem}
 .desk-setting output {white-space:nowrap;font:600 .75rem/1 monospace}
 .desk-adjust {display:flex;align-items:center;gap:5px}
-.desk-adjust input {min-width:12px;width:100%;accent-color:#287c67}
-.desk-screen .desk-nudge { flex:none;min-width:42px;min-height:40px;padding:4px;font-size:1.25rem}
+.desk-adjust input {min-width:12px;width:100%;accent-color:#98dded}
+.desk-screen .desk-nudge {flex:none;min-width:40px;min-height:40px;padding:4px;font-size:1.15rem}
 .desk-nudge:disabled {opacity:.55;cursor:default}
-.desk-screen .desk-apply {background:#195949;color:#fffddc;border-color:#255b51;font-size:.85rem}
+.desk-screen .desk-apply,.desk-screen .desk-save {background:#b4e8db;color:#122d30;border-color:#a6e2d3;font-size:.86rem}
 .desk-backup {align-items:stretch;gap:14px;}
 .desk-storage {display:grid;justify-items:center;align-content:space-between;justify-content:center;grid-template-rows:55px auto auto;gap:8px;min-width:0;flex:0 1 175px;
-  border-radius:12px;background:#d7ebd8c9;padding:12px 8px 9px;color:#234039;border:1px solid #e3f5d980}
+  border-radius:8px;background:#2c3949;padding:12px 8px 9px;color:#f1f6fc;border:1px solid var(--desk-edge)}
 .desk-storage .desk-folder {width:72px;height:41px;margin:6px 0 0}
 .desk-storage .desk-folder-front {font-size:.64rem}
 .desk-stick { display:inline-flex;direction:ltr;align-items:center;justify-content:center;align-self:center;transform:rotate(-8deg)}
@@ -102,9 +152,9 @@
 .desk-storage .desk-handwriting {font-size:.86rem;}
 .desk-storage .desk-file-name {font-size:.61rem!important}
 .desk-storage .desk-command {font-size:.83rem;padding:.4rem .55rem}
-.desk-empty {display:grid;place-items:center;align-self:center;min-height:51px;min-width:75px;border:1px dashed #678b80;border-radius:5px;font-size:.8rem}
-.desk-copied .desk-thumb {outline:2px dashed #358481}
-.desk-inspector {display:grid;gap:.7rem;align-items:center;grid-template-columns:1fr auto auto;padding:.85rem;background:#18464a;}
+.desk-empty {display:grid;place-items:center;align-self:center;min-height:51px;min-width:75px;border:1px dashed #98abc0;border-radius:5px;font-size:.8rem}
+.desk-copied .desk-thumb {outline:2px dashed #8de2ce}
+.desk-inspector {display:grid;gap:.7rem;align-items:center;grid-template-columns:1fr auto auto;padding:.85rem;background:#334253;}
 .desk-inspector .desk-sheet {min-height:60px;width:100px;padding:6px 9px;}
 .desk-inspector strong {font-size:.84rem;}
 @media(max-width:550px){
@@ -114,10 +164,30 @@
   .desk-inspector {grid-template-columns:1fr auto}
   .desk-inspector strong {grid-column:1/-1}
   .desk-settings {padding:6px;gap:5px}
-  .desk-display-form {flex-wrap:wrap}
-  .desk-display-window {flex:1 1 94px;min-width:82px}
-  .desk-settings {flex:2 1 155px}
+  .desk-display-form {padding:0;gap:0}
   .desk-photo {width:90px}
   .desk-space {height:77px}
 }
+@container (max-width:400px) {
+  .desk-stage {padding:8px}
+  .desk-display-form {grid-template-columns:minmax(0,.82fr) minmax(146px,1fr)}
+  .desk-settings {padding:7px;gap:6px}
+  .desk-screen .desk-nudge {min-width:36px}
+  .desk-editor-column {max-width:60%}
+  .desk-pair .desk-sheet {width:min(90px,25cqw)}
+  .desk-pair .desk-folder {width:min(99px,28cqw)}
+}
+@container (max-width:285px) {
+  .desk-display-form {grid-template-columns:minmax(0,1fr)}
+  .desk-screen .desk-display-window {min-height:88px}
+  .desk-settings {border-inline-start:0;border-top:1px solid var(--desk-edge)}
+}
+.desk-focus .desk-display-window {min-height:clamp(170px,45dvh,360px)}
+@media (min-width:720px) and (min-height:520px) {
+  .desk-focus .desk-settings {align-content:center;gap:1.35rem;padding:clamp(1rem,2.4vw,2rem)}
+  .desk-focus .desk-setting>div:first-child {font-size:1rem;margin-bottom:.3rem}
+  .desk-focus .desk-setting output {font-size:.875rem}
+  .desk-focus .desk-apply {min-height:44px}
+}
+.desk-focus .desk-stage {min-height:min(420px,68dvh);display:grid;align-content:center}
 @media(prefers-reduced-motion:reduce){.desk-screen .desk-object{transition:none}}

@@ -4,6 +4,27 @@ import { readFile } from 'node:fs/promises';
 import { library } from './index.mjs';
 import { QUEST_TRACK_IDS, getJourneyStages, getQuestCampaign, makeJourneySchedule, checkQuestStep } from './quests.mjs';
 import { COURSE_STAGES } from './course.mjs';
+import { computerPractice } from './praxis-computer.mjs';
+import { otherPractice } from './praxis-weitere.mjs';
+
+test('every interactive task has an actionable local practice in each course language', () => {
+  for (const lang of ['de','en','ar','ru']) {
+    const questIds = QUEST_TRACK_IDS.flatMap(track => getQuestCampaign(track,lang).stages.flatMap(stage => stage.steps.map(step => step.id)));
+    const ids = [...questIds,...COURSE_STAGES.flatMap(stage => stage.lessons.map(step => step.id))];
+    for (const id of ids) {
+      const guide = computerPractice(id,lang) ?? otherPractice(id,lang);
+      assert.ok(guide?.why.trim(),id+' '+lang);
+      if (guide.devices) assert.equal(guide.steps.length,0);
+      for (const device of guide.devices ?? [null]) {
+        const {steps} = computerPractice(id,lang,device) ?? guide;
+        assert.equal(steps.length,2,id+' '+lang+' '+device);
+        assert.ok(steps.every(instruction => instruction.trim()),id);
+        assert.notEqual(steps[0],steps[1]);
+      }
+    }
+    assert.deepEqual(computerPractice('computer-scale',lang).devices,['windows','mac','linux','android','iphone']);
+  }
+});
 import { QUEST_FRAMES } from '../quest-frames.mjs';
 import { cameraAt, createFlightPlan, flightShot } from '../quest-flight-scene.mjs';
 

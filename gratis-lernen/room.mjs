@@ -1,5 +1,6 @@
 // Walkable, locally drawn learning room and a virtual, read-only practice console.
 import { mountCopy } from "./campus-tools.mjs";
+import { lessonSound } from "./lesson-sound.mjs";
 import { mountGeneralEntrance, mountScenarioRoom } from "./room-scenarios.mjs";
 const T=(de,en,ar,ru)=>({de,en,ar,ru});
 const circuitText={
@@ -332,7 +333,7 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   function leave(action){
     if(disposed||leaving)return;
     leaving=true;
-    flight=null;stop();action();
+    flight?.endWind?.();flight=null;stop();action();
   }
   function finishLesson(){
     if(expanded){
@@ -409,7 +410,7 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     return flight.target==='lesson'?screenCamera(canvas.width,canvas.height):{x:0,z:9.55,angle:0};
   }
   function endFlight(){
-    const completed=flight;flight=null;stop();cancel.hidden=true;
+    const completed=flight;completed.endWind?.();flight=null;stop();cancel.hidden=true;
     root.classList.remove('room-travelling');canvas.inert=false;nav.inert=false;actions.inert=false;
     return completed;
   }
@@ -432,7 +433,8 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     if(fromCircuit)closeCircuit(false);
     commandPanel.hidden=true;stop();
     flight={from:{...p},target,fromCircuit,start:w.performance.now(),duration:target==='lesson'?850:650};
-    if(quiet||!ctx||!w.requestAnimationFrame){finishFlight();return;}
+    if(quiet||d.hidden||!ctx||!w.requestAnimationFrame){finishFlight();return;}
+    if(target==='lesson')flight.endWind=lessonSound(d).beginWind("in",flight.duration);
     root.classList.add('room-travelling');canvas.inert=true;nav.inert=true;actions.inert=true;
     cancel.hidden=false;cancel.focus({preventScroll:true});schedule();
   }
@@ -550,8 +552,21 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     cmd.focus();
   }
   resize();
-  const dispose=()=>{disposed=true;flight=null;stop();scope.abort();observer?.disconnect();setExpanded(false);root.remove();};
-  dispose.show=()=>{leaving=false;root.hidden=false;resize();};
-  dispose.hide=()=>{flight=null;stop();setExpanded(false);root.hidden=true;};
+  const dispose=()=>{
+    disposed=true;
+    dispose.hide();
+    scope.abort();observer?.disconnect();root.remove();
+  };
+  dispose.show=()=>{
+    leaving=false;root.hidden=false;
+    lessonSound(d).place(lang, undefined, top);
+    resize();
+  };
+  dispose.hide=()=>{
+    flight?.endWind?.();
+    flight=null;stop();setExpanded(false);
+    root.hidden=true;
+    lessonSound(d).place();
+  };
   return dispose;
 }
