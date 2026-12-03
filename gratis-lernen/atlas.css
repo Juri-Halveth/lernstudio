@@ -35,11 +35,11 @@ h1:focus{outline:none}
 .skip{position:absolute;inset-block-start:-6em;inset-inline-start:1rem;z-index:10;padding:.6rem 1rem;background:var(--sheet)}
 .skip:focus{inset-block-start:.5rem}
 .masthead{border-bottom:1px solid var(--line);background:var(--paper)}
-.mast-inner{display:flex;align-items:center;gap:clamp(22px,5vw,84px);min-height:77px}
+.mast-inner{display:flex;flex-wrap:wrap;align-items:center;gap:8px clamp(22px,5vw,84px);min-height:77px}
 .wordmark{display:flex;align-items:center;white-space:nowrap;letter-spacing:-.065em;font-weight:750;font-size:1.55rem}
 .brand-mark{width:37px;height:37px;display:grid;place-items:center;background:var(--violet);color:#fff;border-radius:10px;font:30px/1 Georgia,serif;margin-inline-end:10px}
 .brand-dot{color:var(--violet)}
-#main-nav,.utilities,#foot-nav{display:flex;align-items:center;gap:25px}
+#main-nav,.utilities,#foot-nav{display:flex;flex-wrap:wrap;min-width:0;max-width:100%;align-items:center;gap:4px 25px}
 #main-nav a,.profile-link,#lang-wrap{font-size:.87rem;font-weight:650}
 #main-nav a{color:var(--muted);padding-block:8px;position:relative}
 #main-nav a.active{color:var(--violet)}
@@ -94,7 +94,7 @@ h2{font:500 clamp(1.8rem,3.2vw,2.7rem)/1.13 var(--serif);letter-spacing:-.048em;
 .lesson-card p{color:var(--muted);font-size:.87rem;line-height:1.46;margin:0 0 17px}
 .card-bottom{margin-top:auto;border-top:1px solid var(--line);padding-top:10px}
 .arrow{font:500 1.27rem/1 var(--sans);color:var(--violet)}
-footer{border-top:1px solid var(--line);padding-block:21px 28px;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:14px;font-size:.81rem}
+footer{border-top:1px solid var(--line);padding-block:21px 28px;color:var(--muted);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:14px;font-size:.81rem}
 footer i{font-style:normal;color:var(--violet);padding:0 4px}
 footer a:hover,.back:hover,.section-link:hover,.result-title:hover,.variant:hover{text-decoration:underline}
 .section>h1{font-size:clamp(2.8rem,5vw,4.6rem);margin-bottom:20px}
@@ -219,10 +219,10 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
 .profile-stage.is-creating .profile-stage-copy h1{font-size:clamp(1.8rem,3vw,2.35rem);margin:.1rem 0 .35rem}
 .profile-stage.is-creating .profile-stage-copy>p{font-size:.88rem;line-height:1.3;margin:.2rem 0 .5rem}
 .profile-stage.is-creating .profile-stage-copy .profile-message:empty{display:none}
-.profile-stage.is-creating .profile-card{padding:14px;border:1px solid #d5bee9;color:var(--ink);background:#fdf9ff}
+.profile-stage.is-creating .profile-card{padding:14px;border:1px solid var(--line);color:var(--ink);background:var(--sheet)}
 .profile-stage.is-creating .profile-card p{color:var(--muted)}
-.profile-stage.is-creating .profile-card .profile-identity{min-height:0;margin:0 0 8px;padding:7px 10px;background:#eee3fa}
-.profile-stage.is-creating .profile-card .profile-identity h2{font-size:1.12rem}
+.profile-stage.is-creating .profile-card .profile-identity{min-height:0;margin:0 0 8px;padding:7px 10px;background:var(--paper)}
+.profile-stage.is-creating .profile-card .profile-identity h2{color:var(--ink);font-size:1.12rem}
 .profile-stage.is-creating .profile-portrait{width:50px;border-radius:14px;font-size:1.8rem}
 .profile-stage.is-creating .character-grid{gap:6px;margin:8px 0}
 .profile-stage.is-creating .character-option{min-height:66px;padding:4px;font-size:.72rem}
@@ -261,7 +261,14 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
 
 /* The atlas begins with one usable next step. Search and the full catalog stay available on demand. */
 .atlas-next-label{margin:1rem 0 .6rem;color:var(--muted);font-weight:700}
-.atlas-next .lesson-card{max-width:620px;min-height:165px;border-color:#a78bc8;background:linear-gradient(125deg,#faf5ff,var(--sheet));box-shadow:0 12px 30px #25184612}
+.atlas-next .lesson-card{
+  max-width:620px;min-height:165px;
+  color:var(--ink);background-color:var(--sheet);
+  background-image:linear-gradient(125deg,color-mix(in srgb,var(--sheet) 92%,var(--violet)),var(--sheet));
+  border-color:var(--violet);box-shadow:0 12px 30px #25184612;
+}
+.atlas-next .lesson-card p{color:var(--ink);font-size:1rem;line-height:1.55}
+.atlas-next .lesson-card:focus-visible{outline:3px solid var(--violet);outline-offset:4px}
 .atlas-explore{max-width:900px;margin-top:1.2rem;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
 .atlas-explore>summary{cursor:pointer;list-style:none;padding:1rem 1.2rem;font-weight:700;color:var(--violet)}
 .atlas-explore>summary::-webkit-details-marker{display:none}

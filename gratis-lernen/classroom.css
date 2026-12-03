@@ -58,6 +58,7 @@
   align-items: center;
   padding: .35rem .65rem;
   background: #202c26;
+  color: #e9ebd9;
   border-radius: 9px 9px 0 0;
   font: 600 .84rem/1.35 var(--sans);
 }
