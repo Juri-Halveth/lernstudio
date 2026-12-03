@@ -4,28 +4,29 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { spawn } = require("node:child_process");
+const { createHash } = require("node:crypto");
 const { once } = require("node:events");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || (process.env.CODEX_NODE_PACKAGES
   ? path.join(process.env.CODEX_NODE_PACKAGES, "playwright") : "playwright"));
 
-const cardSelector = ".atlas-next a.lesson-card";
-const parts = { title: "h2", text: "p", arrow: ".arrow" };
+const flightSelector = ".universe-flight";
+const parts = { title: ".uf-title", text: ".uf-detail", arrow: ".uf-next", enter: ".uf-enter" };
 const minimumText = 4.5;
 const minimumFocus = 3;
 
-async function keyboardFocus(page, card) {
+async function keyboardFocus(page, target) {
   for (let i = 0; i < 40; i++) {
     await page.keyboard.press("Tab");
-    if (await card.evaluate(node => node === document.activeElement)) {
-      assert.ok(await card.evaluate(node => node.matches(":focus-visible")));
+    if (await target.evaluate(node => node === document.activeElement)) {
+      assert.ok(await target.evaluate(node => node.matches(":focus-visible")));
       return;
     }
   }
-  assert.fail("Atlas course card unreachable by Tab");
+  assert.fail("Flight control unreachable by Tab: " + target);
 }
 
-async function measure(page, card, state) {
-  const geometry = await card.evaluate((card, selectors) => {
+async function measure(page, flight, focusPart) {
+  const geometry = await flight.evaluate((flight, { selectors, focusPart }) => {
     const colorContext = document.createElement("canvas").getContext("2d");
     function rgba(css) {
       colorContext.clearRect(0, 0, 1, 1);
@@ -35,7 +36,7 @@ async function measure(page, card, state) {
     }
     const parts = {};
     for (const [name, selector] of Object.entries(selectors)) {
-      const element = card.querySelector(selector);
+      const element = flight.querySelector(selector);
       const style = getComputedStyle(element);
       for (let ancestor = element; ancestor; ancestor = ancestor.parentElement) {
         const layer = getComputedStyle(ancestor);
@@ -51,15 +52,16 @@ async function measure(page, card, state) {
         rects: Array.from(range.getClientRects(), rect => rect.toJSON())
       };
     }
-    const box = card.getBoundingClientRect();
-    const style = getComputedStyle(card);
+    const target = focusPart ? flight.querySelector(selectors[focusPart]) : flight;
+    const box = target.getBoundingClientRect();
+    const style = getComputedStyle(target);
     return { parts, x: box.x + box.width / 2, top: box.top, outline: style.outlineStyle,
       width: parseFloat(style.outlineWidth), offset: parseFloat(style.outlineOffset) };
-  }, parts);
+  }, { selectors: parts, focusPart });
 
   // The text stays in layout. Every rendered background pixel in each line's
   // range is included, which is conservative for backgrounds with gradients.
-  const background = await page.screenshot({ style: cardSelector + " :is(h2,p,.arrow) {" +
+  const background = await page.screenshot({ style: flightSelector + " :is(" + Object.values(parts).join(",") + ") {" +
     "-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}" });
   return page.evaluate(async ({ image, geometry, focus }) => {
     const frame = new Image();
@@ -109,7 +111,7 @@ async function measure(page, card, state) {
       result.focusRing = { ratio: contrast(luminance(ring), luminance(surround)), ring, surround };
     }
     return result;
-  }, { image: background.toString("base64"), geometry, focus: state === "focus" });
+  }, { image: background.toString("base64"), geometry, focus: Boolean(focusPart) });
 }
 
 async function checkTextZoom(page, atlas) {
@@ -119,18 +121,25 @@ async function checkTextZoom(page, atlas) {
     const url = new URL(atlas);
     url.searchParams.set("lang", lang);
     await page.goto(url.href);
-    const card = page.locator(cardSelector);
-    await card.waitFor();
-    results.push(await card.evaluate((card, lang) => {
+    const flight = page.locator(flightSelector);
+    await flight.waitFor();
+    const title = flight.locator(parts.title);
+    const first = await title.innerText();
+    await flight.locator(".uf-stage").press(lang === "ar" ? "ArrowLeft" : "ArrowRight");
+    assert.notEqual(await title.innerText(), first, lang + " forward direction");
+    await flight.locator(".uf-prev").click();
+    assert.equal(await title.innerText(), first, lang + " return to first station");
+    results.push(await flight.evaluate((flight, { lang, parts }) => {
       const root = document.documentElement;
       if (root.lang !== lang) throw new Error("Unexpected document language " + root.lang);
       root.style.fontSize = "200%";
       try {
-        const box = card.getBoundingClientRect();
         const clipped = [];
-        for (const name of ["h2", "p"]) {
+        for (const [name, selector] of Object.entries(parts)) {
+          const element = flight.querySelector(selector);
+          const box = element.closest("button, .uf-info").getBoundingClientRect();
           const range = document.createRange();
-          range.selectNodeContents(card.querySelector(name));
+          range.selectNodeContents(element);
           if (Array.from(range.getClientRects()).some(line => line.left < box.left || line.right > box.right ||
               line.top < box.top || line.bottom > box.bottom)) clipped.push(name);
         }
@@ -139,7 +148,7 @@ async function checkTextZoom(page, atlas) {
       } finally {
         root.style.removeProperty("font-size");
       }
-    }, lang));
+    }, { lang, parts }));
   }
   return results;
 }
@@ -162,33 +171,62 @@ async function main() {
     browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined });
     const cases = [];
     let textZoom;
+    let stylesheetSha256;
     for (const colorScheme of ["light", "dark"]) {
       for (const width of [375, 1280]) {
         const context = await browser.newContext({ colorScheme, locale: "de", viewport: { width, height: 850 },
           deviceScaleFactor: 1, reducedMotion: "reduce" });
         try {
           const page = await context.newPage();
-          await page.goto(atlas.href);
-          const card = page.locator(cardSelector);
-          await card.waitFor();
+          const [stylesheet] = await Promise.all([
+            page.waitForResponse(response => response.url() === new URL("universe-flight.css", atlas).href),
+            page.goto(atlas.href)
+          ]);
+          assert.ok(stylesheet.ok(), "Atlas stylesheet loaded");
+          const digest = createHash("sha256").update(await stylesheet.body()).digest("hex");
+          if (stylesheetSha256) assert.equal(digest, stylesheetSha256, "Atlas stylesheet changed mid-run");
+          stylesheetSha256 = digest;
+          const flight = page.locator(flightSelector);
+          await flight.waitFor();
           await page.evaluate(() => document.fonts.ready);
-          assert.equal(await card.count(), 1);
-          const target = await card.getAttribute("href");
-          assert.match(target, /^#course\//);
-          for (const state of ["normal", "hover", "focus"]) {
-            if (state === "hover") await card.hover();
+          assert.equal(await flight.count(), 1);
+          const stage = flight.locator(".uf-stage");
+          const title = flight.locator(parts.title);
+          const initialTitle = await title.innerText();
+          const groups = flight.locator(".uf-groups");
+          assert.ok(await groups.locator("option").count() > 1);
+          await groups.selectOption({ index: 1 });
+          assert.notEqual(await title.innerText(), initialTitle, "Group selects another station");
+          await groups.selectOption({ index: 0 });
+          assert.equal(await title.innerText(), initialTitle);
+          await keyboardFocus(page, stage);
+          const scene = flight.locator(".uf-canvas");
+          const initialImage = await scene.evaluate(canvas => canvas.toDataURL());
+          await page.keyboard.press("ArrowRight");
+          assert.notEqual(await title.innerText(), initialTitle, "Forward flight changes selected station");
+          await page.waitForFunction(initial => document.querySelector(".uf-canvas").toDataURL() !== initial, initialImage);
+          await page.keyboard.press("Home");
+          assert.equal(await title.innerText(), initialTitle);
+          await stage.evaluate(node => node.blur());
+          await page.mouse.move(0, 0);
+          for (const [state, part] of [["normal", null], ["hover", "arrow"], ["focus", "arrow"],
+            ["hover", "enter"], ["focus", "enter"]]) {
+            const target = part && flight.locator(parts[part]);
+            if (state === "hover") await target.hover();
             if (state === "focus") {
               await page.mouse.move(0, 0);
-              await keyboardFocus(page, card);
+              await keyboardFocus(page, target);
             }
-            await card.scrollIntoViewIfNeeded();
-            assert.equal(await card.evaluate(node => node.matches(":hover")), state === "hover");
-            const measurements = await measure(page, card, state);
-            cases.push({ colorScheme, width, state, target, measurements });
+            await flight.locator(".uf-info").scrollIntoViewIfNeeded();
+            if (target) assert.equal(await target.evaluate(node => node.matches(":hover")), state === "hover");
+            const measurements = await measure(page, flight, state === "focus" ? part : null);
+            cases.push({ colorScheme, width, state, target: part, measurements });
             if (output && state === "normal") {
               await page.screenshot({ path: path.join(output, colorScheme + "-" + width + ".png") });
             }
           }
+          await page.keyboard.press("Enter");
+          await page.waitForURL(link => link.hash.startsWith("#atlas/station/"));
           if (colorScheme === "light" && width === 375) textZoom = await checkTextZoom(page, atlas);
         } finally {
           await context.close();
@@ -197,7 +235,8 @@ async function main() {
     }
     const minima = Object.fromEntries([...Object.keys(parts), "focusRing"].map(name => [name,
       Math.min(...cases.filter(item => item.measurements[name]).map(item => item.measurements[name].ratio))]));
-    const report = { browser: browser.version(), route: atlas.hash, locale: "de", minimumText, minimumFocus, minima, cases, textZoom };
+    const report = { browser: browser.version(), route: atlas.hash, locale: "de", stylesheet: "universe-flight.css", stylesheetSha256,
+      minimumText, minimumFocus, minima, cases, textZoom };
     if (output) await fs.writeFile(path.join(output, "messung.json"), JSON.stringify(report, null, 2) + "\n");
     console.log(JSON.stringify({ cases: cases.length, minima, textZoom }));
     for (const [name, ratio] of Object.entries(minima)) {
@@ -205,7 +244,7 @@ async function main() {
     }
     for (const item of textZoom) {
       assert.equal(item.rootFontSize, "32px", item.lang + " doubled root font size");
-      assert.deepEqual(item.clipped, [], item.lang + " text extends outside the card");
+      assert.deepEqual(item.clipped, [], item.lang + " text extends outside its flight control");
       assert.ok(item.contentWidth <= item.viewportWidth, item.lang + " horizontal overflow at 200%");
     }
   } finally {

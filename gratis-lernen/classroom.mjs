@@ -1,5 +1,4 @@
 import { drawClassroomBackdrop, evaluateRoomCommand, roomCanvasSize } from "./room.mjs";
-import { mountLessonHeft } from "./heft.mjs";
 import { lessonSound } from "./lesson-sound.mjs";
 
 const controls = {
@@ -32,7 +31,7 @@ function practiceTerminal(el, lang) {
     el("code",{dir:"ltr"},help),form,output);
 }
 
-export function mountClassroom(host, { entry, lang, title, mode, profile, el, approach, notebookEntry }) {
+export function mountClassroom(host, { entry, lang, mode, el, approach, stationId }) {
   const [back, enlarge, reduce, screen] = controls[lang];
   const canvas = el("canvas", {class:"classroom-view", "aria-hidden":"true"});
   const content = el("div", {class:"monitor-page"});
@@ -47,32 +46,11 @@ export function mountClassroom(host, { entry, lang, title, mode, profile, el, ap
   const bashPractice=entry.track==="srv"||entry.id==="recipes";
   const monitor = el("section", {class:"lesson-monitor", "aria-label":screen}, toolbar, purpose, content,
     bashPractice?practiceTerminal(el,lang):null);
-  const notebook = el("aside", {class:"lesson-notebook",tabindex:"-1"});
-  if(!isWorkshop){
-    const [openHeft,backToTask]={
-      de:["Notizen öffnen","Zur Aufgabe"],en:["Open notes","Back to task"],
-      ar:["افتح الملاحظات","عُد إلى المهمة"],ru:["Открыть заметки","К заданию"]
-    }[lang];
-    const bookLink=el("button",{type:"button",class:"mobile-desk-jump"},openHeft);
-    const taskLink=el("button",{type:"button",class:"mobile-desk-jump"},backToTask);
-    bookLink.addEventListener("click",()=>{
-      shell.classList.add("notebook-open");
-      notebook.focus({preventScroll:true});
-    });
-    taskLink.addEventListener("click",()=>{
-      shell.classList.remove("notebook-open");
-      const first=content.querySelector("h1")||toggle;
-      first.tabIndex=-1;
-      first.focus({preventScroll:true});
-    });
-    toolbar.append(bookLink);notebook.append(taskLink);
-  }
-  const desk = el("div", {class:"lesson-desk"}, monitor, isWorkshop?null:notebook);
+  const stationLabel={de:"Zur Lernstation",en:"Go to station",ar:"إلى محطة التعلّم",ru:"К учебной станции"};
+  toolbar.append(el("a",{class:"desk-back",href:"#atlas/station/"+encodeURIComponent(stationId)},stationLabel[lang]));
+  const desk = el("div",{class:"lesson-desk"},monitor);
   const shell = el("div", {class:"classroom"+(approach ? " desk-arrival" : "")+(isWorkshop?" workshop-desk":"")+(mode==="read"?" reading-desk":"")}, canvas, desk);
   host.append(shell);
-  const disposeNotebook = !isWorkshop && mountLessonHeft(notebook, profile, lang, notebookEntry ?? {
-    id:mode+"/"+entry.id, title, href:"#"+(mode==="game"?"play/":"read/")+encodeURIComponent(entry.id)
-  });
   let expanded = false;
   function setExpanded(value) {
     expanded = value;
@@ -114,7 +92,6 @@ export function mountClassroom(host, { entry, lang, title, mode, profile, el, ap
       lessonSound(host.ownerDocument).place();
       observer.disconnect();
       controller.abort();
-      if (disposeNotebook) disposeNotebook();
     }
   };
 }

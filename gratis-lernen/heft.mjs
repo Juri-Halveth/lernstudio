@@ -1,32 +1,20 @@
 const copy = {
   de: {
-    title:"Mein Aufgabenheft", lesson:"Lektion auswählen", open:"Lektion öffnen", checked:"Für mich abgehakt",
-    note:"Meine Notiz", saved:"Auf diesem Gerät gespeichert.", temporary:"Für diese Sitzung gespeichert.",
-    invalid:"Die Eingabe konnte nicht gespeichert werden.", progress:"Erledigte Lernschritte", previous:"Meine Einträge",
     certificate:"Lernnachweis", recipient:"Ausgestellt für", learner:"Lernprofil", earned:"hat diese Lektion abgeschlossen.",
     date:"Ausgestellt am", number:"Nachweisnummer", source:"Lokaler Teilnahme­nachweis · Gratis Lernen",
     download:"Nachweis herunterladen", print:"Nachweis drucken", printHelp:"Öffne die heruntergeladene Datei zum Drucken."
   },
   en: {
-    title:"My learning notebook", lesson:"Choose a lesson", open:"Open lesson", checked:"Checked off for myself",
-    note:"My note", saved:"Saved on this device.", temporary:"Saved for this session.",
-    invalid:"Could not save this entry.", progress:"Learning steps completed", previous:"My entries",
     certificate:"Certificate of completion", recipient:"Issued to", learner:"Learner", earned:"has completed this lesson.",
     date:"Date issued", number:"Certificate number", source:"Local record of participation · Gratis Lernen",
     download:"Download certificate", print:"Print certificate", printHelp:"Open the downloaded certificate to print it."
   },
   ar: {
-    title:"دفتري الدراسي", lesson:"اختر درسًا", open:"فتح الدرس", checked:"وضعت علامة في قائمتي الشخصية",
-    note:"ملاحظتي", saved:"حُفظ على هذا الجهاز.", temporary:"حُفظ لهذه الجلسة.",
-    invalid:"تعذّر حفظ هذا الإدخال.", progress:"خطوات التعلّم المكتملة", previous:"تدويناتي",
     certificate:"شهادة إتمام الدرس", recipient:"تُمنح إلى", learner:"المتعلّم", earned:"لإتمام هذا الدرس.",
     date:"تاريخ الإصدار", number:"رقم الشهادة", source:"سجلّ مشاركة محلي · Gratis Lernen",
     download:"تنزيل الشهادة", print:"طباعة الشهادة", printHelp:"افتح ملف الشهادة الذي نزّلته لطباعته."
   },
   ru: {
-    title:"Моя учебная тетрадь", lesson:"Выбрать урок", open:"Открыть урок", checked:"Отмечено в моём списке",
-    note:"Моя заметка", saved:"Сохранено на этом устройстве.", temporary:"Сохранено на время сеанса.",
-    invalid:"Не удалось сохранить запись.", progress:"Пройдено учебных шагов", previous:"Мои записи",
     certificate:"Свидетельство о прохождении урока", recipient:"Кому выдано", learner:"Участник", earned:"Урок успешно пройден.",
     date:"Дата выдачи", number:"Номер свидетельства", source:"Локальная запись об участии · Gratis Lernen",
     download:"Скачать свидетельство", print:"Распечатать свидетельство", printHelp:"Откройте скачанный файл для печати."
@@ -34,24 +22,24 @@ const copy = {
 };
 
 const practiceCopy = {
-  de:{skills:"Meine Kompetenzen", attempt:"Begonnene Aufgaben", pending:"Noch offen", earned:"Erworben",
+  de:{
     receipt:"Kompetenznachweis", result:"hat die Aufgabe und ihren Transfer gelöst.",
-    reading:"Teilnahme an der Lesefassung", practice:"Praktische Aufgabe", source:"Lokal ausgestellter Übungsnachweis · Gratis Lernen",
+    reading:"Teilnahme an der Lesefassung", source:"Lokal ausgestellter Übungsnachweis · Gratis Lernen",
     "parabola-v1":"Parabeln strecken und spiegeln", "onion-v1":"Zwiebelzellen mit einem Maßstab vermessen",
     "passage-v1":"Fehlende Maße für eine Durchfahrt bestimmen"},
-  en:{skills:"My skills", attempt:"Tasks started", pending:"Still open", earned:"Earned",
+  en:{
     receipt:"Skill certificate", result:"completed the exercise and applied it to a new case.",
-    reading:"Reading participation", practice:"Practical task", source:"Locally issued practice record · Gratis Lernen",
+    reading:"Reading participation", source:"Locally issued practice record · Gratis Lernen",
     "parabola-v1":"Stretch and reflect parabolas", "onion-v1":"Measure onion cells using a scale",
     "passage-v1":"Identify missing measurements for a passage"},
-  ar:{skills:"مهاراتي", attempt:"المهام التي بدأتُها", pending:"قيد الإنجاز", earned:"مكتسبة",
+  ar:{
     receipt:"شهادة مهارة", result:"أتمّ التمرين وطبّقه على حالة جديدة.",
-    reading:"المشاركة في درس القراءة", practice:"مهمة تطبيقية", source:"سجلّ تدريب صادر محليًا · Gratis Lernen",
+    reading:"المشاركة في درس القراءة", source:"سجلّ تدريب صادر محليًا · Gratis Lernen",
     "parabola-v1":"تمديد القطع المكافئ وعكسه", "onion-v1":"قياس خلايا البصل بمقياس رسم",
     "passage-v1":"تحديد القياسات الناقصة لعبور الممر"},
-  ru:{skills:"Мои навыки", attempt:"Начато заданий", pending:"В процессе", earned:"Освоено",
+  ru:{
     receipt:"Свидетельство об освоении навыка", result:"выполнил(а) задание и применил(а) навык в новой ситуации.",
-    reading:"Участие в уроке для чтения", practice:"Практическое задание", source:"Локальная запись о практике · Gratis Lernen",
+    reading:"Участие в уроке для чтения", source:"Локальная запись о практике · Gratis Lernen",
     "parabola-v1":"Растягивать и отражать параболы", "onion-v1":"Измерять клетки лука по масштабу",
     "passage-v1":"Определять недостающие размеры для проезда"}
 };
@@ -98,11 +86,6 @@ function button(css, label, action) {
   b.addEventListener("click", action);
   return b;
 }
-function field(title, control) {
-  const label = node("label", "heft-field");
-  label.append(node("span", "", title), control);
-  return label;
-}
 function downloadCertificate(html, id) {
   const link = node("a");
   const url = URL.createObjectURL(new Blob([html], {type:"text/html;charset=utf-8"}));
@@ -113,161 +96,30 @@ function downloadCertificate(html, id) {
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
-function notebookView(host, profile, language, entries, full) {
-  const lang = Object.hasOwn(copy, language) ? language : "de", w = copy[lang];
-  const p = practiceCopy[lang];
-  if (!entries.length) return () => {};
-  const byId = new Map(entries.map(entry => [entry.id, entry]));
-  const section = node("section", full ? "heft" : "lesson-heft");
-  const heading = node("h2", "", w.title);
-  const picker = node("select", "heft-picker");
-  const open = node("a", "section-link", w.open);
-  const shortcuts = node("details", "heft-entries");
-  const shortcutList = node("ul");
-  shortcuts.append(node("summary", "", w.previous), shortcutList);
-  if (full) {
-    for (const entry of entries) {
-      const option = node("option", "", entry.title);
-      option.value = entry.id;
-      picker.append(option);
-    }
-    section.append(heading, field(w.lesson, picker), open, shortcuts);
-  } else section.append(heading);
-  const check = node("input", "heft-check");
-  check.type = "checkbox";
-  const checkLabel = node("label", "heft-check-label");
-  checkLabel.append(check, document.createTextNode(w.checked));
-  const note = node("textarea", "heft-note");
-  note.maxLength = 2000;
-  note.rows = 3;
-  note.dir = "auto";
-  const progress = node("p", "heft-progress");
-  const practice = node("p", "heft-practice");
-  const observations = node("ul", "heft-observations");
-  const skills = node("section", "heft-skills"), skillSummary = node("p"), skillList = node("ul");
-  if (full) {
-    skills.append(node("h3", "", p.skills), skillSummary, skillList);
-    section.append(skills);
-  }
-  const status = node("p", "heft-status");
-  status.setAttribute("role", "status");
-  const cardHost = node("div", "heft-awards");
-  section.append(progress, practice, observations, checkLabel, field(w.note, note), status, cardHost);
-  host.append(section);
-
-  let selected = entries[0].id, currentOwner, awardKey, listKey, skillListKey;
-  function choose(id) {
-    if (!byId.has(id)) return;
-    selected = id;
-    try { sessionStorage.setItem(currentOwner, id); } catch {}
-    status.textContent = "";
-    update(profile.snapshot());
-  }
-  function save(fn) {
-    try {
-      const state = fn();
-      status.textContent = state.persistent ? w.saved : w.temporary;
-    } catch { status.textContent = w.invalid; }
-  }
-  check.addEventListener("change", () => save(() => profile.setChecked(selected, check.checked)));
-  note.addEventListener("input", () => save(() => profile.setNote(selected, note.value)));
-  picker.addEventListener("change", () => choose(picker.value));
-
-  function award(entry, receipt) {
-    const card = node("article", "heft-certificate");
-    const id = node("bdi", "heft-number", receipt.id);
-    id.dir = "ltr";
-    const skill = receipt.id.startsWith("GLS1-");
-    const heading = skill ? p.receipt : (entry.skillId ? p.reading : w.certificate);
-    const info = node("p");
-    info.append(w.number + " ", id);
-    const html = () => certificateHTML(lang, entry, receipt);
-    const actions = node("div", "cta-row");
-    actions.append(button("button simple heft-download", w.download, () => downloadCertificate(html(), receipt.id)),
-      button("button simple heft-print", w.print, () => {
-        const page = window.open("", "_blank");
-        if (!page) { status.textContent = w.printHelp; return; }
-        page.opener = null;
-        page.document.open();
-        page.document.write(html());
-        page.document.close();
-        page.focus();
-        page.print();
-      }));
-    card.append(node("h3", "", heading), node("p", "", skill ? p[entry.skillId] : entry.title),
-      node("p", "heft-recipient", receipt.alias || w.learner),
-      node("p", "", w.date + " " + displayedDate(lang, receipt.issuedAt)), info, actions);
-    return card;
-  }
-  function update(state) {
-    const owner = "gratis-lernen:heft-picker:" + state.kind + ":" + state.identity.id;
-    if (owner !== currentOwner) {
-      currentOwner = owner;
-      awardKey = listKey = skillListKey = undefined;
-      status.textContent = "";
-      if (full) {
-        let last;
-        try { last = sessionStorage.getItem(owner); } catch {}
-        selected = [last, ...state.attempts.map(profile.entryForAttempt), ...Object.keys(state.credentials),
-          ...Object.keys(state.checklist), entries[0].id].find(id => byId.has(id));
-      }
-    }
-    const entry = byId.get(selected), record = state.checklist[selected];
-    const format = new Intl.NumberFormat(lang);
-    const attemptEntries = state.attempts.map(profile.entryForAttempt);
-    if (full) {
-      const currentSkills = state.skills.join("|");
-      if (currentSkills !== skillListKey) {
-        skillListKey = currentSkills;
-        skillSummary.textContent = format.format(state.xp) + " XP";
-        skillList.replaceChildren(...state.skills.map(id => node("li", "", p[id])));
-        skillList.hidden = !state.skills.length;
-      }
-      picker.value = selected;
-      if (entry.href?.startsWith("#")) open.setAttribute("href", entry.href);
-      else open.removeAttribute("href");
-      const ids = [...new Set([...Object.keys(state.checklist).filter(id => {
-        const item = state.checklist[id];
-        return item.checked || item.note || item.checks.length;
-      }), ...attemptEntries, ...entries.filter(e => state.skills.includes(e.skillId)).map(e => e.id),
-        ...Object.keys(state.credentials)])].filter(id => byId.has(id));
-      const key = ids.join("|");
-      if (key !== listKey) {
-        listKey = key;
-        shortcuts.hidden = !ids.length;
-        shortcutList.replaceChildren(...ids.map(id => {
-          const item = node("li");
-          item.append(button("text-link", byId.get(id).title, () => { choose(id); picker.focus(); }));
-          return item;
-        }));
-      }
-    }
-    check.checked = record?.checked ?? false;
-    if (note.value !== (record?.note ?? "")) note.value = record?.note ?? "";
-    const counts = profile.lessonProgress(selected);
-    progress.hidden = !counts.total;
-    progress.textContent = w.progress + " · " + format.format(counts.done) + " / " + format.format(counts.total);
-    const attempted = attemptEntries.filter(id => id === selected).length;
-    const earned = state.skillReceipts[entry.skillId];
-    practice.hidden = !attempted && !entry.skillId;
-    practice.textContent = [attempted ? p.attempt + " · " + format.format(attempted) : "",
-      entry.skillId ? p[entry.skillId] + " · " + (earned ? p.earned + " (+10 XP)" : p.pending) : ""].filter(Boolean).join(" / ");
-    const observationsText = profile.describeScience(selected, lang);
-    observations.hidden = !observationsText.length;
-    observations.replaceChildren(...observationsText.map(line => node("li", "", line)));
-    const receipt = state.credentials[selected], key = [selected, receipt?.id, receipt?.issuedAt, earned?.id, earned?.issuedAt].join("|");
-    if (key !== awardKey) {
-      awardKey = key;
-      cardHost.replaceChildren(...[earned, receipt].filter(Boolean).map(r => award(entry, r)));
-    }
-  }
-  update(profile.snapshot());
-  const off = profile.subscribe(update);
-  return () => { off(); section.remove(); };
-}
-export function mountHeft(host, profile, language, entries) {
-  return notebookView(host, profile, language, entries, true);
-}
-export function mountLessonHeft(host, profile, language, entry) {
-  return notebookView(host, profile, language, [entry], false);
+export function certificateCard(lang, entry, receipt, onPrintHelp) {
+  const w = copy[lang], p = practiceCopy[lang];
+  const card = node("article", "heft-certificate");
+  const id = node("bdi", "heft-number", receipt.id);
+  id.dir = "ltr";
+  const skill = receipt.id.startsWith("GLS1-");
+  const heading = skill ? p.receipt : (entry.skillId ? p.reading : w.certificate);
+  const info = node("p");
+  info.append(w.number + " ", id);
+  const html = () => certificateHTML(lang, entry, receipt);
+  const actions = node("div", "cta-row");
+  actions.append(button("button simple heft-download", w.download, () => downloadCertificate(html(), receipt.id)),
+    button("button simple heft-print", w.print, () => {
+      const page = window.open("", "_blank");
+      if (!page) { onPrintHelp(w.printHelp); return; }
+      page.opener = null;
+      page.document.open();
+      page.document.write(html());
+      page.document.close();
+      page.focus();
+      page.print();
+    }));
+  card.append(node("h3", "", heading), node("p", "", skill ? p[entry.skillId] : entry.title),
+    node("p", "heft-recipient", receipt.alias || w.learner),
+    node("p", "", w.date + " " + displayedDate(lang, receipt.issuedAt)), info, actions);
+  return card;
 }

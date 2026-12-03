@@ -25,7 +25,7 @@ const copy = {
 };
 let draft;
 
-export function mountObservationRoom(container,{el, button, link, lang, profile, library}) {
+export function mountObservationRoom(container,{el, button, link, lang, profile, library, returnToStation}) {
   const journeys = getJourneyStages(track, lang);
   const sequence = makeJourneySchedule(journeys, COURSE_STAGES, chapter => chapter.lessons);
   const lf = {de:0,en:1,ar:2,ru:3}[lang];
@@ -40,7 +40,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
   let station = index === sequence.length ? 3 : 0;
   let current = sequence[index];
   const {consolePanel:panel,lookAt,writeText,project,stageLesson,showSummary,dispose} = mountQuestChamber(container,{
-    el,button,link,lang,track,initialStation:station,
+    el,button,link,lang,track,returnToStation,initialStation:station,
     onArrive:id => profile.markArrival(track,id),
     onLook:(next,focus) => { station=next; draw(focus); }
   });

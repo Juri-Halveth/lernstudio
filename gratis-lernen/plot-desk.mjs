@@ -21,7 +21,7 @@ function allowedValue(param,value){
   const steps=(value-param.min)/param.step;
   return Math.abs(steps-Math.round(steps))<1e-8;
 }
-function passedGoal(spec,proof){
+export function passedGoal(spec,proof){
   if(!spec.challenge || !proof?.values) return false;
   const params=spec.params||[];
   if(Object.keys(proof.values).length!==params.length || !params.every(p=>allowedValue(p,proof.values[p.name])))return false;

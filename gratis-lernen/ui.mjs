@@ -6,7 +6,8 @@ import { arrival } from "./arrival.mjs";
 import { mountQuestReader } from "./quest-reader.mjs";
 import { renderRoom, terminalTaskIds, signalCircuitTaskId } from "./room.mjs";
 import { mountClassroom } from "./classroom.mjs";
-import { mountHeft } from "./heft.mjs";
+import { mountUniverseFlight } from "./universe-flight.mjs";
+import { mountUniverseStation, prepareStationMarks, stationMarks } from "./universe-station.mjs";
 import { mountOffline } from "./offline.mjs";
 import { mountProfileCard } from "./profile-card.mjs";
 import { avatars, drawPortrait, maxBackupBytes } from "./profile-data.mjs";
@@ -52,6 +53,8 @@ let limit = 4;
 let toast = "";
 let busy = false;
 let disposeView;
+let lastAtlasStation;
+let openAtlasDock;
 let classroom;
 let classroomKey;
 let sessionKey, roomController, disposeDesk, lastDeskKey;
@@ -83,7 +86,7 @@ const profileWords={
   enter:["Lernraum betreten","Enter learning room","ادخل غرفة التعلّم","Войти в учебную комнату"],
   edit:["Figur ändern","Change character","تغيير الشخصية","Изменить персонажа"],
   change:["Wallet wechseln","Switch wallet","تغيير المحفظة","Сменить кошелёк"],
-  data:["Heft & Daten","Notebook & data","الدفتر والبيانات","Тетрадь и данные"],
+  data:["Profil & Daten","Profile and data","الملف الشخصي والبيانات","Профиль и данные"],
   guestEdit:["Lokale Figur gestalten","Edit local character","تعديل الشخصية المحلية","Изменить локального персонажа"]
 };
 const pt=key=>profileWords[key]?.[languages.indexOf(lang)] ?? profileWords[key]?.[0] ?? key;
@@ -120,15 +123,16 @@ function setChrome() {
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==="ar"?"rtl":"ltr";
   const atGate=view==="home" || view==="course";
+  const universeName=word(["Lernuniversum","Learning universe","كون التعلّم","Учебная вселенная"],lang);
   const gateName=word(["Lernwege","Learning paths","مسارات التعلّم","Учебные маршруты"],lang);
   const id = route()[1];
   const courseName = view === "course" && (QUEST_TRACK_IDS.includes(id) ? getQuestCampaign(id,lang).title : id === "beobachtung" && courseText("title",lang));
-  document.title = "Gratis Lernen · " + (courseName || (atGate ? gateName : view === "profile" ? t("profile") : t("atlas"))) + " · HALVETH";
+  document.title = "Gratis Lernen · " + (courseName || (atGate ? gateName : view === "profile" ? t("profile") : view==="atlas" ? universeName : t("atlas"))) + " · HALVETH";
   chooser.value=lang; chooser.setAttribute("aria-label",t("language"));
   sounds.place(lang,document.body.classList.contains("in-quest-room"));
   document.querySelector("#skip").textContent=t("skip");
   const nav=document.querySelector("#main-nav");
-  nav.replaceChildren(link(gateName,"#home",atGate?"active":""),link(t("atlas"),"#atlas",view==="atlas"?"active":""));
+  nav.replaceChildren(link(gateName,"#home",atGate?"active":""),link(universeName,"#atlas",view==="atlas"?"active":""));
   const forumLabel = {de:"Forum",en:"Forum",ar:"المنتدى",ru:"Форум"}[lang];
   nav.append(link(forumLabel,"https://github.com/Juri-Halveth/lernstudio/discussions"));
   if (atGate||view==="atlas") nav.querySelector(".active")?.setAttribute("aria-current","page");
@@ -154,10 +158,10 @@ function subjectPage(name){
     el("h1",{},word(s.title,lang)),el("div",{class:"world-stations"},roomRows.map(item=>link([local(item.title),arrow()],"#room/"+item.id,"result-title"))),
     (s.tracks||[]).map(id=>link(local(library.find(item=>item.track===id).trackTitle),"#atlas/library/"+id,"button simple"))));
 }
-function notebookEntry(entry,mode){
+function learningStation(entry,mode){
   const skillId=entry.skillId || (entry.id==="matheanfassen-1-2"?"parabola-v1":null);
   const prefix=mode==="game"?"play":mode;
-  return {id:mode+"/"+(mode==="lab"?entry.tool:entry.id),title:local(entry.title),href:"#"+prefix+"/"+entry.id,skillId};
+  return {id:mode+"/"+(mode==="lab"?entry.tool:entry.id),title:local(entry.title),href:"#"+prefix+"/"+encodeURIComponent(entry.id),detail:local(entry.trackTitle || entry.intro),skillId};
 }
 function openWorkbench(host,entry){
   host.append(el("h1",{},local(entry.title)));
@@ -199,7 +203,7 @@ function game(container,lesson) {
     container.append(el("section",{class:"stage done-scene"},el("span",{class:"medal","aria-hidden":"true"},"✳"),
       el("p",{class:"eyeline dark"},local(lesson.title)),el("h1",{},t("won")),
       el("p",{},number(progressOf(lesson))+" / "+number(lesson.questions.length)+" "+t("solved")),
-      el("div",{class:"cta-row"},button(t("again"),()=>{startRound(lesson);render(true);},"button violet"),link(t("exit"),"#atlas","button simple"))));
+      el("div",{class:"cta-row"},button(t("again"),()=>{startRound(lesson);render(true);},"button violet"),link(t("exit"),"#atlas/station/"+encodeURIComponent("game/"+lesson.id),"button simple"))));
     return;
   }
   const q=round.questions[round.at];
@@ -259,16 +263,18 @@ const exercises = [...levels.flatMap(level => lessons.filter(item => item.level 
     return sourceTitles.length ? {...item,searchNames:[...(item.searchNames || []),...sourceTitles]} : item;
   });
 
-function atlasRow(title, href, detail, description) {
+function atlasRow(title, href, detail, description, stationId) {
+  const target=stationId ? "#atlas/station/"+encodeURIComponent(stationId) : href;
+  const action=stationId ? word(["Im Lernuniversum zeigen","Show in the learning universe","عرض في كون التعلّم","Показать в учебной вселенной"],lang)+" · "+title : title;
   const body = el("div",{},el("small",{},detail),link(title,href,"result-title"),description);
   return el("article",{class:"result-row"},body,
-    el("a",{href,class:"go-icon","aria-label":title},arrow()));
+    el("a",{href:target,class:"go-icon","aria-label":action,title:action},stationId ? "◎" : arrow()));
 }
 
 function libraryRow(item) {
   const sample = el("p",{class:"atlas-sample",hidden:""});
   const language = lang;
-  const row = atlasRow(local(item.title),item.url,local(item.trackTitle),sample);
+  const row = atlasRow(local(item.title),item.url,local(item.trackTitle),sample,"read/"+item.id);
   if (!item.title[lang]) row.querySelector("small").append(" · "+t("legacyDe"));
   if (item.variant?.url) row.firstChild.append(link(t("original"),item.variant.url,"variant"));
   readingPreview(item,language).then(preview => {
@@ -280,6 +286,61 @@ function libraryRow(item) {
     sample.hidden = false;
   }).catch(() => { /* The full lesson handles retry when a reading pack is unavailable. */ });
   return row;
+}
+
+function mountAtlasFlight(section, courses, selectedId) {
+  const groups = [
+    {id:"courses",title:t("courses"),stations:courses.map(course=>({
+      id:"course/"+course.id,title:local(course.title),detail:local(course.intro),href:course.url
+    }))},
+    {id:"practice",title:t("game"),stations:lessons.map(item=>learningStation(item,"game"))},
+    {id:"workshops",title:t("workshop"),stations:[
+      ...labEntries.map(item=>learningStation(item,"lab")),
+      ...localWorkshops.map(item=>learningStation(item,"workshop"))
+    ]},
+    ...readingSubjects.flatMap(group=>group.tracks.map(([track,title])=>({
+      id:track,title:local(title),stations:orderedReadings.filter(item=>item.track===track)
+        .map(item=>learningStation(item,"read"))
+    })))
+  ];
+  const byId = new Map(groups.flatMap(group=>group.stations.map(station=>[station.id,station])));
+  const station = byId.get(selectedId);
+  openAtlasDock=station?.id;
+  const scene = el("div",{class:"atlas-scene"});
+  const flightHost = el("div",{class:"atlas-flight-host"});
+  scene.append(flightHost);
+  section.append(scene);
+  let live = true;
+  let mapState = profile.snapshot();
+  const flight = mountUniverseFlight(flightHost,{el,lang,groups,
+    marks:id=>stationMarks(profile,byId.get(id),mapState),
+    selectStation:item=>go("atlas/station/"+encodeURIComponent(item.id))
+  });
+  const unfinished = courses.filter(course=>QUEST_TRACK_IDS.includes(course.id) &&
+    profile.questProgress(course.id).answers.length < course.stages.reduce((n,stage)=>n+stage.steps.length,0));
+  const suggested = unfinished.find(course=>profile.questProgress(course.id).answers.length) || unfinished[0];
+  const target = station?.id || lastAtlasStation || (suggested && "course/"+suggested.id);
+  if (target) flight.focusStation(target);
+  let closeStation;
+  if (station) {
+    lastAtlasStation=station.id;
+    scene.classList.add("is-docked");
+    flightHost.inert=true;
+    flightHost.setAttribute("aria-hidden","true");
+    const dock=el("div",{class:"atlas-station-host"});
+    scene.append(dock);
+    closeStation=mountUniverseStation(dock,{el,lang,station,profile,onBack:()=>go("atlas")});
+  } else if (selectedId) {
+    scene.prepend(el("p",{role:"status"},t("unknown")));
+  }
+  function refreshMarks(state) {
+    mapState=state;
+    flight.refresh();
+    prepareStationMarks(profile,state).then(()=>{if(live)flight.refresh();}).catch(()=>{});
+  }
+  if (!station) refreshMarks(mapState);
+  const unsubscribe=station ? null : profile.subscribe(refreshMarks);
+  return ()=>{live=false;unsubscribe?.();closeStation?.();flight.dispose();};
 }
 
 function atlas() {
@@ -334,7 +395,7 @@ function atlas() {
         const title = local(exercise?.title || item.title);
         const detail = item.kind === "curriculum" ? t("library") : t(format);
         const source = exercise ? el("p",{},t("source")+" · "+local(item.title)) : null;
-        return atlasRow(title,url,detail+" · "+t("langOrig")+" · "+item.language,source);
+        return atlasRow(title,url,detail+" · "+t("langOrig")+" · "+item.language,source,localWorkshops.includes(item) ? "workshop/"+item.id : exercise && "game/"+exercise.id);
       }
       const desc = local(item.topic === "research" ? item.questions[0]?.prompt : item.intro);
       const details = [t(format)];
@@ -343,7 +404,8 @@ function atlas() {
         const done = progressOf(item);
         details.push(done ? number(done)+" / "+number(item.questions.length)+" "+t("solved") : number(item.questions.length)+" "+t("questions"));
       }
-      return atlasRow(local(item.title),item.url || "#room/"+encodeURIComponent(item.id),details.join(" · "),desc ? el("p",{},desc) : null);
+      const stationId=format==="courses" ? "course/"+item.id : learningStation(item,item.tool ? "lab" : "game").id;
+      return atlasRow(local(item.title),item.url || "#room/"+encodeURIComponent(item.id),details.join(" · "),desc ? el("p",{},desc) : null,stationId);
     })));
     if (matches.length > limit) result.append(button(t("more"),() => {
       const shown = limit; limit += 6; draw();
@@ -363,15 +425,18 @@ function atlas() {
   input.addEventListener("input",() => { search=input.value; limit=4; draw(); });
   explore.append(el("summary",{},t("allFormats")),
     el("div",{class:"atlas-explore-body"},el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),filters,result,fieldLinks()));
-  const unfinished = courses.filter(course => profile.questProgress(course.id).answers.length <
-    course.stages.reduce((n,stage)=>n+stage.steps.length,0));
-  const next = unfinished.find(course => profile.questProgress(course.id).answers.length) || unfinished[0];
-  const section = el("section",{class:"section atlas"},el("h1",{},t("atlas")));
-  if (next && !explore.open) section.append(el("p",{class:"atlas-next-label"},word(["Dein nächster Kurs","Your next course","دورتك التالية","Твой следующий курс"],lang)),
-    el("div",{class:"atlas-next"},link([el("h2",{},next.title),el("p",{},next.outcome),arrow()],"#course/"+next.id,"lesson-card")));
-  section.append(explore);
+  const [,formatRoute,stationId] = route();
+  const inFlight = !formatRoute || formatRoute==="station";
+  const section = el("section",{class:"section atlas"+(inFlight?" atlas-flight":"")},
+    formatRoute==="station" && stationId ? null : el("h1",{class:inFlight?"atlas-flight-heading":null},inFlight ?
+      word(["Lernuniversum","Learning universe","كون التعلّم","Учебная вселенная"],lang) : t("atlas")));
   main.append(section);
-  draw();
+  if (inFlight) disposeView=mountAtlasFlight(section,courseRows,formatRoute==="station" ? stationId : null);
+  else section.append(link(word(["Zum Lernuniversum","Explore the universe","إلى كون التعلّم","В учебную вселенную"],lang),"#atlas","text-link"));
+  if (formatRoute!=="station") {
+    section.append(explore);
+    draw();
+  }
 }
 const profileGlyphs=["🪐","🦊","🦉","🐋","⭐","🍃","🌙","🤖"];
 function profilePortrait(identity) {
@@ -504,31 +569,25 @@ function profileView() {
     onImported:()=>render(false)});
   main.append(panel);
   if(state.kind==="guest")walletChoicesUpdate?.();
-  let disposeNotebook,disposeOffline;
+  let disposeOffline;
   if(!needsCharacter){
-    const notebookHost=el("div",{}),offlineHost=el("div",{});
+    const offlineHost=el("div",{});
     const data=el("details",{class:"profile-secondary"});
     const settings=el("div",{class:"profile-settings"},
-      el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved"))),
+      el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved")),el("span",{dir:"auto"},number(state.xp)+" XP")),
       el("p",{},t("localHelp")),state.persistent?null:el("p",{role:"status"},t("nosave")),
       el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),
-      notebookHost,offlineHost);
+      offlineHost);
     if(state.kind==="guest")settings.prepend(editorDisclosure);
     data.append(el("summary",{},pt("data")),settings);panel.append(data);
     let dataMounted=false;
     data.addEventListener("toggle",()=>{
       if(!data.isConnected || !data.open || dataMounted)return;
       dataMounted=true;
-      const entries=[
-        ...lessons.map(item=>({id:"game/"+item.id,title:local(item.title),href:"#play/"+encodeURIComponent(item.id)})),
-        ...library.map(item=>notebookEntry(item,"read")),
-        ...labEntries.map(item=>notebookEntry(item,"lab"))
-      ];
-      disposeNotebook=mountHeft(notebookHost,profile,lang,entries);
       disposeOffline=mountOffline(offlineHost,lang);
     });
   }
-  disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeCard?.();disposeNotebook?.();};
+  disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeCard?.();};
 }
 let renderVersion = 0;
 async function render(focus=false) {
@@ -537,8 +596,13 @@ async function render(focus=false) {
   disposeView=null;
   const [page,id,sub] = route();
   const fromRoom = view==="room";
+  const originStation=openAtlasDock;
+  openAtlasDock=null;
+  if (page==="course" && originStation==="course/"+id) {
+    history.replaceState({...history.state,returnToStation:originStation},"");
+  }
   if(view==="profile" && page!=="profile")walletChooserOpen=false;
-  view=page||"home";
+  view=page||"atlas";
   const inQuestRoom=view==="course" && (QUEST_TRACK_IDS.includes(id) || id==="beobachtung");
   document.body.classList.toggle("in-quest-room",inQuestRoom);
   document.body.classList.toggle("on-quest-deck", view==="home" || (view==="course" && !id) || inQuestRoom);
@@ -579,7 +643,8 @@ async function render(focus=false) {
         return;
       }
       if (version !== renderVersion) return;
-      disposeView = mount(main,{el,button,link,lang,track:id,section:id,profile,library});
+      disposeView = mount(main,{el,button,link,lang,track:id,section:id,profile,library,
+        returnToStation:history.state?.returnToStation==="course/"+id ? "course/"+id : null});
     } else home();
   }
   else if(view==="world")subjectPage(id);
@@ -593,7 +658,7 @@ async function render(focus=false) {
       classroomKey=deskKey;
       roomController?.hide();
       const mode=view==="play"?"game":view;
-      classroom ??= mountClassroom(main,{entry,lang,title:local(entry.title),mode,profile,el,approach:fromRoom,notebookEntry:notebookEntry(entry,mode)});
+      classroom ??= mountClassroom(main,{entry,lang,mode,el,approach:fromRoom,stationId:learningStation(entry,mode).id});
       classroom.show();
       if(fromRoom && lastDeskKey===deskKey){ if(focus)headingFocus();return; }
       lastDeskKey=deskKey;
@@ -621,7 +686,13 @@ async function render(focus=false) {
   }
   else if(view==="profile")profileView();
   else {view="home";home();}
-  if(focus){window.scrollTo(0,0);headingFocus();}
+  if(focus){
+    window.scrollTo(0,0);
+    const dockTitle=main.querySelector(".universe-station h1");
+    if (dockTitle) {dockTitle.tabIndex=-1;dockTitle.focus({preventScroll:true});}
+    else if (view==="atlas" && originStation && !id) main.querySelector(".uf-enter")?.focus({preventScroll:true});
+    else headingFocus();
+  }
 }
 document.querySelector("#skip").addEventListener("click",e=>{e.preventDefault();main.focus();});
 chooser.addEventListener("change",()=>{

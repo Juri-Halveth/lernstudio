@@ -66,6 +66,38 @@ export async function readingPreview(entry, lang) {
   const text = parts.map(p => typeof p === "number" ? translatedPart(pack.words[p],language,entry.id) : p.code ?? p.literal ?? p).join(" ").trim();
   return {lang:language,text,caption:question ? "sampleQuestion" : "samplePassage"};
 }
+// The reader and the station notebook use identical blocks, answer keys and source indices.
+export async function readingEdition(entry, {lang, original = false, arabic = lang === "ar", local = value => value[lang]}) {
+  const replacement = replacementFor(entry.id);
+  const ar = arabic && !original && arabicEditions[entry.id];
+  let blocks, words = [];
+  if(replacement){
+    const r=replacement;
+    blocks=[{text:[{literal:local(r.intro)}]},...r.questions.map(q=>({question:[{literal:local(q.prompt)}],choices:q.choices.map(c=>[{literal:local(c)}]),correct:q.correct,explanation:[{literal:local(q.explanation)}]}))];
+  }else if(ar){
+    blocks=[{text:[{literal:ar.intro}]},...ar.sections.map(x=>x.text?{text:[{literal:x.text}]}:{question:[{literal:x.question}],choices:x.choices.map(c=>[{literal:c}]),correct:x.correct,explanation:[{literal:x.explanation}]})];
+    if(entry.track==="matheanfassen"){
+      const plots=(await load(entry.track)).entries[entry.id].filter(b=>b.plot);
+      blocks.push(...plots);
+    }
+  }else{
+    const data=await load(entry.track);
+    words=data.words;
+    blocks=data.entries[entry.id+(original?"/portal":"")];
+    if(!blocks?.length) throw Error("ENTRY");
+  }
+  if(entry.id==="py-0-1" && !original){
+    // The pinned reading source mentions a remote Python runtime that this
+    // edition does not load. The local exercise below states its exact scope.
+    blocks=blocks.filter(block=>!block.text?.some(part=>typeof part==="number" &&
+      words[part]?.[0]?.includes("Beim allerersten Python-Start")));
+    const sample=blocks.findIndex(block=>typeof block.sample==="string" && block.sample.includes("print"));
+    const position=sample>=0?sample+1:Math.min(2,blocks.length);
+    blocks=[...blocks.slice(0,position),{pythonPractice:true},...blocks.slice(position)];
+  }
+  return {blocks, words, editionId:original?"portal":ar?"arabic":"standard"};
+}
+
 export function readLesson(container,entry,variant,{el,button,link,t,local,lang,profile,focus,projection}){
   const L=key=>rows[key][["de","en","ar","ru"].indexOf(lang)];
   const replacement=replacementFor(entry.id);
@@ -75,40 +107,16 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
   async function display(){
     const current=++generation;
     root.replaceChildren(el("p",{role:"status"},L("pending")));
-    let blocks,words=[],flavour;
-    const ar=!de&&lang==="ar"&&!original&&arabicEditions[entry.id];
+    let blocks, words, editionId;
     try{
-      if(replacement){
-        const r=replacement;
-        blocks=[{text:[{literal:local(r.intro)}]},...r.questions.map(q=>({question:[{literal:local(q.prompt)}],choices:q.choices.map(c=>[{literal:local(c)}]),correct:q.correct,explanation:[{literal:local(q.explanation)}]}))];
-        flavour=L("adapted");
-      }else if(ar){
-        blocks=[{text:[{literal:ar.intro}]},...ar.sections.map(x=>x.text?{text:[{literal:x.text}]}:{question:[{literal:x.question}],choices:x.choices.map(c=>[{literal:c}]),correct:x.correct,explanation:[{literal:x.explanation}]})];
-        if(entry.track==="matheanfassen"){
-          const plots=(await load(entry.track)).entries[entry.id].filter(b=>b.plot);
-          blocks.push(...plots);
-        }
-        flavour=L("arEdition");
-      }else{
-        const data=await load(entry.track);
-        blocks=data.entries[entry.id+(original?"/portal":"")];
-        if(!blocks?.length) throw Error("ENTRY");
-        words=data.words;flavour=original?t("original"):L("theory");
-      }
+      ({blocks, words, editionId} = await readingEdition(entry, {lang, original, arabic:!de && lang==="ar", local}));
     }catch{
       if(root.isConnected)root.replaceChildren(el("p",{role:"alert"},L("fail")),button(L("retry"),display));
       return;
     }
     if(!root.isConnected||current!==generation)return;
-    if(entry.id==="py-0-1" && !original){
-      // The pinned reading source mentions a remote Python runtime that this
-      // edition does not load. The local exercise below states its exact scope.
-      blocks=blocks.filter(block=>!block.text?.some(part=>typeof part==="number" &&
-        words[part]?.[0]?.includes("Beim allerersten Python-Start")));
-      const sample=blocks.findIndex(block=>typeof block.sample==="string" && block.sample.includes("print"));
-      const position=sample>=0?sample+1:Math.min(2,blocks.length);
-      blocks=[...blocks.slice(0,position),{pythonPractice:true},...blocks.slice(position)];
-    }
+    const ar=editionId==="arabic";
+    const flavour=replacement?L("adapted"):ar?L("arEdition"):original?t("original"):L("theory");
     const parts=(values,wrap="span")=>{
       const node=el(wrap,de?{lang:"de",dir:"ltr"}:{dir:"auto"});
       values.forEach((v,i)=>{
@@ -172,7 +180,6 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       bar.append(button(de?L("edition"):L("origin"),()=>{de=!de;display();},"tab"));root.append(bar);
     }
     const savedChecks=new Set(profile.snapshot().checklist[lessonKey]?.checks||[]);
-    const editionId=original?"portal":ar?"arabic":"standard";
     const marker=i=>"read-view-v1-"+editionId+"-"+entry.revision+"-"+i;
     const known=new Set([0]);
     let frontier=0;

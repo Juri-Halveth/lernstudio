@@ -5,6 +5,8 @@ import { QUEST_TRACK_IDS, getQuestCampaign, getJourneyStages, checkQuestStep } f
 
 const arrivalIds = new Set([...QUEST_TRACK_IDS, "beobachtung"].flatMap(track =>
   getJourneyStages(track).map(stage => track + "/" + stage.id)));
+const journalStations = new Set([...QUEST_TRACK_IDS, "beobachtung"].map(track => "course/" + track)
+  .concat(["workshop/parents", "workshop/recipes", "workshop/wallet-lab"]));
 const questSteps = new Map();
 function stepsFor(track, lang) {
   const key = track + "/" + lang;
@@ -384,7 +386,8 @@ export function createProfile(options = {}) {
     }
   }
   function editNotebook(kind, id, value, item) {
-    if (disposed || !(requirements.has(id) || workbench?.hasLab(id))) throw notebookError();
+    if (disposed || !(requirements.has(id) || workbench?.hasLab(id) ||
+        (kind !== "item" && journalStations.has(id)))) throw notebookError();
     const key = [kind, id, ...(item === undefined ? [] : [item])].join("|");
     writeNotebook(key, value);
     return notify();

@@ -77,7 +77,7 @@ function describeAnswer(step, answer, format) {
   return String(answer);
 }
 
-export function mountQuestRoom(container, {el, button, link, lang, track, profile}) {
+export function mountQuestRoom(container, {el, button, link, lang, track, profile, returnToStation}) {
   const doc = container.ownerDocument;
   const campaign = getQuestCampaign(track, lang);
   const journeys = getJourneyStages(track, lang);
@@ -95,7 +95,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   const attemptPreference = copyAttemptPreference(doc,lang,true);
 
   const {consolePanel, lookAt, writeText, project, stageLesson, showSummary, dispose} = mountQuestChamber(container,{
-    el, button, link, lang, track, initialStation:station,
+    el, button, link, lang, track, returnToStation, initialStation:station,
     onArrive:id => profile.markArrival(track,id),
     onLook:(next,focus) => { station = next; draw(focus); }
   });

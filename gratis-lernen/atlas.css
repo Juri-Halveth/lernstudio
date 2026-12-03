@@ -259,16 +259,15 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
   .profile-stage.is-creating .character-grid{margin-top:0}
 }
 
-/* The atlas begins with one usable next step. Search and the full catalog stay available on demand. */
-.atlas-next-label{margin:1rem 0 .6rem;color:var(--muted);font-weight:700}
-.atlas-next .lesson-card{
-  max-width:620px;min-height:165px;
-  color:var(--ink);background-color:var(--sheet);
-  background-image:linear-gradient(125deg,color-mix(in srgb,var(--sheet) 92%,var(--violet)),var(--sheet));
-  border-color:var(--violet);box-shadow:0 12px 30px #25184612;
-}
-.atlas-next .lesson-card p{color:var(--ink);font-size:1rem;line-height:1.55}
-.atlas-next .lesson-card:focus-visible{outline:3px solid var(--violet);outline-offset:4px}
+.atlas-flight {padding-block:clamp(.65rem,2vw,1.5rem) 2rem}
+.atlas-flight-heading {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.atlas-scene {position:relative;min-width:0}
+.atlas-scene.is-docked {isolation:isolate;border-radius:1.15rem;overflow:hidden;background:#0a1422}
+.is-docked .atlas-flight-host {position:absolute;inset:0;z-index:-1;pointer-events:none}
+.is-docked .universe-flight,.is-docked .uf-stage {height:100%;border:0}
+.is-docked :is(.uf-top,.uf-info,.uf-help,.uf-sr) {display:none}
+.atlas-station-host {padding:clamp(.55rem,2vw,1.5rem);min-width:0}
+.atlas-station-host .universe-station {margin:0 auto}
 .atlas-explore{max-width:900px;margin-top:1.2rem;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
 .atlas-explore>summary{cursor:pointer;list-style:none;padding:1rem 1.2rem;font-weight:700;color:var(--violet)}
 .atlas-explore>summary::-webkit-details-marker{display:none}
@@ -300,5 +299,5 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
 .course-output samp {background:var(--paper);color:var(--ink);border-inline-start:3px solid var(--violet)}
 .course-nav {margin-block:1rem}
 .course-desk .text-link {margin-inline-start:.85rem}
-@media(max-width:650px){.atlas-next .lesson-card{min-height:0}.atlas-explore>summary{padding:.8rem 1rem}.atlas-explore-body{padding:0 1rem 1rem}}
+@media(max-width:650px){.atlas-explore>summary{padding:.8rem 1rem}.atlas-explore-body{padding:0 1rem 1rem}}
 

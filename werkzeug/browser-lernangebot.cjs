@@ -152,6 +152,80 @@ async function checkCatalog(browser, campus, lang, width, catalog) {
   }
 }
 
+async function checkStationJourney(browser, campus) {
+  const {arrival} = await import("../gratis-lernen/arrival.mjs");
+  const context = await browser.newContext({locale:"de",reducedMotion:"reduce",viewport:{width:375,height:812}});
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror",error=>errors.push(error.message));
+  const destination = new URL(campus);
+  destination.searchParams.set("lang","de");
+  const note = page.locator(".station-journal-note");
+  const personal = page.locator('[data-station-mark="personal"]');
+  const green = page.locator('[data-station-mark="system"]');
+  const at = async hash => {
+    destination.hash=hash;
+    await page.goto(destination.href);
+  };
+  try {
+    await at("");
+    await page.locator(".uf-enter").click();
+    await page.locator(".station-journal-learn").click();
+    await page.locator(".quest-exit").click();
+    await note.waitFor();
+    assert.match(page.url(), /#atlas\/station\/course%2F/);
+    await at("#atlas/station/"+encodeURIComponent("game/"+arrival.id));
+    await personal.check();
+    await note.fill("Ich habe zwei Signale verglichen.");
+    const secondView = await context.newPage();
+    await secondView.goto(page.url());
+    await secondView.locator(".station-journal-back").click();
+    await secondView.locator(".uf-personal").waitFor();
+    assert.equal(await secondView.locator(".uf-system").count(),0);
+    assert.equal(await green.getAttribute("data-active"),"false");
+    await page.reload();
+    assert.equal(await note.inputValue(),"Ich habe zwei Signale verglichen.");
+    assert.equal(await personal.isChecked(),true);
+    await page.locator(".station-journal-back").click();
+    await page.locator(".uf-personal").waitFor();
+    assert.equal(await page.locator(".uf-system").count(),0);
+    await page.locator(".uf-note").waitFor();
+    await page.locator(".uf-enter").click();
+    await page.locator(".station-journal-learn").click();
+    for (const q of arrival.questions) {
+      const buttons = page.locator(".choices button");
+      await buttons.nth((q.correct+1)%q.choices.length).click();
+      await buttons.nth(q.correct).click();
+      await page.locator(".feedback button").click();
+    }
+    await page.locator(".done-scene a").click();
+    await page.locator('[data-station-mark="system"][data-active="true"]').waitFor();
+    await secondView.locator(".uf-system").waitFor();
+    await secondView.close();
+    assert.equal(await personal.isChecked(),true);
+    if (process.env.ATLAS_RECEIPT_DIR) {
+      const file=require("node:path").resolve(process.env.ATLAS_RECEIPT_DIR,"stationshaken.png");
+      await page.locator(".universe-station").screenshot({path:file});
+    }
+    await personal.uncheck();
+    await page.locator(".station-journal-back").click();
+    await page.locator(".uf-system").waitFor();
+    assert.equal(await page.locator(".uf-personal").count(),0);
+    await page.locator(".uf-note").waitFor();
+    await page.locator(".uf-next").click();
+    await page.locator(".uf-enter").click();
+    assert.equal(await note.inputValue(),"");
+    await at("#read/py-0-1");
+    await page.locator(".lesson-monitor").waitFor();
+    assert.equal(await page.locator(".station-journal-note,.lesson-notebook").count(),0);
+    await at("#profile");
+    await page.locator(".profile-secondary").filter({hasText:"Profil & Daten"}).locator("summary").first().click();
+    assert.equal(await page.locator("textarea").count(),0);
+    assert.deepEqual(errors,[]);
+    console.log("OK · Flug, Kursrückkehr, persönlicher Haken, echte Aufgabenprüfung, getrennte Notizen und Neuladen");
+  } finally { await context.close(); }
+}
+
 async function main() {
   const [catalog, quests, arabic, copy] = await Promise.all([
     import("../gratis-lernen/catalog/index.mjs"), import("../gratis-lernen/catalog/quests.mjs"),
@@ -167,6 +241,7 @@ async function main() {
       const [address] = await once(server.stdout,"data");
       campus = new URL("/gratis-lernen/",address.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]);
     }
+    await checkStationJourney(browser,campus);
     for (const [lang, width] of Object.entries(viewportByLanguage)) {
       await checkCatalog(browser, campus, lang, width, { ...catalog, ...quests, label:copy.label, arabicEditions: arabic.arabicEditions });
       console.log(`OK ${lang} · ${width}px`);
