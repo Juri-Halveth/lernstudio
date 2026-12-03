@@ -5,6 +5,7 @@ import {build} from "./build-move-pages.mjs";
 import {mkdtemp,readFile,readdir,rm} from "node:fs/promises";
 import {join} from "node:path";
 import {tmpdir} from "node:os";
+import {pathToFileURL} from "node:url";
 
 const root="https://juri-halveth.github.io/";
 test("The transition workflow only builds packages and verifies the domain", async () => {
@@ -43,7 +44,19 @@ test("Both historical addresses produce only a transfer page and recovery depend
       assert.ok(html.includes('content="no-referrer"'));
       const names=(await readdir(out,{recursive:true})).map(n=>n.replaceAll("\\","/"));
       assert.ok(names.includes("gratis-lernen/pages-umzug.mjs"));assert.ok(names.includes("gratis-lernen/vendor/wallet-verifier.mjs"));
-      assert.ok(!names.some(n=>/\b(?:ui|reader|room|expedition|curriculum|app)\.(?:mjs|js)$|reading\/|\/catalog\//.test(n)));
+      assert.deepEqual(names.filter(n=>n.includes("/catalog/")).sort(),[
+        "course","quest-bash","quest-computer","quest-fields","quest-fusion","quests"
+      ].map(name=>"gratis-lernen/catalog/"+name+".mjs"));
+      assert.ok(!names.some(n=>/\b(?:ui|reader|room|expedition|curriculum|app)\.(?:mjs|js)$|reading\//.test(n)));
+      const {createProfile}=await import(pathToFileURL(join(out,"gratis-lernen/profile.mjs")).href);
+      const source=createProfile(), restored=createProfile();
+      try{
+        source.complete("arrival");
+        assert.equal(source.recordQuestStep("bash","bash-location","pwd","en"),true);
+        restored.importProgress(source.exportProgress());
+        assert.deepEqual(restored.snapshot().completed,["arrival"]);
+        assert.deepEqual(restored.questProgress("bash").answers,[{stepId:"bash-location",answer:"pwd",lang:"en"}]);
+      }finally{source.dispose();restored.dispose();}
       assert.ok((await readFile(join(out,"gratis-lernen/offline-worker.js"),"utf8")).includes("registration.unregister()"));
     }
   }finally{await rm(temp,{recursive:true,force:true});}

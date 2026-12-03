@@ -20,7 +20,14 @@ WORKER = "gratis-lernen/offline-worker.js"
 def worker_binding(offline_id):
     if not re.fullmatch(r"[a-f0-9]{64}", offline_id):
         raise ValueError("Invalid offline edition identity")
-    return b'self.LERNSTUDIO_OFFLINE_EDITION="' + offline_id.encode("ascii") + b'";\n'
+    return b'"use strict";\nself.LERNSTUDIO_OFFLINE_EDITION="' + offline_id.encode("ascii") + b'";\n'
+
+
+def worker_source(published, offline_id):
+    binding = worker_binding(offline_id)
+    if not published.startswith(binding):
+        raise ValueError("Offline worker is not bound to this edition.")
+    return published[len(binding):]
 
 
 def release_marker(files, source, layout):

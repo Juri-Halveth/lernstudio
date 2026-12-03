@@ -21,7 +21,7 @@ function build(dist) {
   if(assets.length>180||assets.some(a=>a[2]>8*1024*1024)||assets.reduce((n,a)=>n+a[2],0)>24*1024*1024) throw Error("Offline edition exceeds storage budget");
   const edition={schema:"gratis-lernen/offline/v1",id:digest(JSON.stringify(assets)),assets};
   const worker=fs.readFileSync(path.join(__dirname,"../gratis-lernen/offline-worker.js"));
-  const binding=Buffer.from('self.LERNSTUDIO_OFFLINE_EDITION="'+edition.id+'";\n');
+  const binding=Buffer.from('"use strict";\nself.LERNSTUDIO_OFFLINE_EDITION="'+edition.id+'";\n');
   fs.writeFileSync(path.join(dir,"offline-worker.js"),Buffer.concat([binding,worker]));
   fs.writeFileSync(path.join(dir,"offline-edition.json"),JSON.stringify(edition)+"\n");
   return edition;

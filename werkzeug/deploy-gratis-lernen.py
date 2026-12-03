@@ -32,16 +32,13 @@ def digest(blob):
 
 
 def check_source(files, names, source, root=ROOT):
-    local_match = all((root / name).read_bytes() == files[name] for name in names)
     if source["sourceState"] == "BASE_WITH_LOCAL_CHANGES":
-        if not local_match:
+        if not all((root / name).read_bytes() == files[name] for name in names):
             raise ValueError("This local edition differs from the current worktree.")
         return
     revision = source["sourceCommit"]
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=root)
-    if local_match and git("rev-parse","HEAD").decode().strip() == revision and not git("status","--porcelain").strip():
-        return
     # A Windows checkout may legitimately use CRLF while the published GitHub
     # artifact contains LF. Compare the entire set to the named Git objects;
     # permitting per-file newline normalization would also admit mixed editions.
@@ -76,10 +73,8 @@ def archive_files(path, expected, commit):
     if commit and source != {"sourceCommit": commit, "sourceState": "COMMIT"}:
         raise ValueError("Domain edition is not the selected clean commit.")
     worker = PACKER["WORKER"]
-    binding = PACKER["worker_binding"](json.loads(files[PACKER["OFFLINE"]])["id"])
-    if not files[worker].startswith(binding):
-        raise ValueError("Offline worker is not bound to this edition.")
-    check_source({**files, worker: files[worker][len(binding):]}, names, source)
+    template = PACKER["worker_source"](files[worker], json.loads(files[PACKER["OFFLINE"]])["id"])
+    check_source({**files, worker: template}, names, source)
     payload = {name: data for name, data in files.items() if name != PACKER["MARKER"]}
     if PACKER["release_marker"](payload, source, "domain") != files[PACKER["MARKER"]]:
         raise ValueError("Public release marker does not bind this archive.")

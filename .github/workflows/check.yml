@@ -37,6 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the offline upgrade starts from a pinned previous release
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
@@ -60,6 +61,10 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
         run: node werkzeug/browser-gratis-offline.cjs
+      - name: Upgrade a previously installed edition with the original worker URL
+        env:
+          NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
+        run: node werkzeug/browser-offline-upgrade.cjs
       - name: Operate the signal circuit in all four languages
         env:
           NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules

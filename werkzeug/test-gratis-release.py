@@ -101,17 +101,27 @@ class ReleaseTest(unittest.TestCase):
                 return subprocess.check_output(["git",*args],cwd=root)
             git("init","-q")
             git("config","core.autocrlf","false")
-            (root/"lesson.txt").write_bytes(b"course\n")
-            git("add","--","lesson.txt")
+            (root/".gitattributes").write_bytes(b"lesson.txt text eol=crlf\n")
+            (root/"lesson.txt").write_bytes(b"course\r\n")
+            git("add","--",".gitattributes","lesson.txt")
             git("-c","user.name=Local test","-c","user.email=test@example.invalid","commit","-qm","fixture")
             revision = git("rev-parse","HEAD").decode().strip()
             source = {"sourceState":"COMMIT","sourceCommit":revision}
-            (root/"lesson.txt").write_bytes(b"course\r\n")
+            self.assertEqual(git("status","--porcelain").strip(), b"")
             files={"lesson.txt":b"course\n"}
             MOD["check_source"](files, list(files), source, root)
             for other in (b"course\r\n", b"course \n"):
                 with self.assertRaisesRegex(ValueError,"Git source"):
                     MOD["check_source"]({"lesson.txt":other},list(files),source,root)
+
+    def test_worker_binding_matches_only_its_exact_offline_edition(self):
+        packer = MOD["PACKER"]
+        template = b'"use strict";\n// worker source\r\n'
+        published = packer["worker_binding"](REV) + template
+        self.assertEqual(packer["worker_source"](published, REV), template)
+        for invalid in (template, b" " + published, packer["worker_binding"]("b" * 64) + template):
+            with self.assertRaisesRegex(ValueError, "not bound"):
+                packer["worker_source"](invalid, REV)
 
     def route(self,ftp,action="activate",baseline=None):
         with patch.dict(MOD,public=ftp.public):

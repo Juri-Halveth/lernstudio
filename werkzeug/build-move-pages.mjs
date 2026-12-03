@@ -6,7 +6,12 @@ import {practical} from "../gratis-lernen/practical.mjs";
 import {arrival} from "../gratis-lernen/arrival.mjs";
 
 const root=resolve(dirname(fileURLToPath(import.meta.url)),"..");
-const recovery=["umzug.html","pages-umzug.mjs","profile.mjs","profile-data.mjs","vendor/wallet-verifier.mjs","vendor/wallet-verifier-LICENSE.txt"];
+// Recovery reads the same saved profile and validates its course records with the same rules as the campus.
+const recovery=[
+  "umzug.html","pages-umzug.mjs","profile.mjs","profile-data.mjs","course-practice.mjs","quest-frames.mjs",
+  "catalog/course.mjs","catalog/quests.mjs","catalog/quest-fields.mjs","catalog/quest-bash.mjs",
+  "catalog/quest-computer.mjs","catalog/quest-fusion.mjs","vendor/wallet-verifier.mjs","vendor/wallet-verifier-LICENSE.txt"
+];
 const pages=["index.html","studio.html","404.html","gratis-lernen/index.html","eltern/index.html","ath/index.html","big-bang/index.html","big-bang/canonical.html"];
 const msg={
   de:["Der Lernort ist umgezogen.","Weiter zu gratis-lernen.de","Lernstand auf diesem Gerät sichern"],
