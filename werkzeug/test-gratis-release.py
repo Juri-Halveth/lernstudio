@@ -114,6 +114,31 @@ class ReleaseTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,"Git source"):
                     MOD["check_source"]({"lesson.txt":other},list(files),source,root)
 
+    def test_clean_windows_package_rebuilds_offline_hashes_from_git(self):
+        packer = MOD["PACKER"]
+        names = ["gratis-lernen/lesson.txt", packer["WORKER"], "expedition.js",
+                 "ath/kursanfang/leviathan-klasse.sh", "ath/quest/README.md",
+                 "ath/quest/animation.sh", "ath/quest/werkstatt.sh"]
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run(["git", "init", "-q"], cwd=root, check=True)
+            (root / ".gitattributes").write_bytes(b"* text eol=crlf\n")
+            for name in names:
+                dest = root / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                dest.write_bytes(b"course\r\n")
+            subprocess.run(["git", "add", "."], cwd=root, check=True)
+            subprocess.run(["git", "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                            "commit", "-qm", "test"], cwd=root, check=True)
+            files, manifest = packer["committed_edition"](names, "HEAD", root)
+            self.assertEqual((root / names[0]).read_bytes(), b"course\r\n")
+            self.assertEqual(files[names[0]], b"course\n")
+            self.assertEqual(packer["worker_source"](files[packer["WORKER"]],
+                             packer["offline_index"](files)["id"]), b"course\n")
+            packer["check_offline"](files, manifest)
+            with self.assertRaisesRegex(ValueError, "offline index"):
+                packer["check_offline"]({**files, names[0]: b"course\r\n"}, manifest)
+
     def test_worker_binding_matches_only_its_exact_offline_edition(self):
         packer = MOD["PACKER"]
         template = b'"use strict";\n// worker source\r\n'

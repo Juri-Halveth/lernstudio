@@ -83,16 +83,30 @@ def verify_local_links(files):
                 raise ValueError(f"Domain package is missing {target} linked from {name}")
 
 
-def check_offline(files, offline_bytes):
-    offline = json.loads(offline_bytes)
+def offline_index(files):
     entries = [[name.removeprefix("gratis-lernen/"), hashlib.sha256(files[name]).hexdigest(), len(files[name])]
                for name in sorted(files) if name.startswith("gratis-lernen/") and name != "gratis-lernen/offline-worker.js"]
     linked = ("expedition.js", "ath/kursanfang/leviathan-klasse.sh",
               "ath/quest/README.md", "ath/quest/animation.sh", "ath/quest/werkstatt.sh")
     entries[:0] = [["../" + name, hashlib.sha256(files[name]).hexdigest(), len(files[name])] for name in linked]
-    if (offline.get("schema") != "gratis-lernen/offline/v1" or offline.get("assets") != entries
-            or offline.get("id") != hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()):
+    identity = hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()
+    return {"schema": "gratis-lernen/offline/v1", "id": identity, "assets": entries}
+
+
+def check_offline(files, offline_bytes):
+    if json.loads(offline_bytes) != offline_index(files):
         raise ValueError("The offline index is stale or does not bind exactly the learning assets")
+
+
+def committed_edition(names, commit, root=ROOT):
+    # Checkout filters can change line endings. Publish the exact Git blobs and
+    # derive the cache identity from the same bytes the browser will receive.
+    files = {name: subprocess.check_output(["git", "cat-file", "blob", f"{commit}:{name}"], cwd=root)
+             for name in names}
+    index = offline_index(files)
+    files[WORKER] = worker_binding(index["id"]) + files[WORKER]
+    encoded = (json.dumps(index, separators=(",", ":")) + "\n").encode()
+    return files, encoded
 
 
 def domain_entry(source, commit):
@@ -123,8 +137,10 @@ def build(output):
         files[name] = source
 
     check_offline(files, offline_bytes)
-    files[OFFLINE] = offline_bytes
     revision = source_state()
+    if revision["sourceState"] == "COMMIT":
+        files, offline_bytes = committed_edition(allowed, revision["sourceCommit"])
+    files[OFFLINE] = offline_bytes
     # Keep hash-only navigation at the domain root. Modules use import.meta.url
     # for their own data; ../ath and ../big-bang resolve in both URL layouts.
     files["index.html"] = domain_entry(files["gratis-lernen/index.html"], revision["sourceCommit"])
