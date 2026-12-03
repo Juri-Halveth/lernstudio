@@ -1,4 +1,16 @@
-// Each exercise has one action and one observation the learner can check in its simulation.
+// The working file stays intact. A new input lets the learner predict what the same code will do.
+const pythonCard = {signal:"zztt",kanal:2};
+const nodeCard = {signal:"tztztz",kanal:7};
+const growthProbe = {heights:[9,11],day:2};
+const groupProbe = {observed:20,joined:5,next:12};
+const probes = {
+  "bash-python-run":{card:pythonCard,key:"signal",selector:'["signal"]',file:"lesen.py"},
+  "bash-node-run":{card:nodeCard,key:"kanal",selector:".kanal",file:"kanal.mjs"},
+  "fusion-function":growthProbe,
+  "fusion-rate":groupProbe
+};
+
+// Each exercise has one action followed by a reading or a prediction.
 const cues = {
   "bash-location": [
     ["Mit pwd fragst du: „In welchem Ordner bin ich?“ Tippe pwd und drücke die Eingabetaste (Enter).", "Use pwd to ask “Which folder am I in?” Type pwd and press the Enter key.", "يسأل الأمر pwd: «في أي مجلد أنا؟» اكتب pwd ثم اضغط مفتاح Enter.", "Команда pwd спрашивает: «В какой я папке?» Напечатай pwd и нажми клавишу Enter."],
@@ -30,7 +42,8 @@ const cues = {
   ],
   "bash-python-run": [
     ["Starte lesen.py mit dem Befehl python3 lesen.py.", "Run lesen.py with the command python3 lesen.py.", "شغّل lesen.py بالأمر python3 lesen.py.", "Запусти lesen.py командой python3 lesen.py."],
-    ["Was hat Python ausgegeben?", "What did Python print?", "ماذا أظهر Python؟", "Что вывел Python?"], "tztztz", "2"
+    ["Die nächste Karte trägt einen anderen Text. Was würde lesen.py jetzt ausgeben?", "The next card carries different text. What would lesen.py print now?", "تحمل البطاقة التالية نصًا مختلفًا. ماذا سيطبع lesen.py الآن؟", "На следующей карточке другой текст. Что теперь выведет lesen.py?"], pythonCard.signal, "tztztz",
+    ["Suche auf der neuen Karte den Schlüssel aus den eckigen Klammern im Code. Lies seinen Wert.", "Find the key from the square brackets on the new card. Read its value.", "ابحث في البطاقة الجديدة عن المفتاح المكتوب بين القوسين المربعين في الشيفرة واقرأ قيمته.", "Найди на новой карточке ключ из квадратных скобок в коде. Прочитай его значение."]
   ],
   "bash-node-file": [
     ["Setze hinter dem Punkt den Feldnamen für die Kanalnummer ein.", "After the dot, enter the field name for the channel number.", "اكتب بعد النقطة اسم حقل رقم القناة.", "После точки введи имя поля с номером канала."],
@@ -38,7 +51,8 @@ const cues = {
   ],
   "bash-node-run": [
     ["Starte kanal.mjs mit dem Befehl node kanal.mjs.", "Run kanal.mjs with the command node kanal.mjs.", "شغّل kanal.mjs بالأمر node kanal.mjs.", "Запусти kanal.mjs командой node kanal.mjs."],
-    ["Was hat Node ausgegeben?", "What did Node print?", "ماذا أظهر Node؟", "Что вывел Node?"], "2", "tztztz"
+    ["Der Kanal wechselt. Welche Zahl würde kanal.mjs für diese Karte ausgeben?", "The channel changes. Which number would kanal.mjs print for this card?", "تغيّرت القناة. أيّ عدد سيطبعه kanal.mjs لهذه البطاقة؟", "Канал сменился. Какое число выведет kanal.mjs для этой карточки?"], String(nodeCard.kanal), "2",
+    ["Das Wort hinter dem Punkt wählt ein Feld. Welche Zahl steht auf der neuen Karte neben diesem Namen?", "The word after the dot selects a field. Which number is beside that name on the new card?", "تختار الكلمة بعد النقطة حقلًا. أيّ عدد بجوار اسمه في البطاقة الجديدة؟", "Слово после точки выбирает поле. Какое число стоит рядом с этим именем на новой карточке?"]
   ],
   "bash-frames": [
     ["Ersetze OPTION im Beispiel durch --frames und starte das Skript.", "Replace OPTION in the example with --frames and run the script.", "استبدل OPTION في المثال بـ --frames وشغّل السكربت.", "Замени OPTION в примере на --frames и запусти скрипт."],
@@ -93,8 +107,9 @@ const cues = {
     ["Welcher Index liefert den dritten Messwert?", "Which index gives the third measurement?", "أي فهرس يعطي القياس الثالث؟", "Какой индекс возвращает третье измерение?"],"heights[2]","heights[3]"
   ],
   "fusion-function": [
-    ["Stelle Anfangshöhe und Zuwachs so ein, dass dein Modell die drei Messmarken trifft.", "Set the starting height and daily growth so your model matches all three marks.", "اضبط ارتفاع البداية والزيادة اليومية حتى يطابق نموذجك العلامات الثلاث.", "Подбери начальную высоту и суточный прирост, чтобы модель совпала с тремя отметками."],
-    ["Welche Höhe sagt dein Modell für Tag 3 voraus?", "Which height does your model predict for day 3?", "ما الارتفاع الذي يتنبأ به نموذجك لليوم 3؟", "Какую высоту предсказывает модель на день 3?"],"12 mm","10 mm"
+    ["Bring den grünen Stängel an Tag 0 bis zur gelben Messlinie.", "Bring the green stem on day 0 up to its yellow measurement line.", "ارفع الساق الخضراء في اليوم 0 حتى تصل إلى خط القياس الأصفر.", "Подними зелёный стебель в день 0 до жёлтой отметки."],
+    ["Ein zweiter Keimling wächst im Modell jeden Tag gleich viel. Welche Höhe sagst du für Tag 2 voraus?", "A second seedling grows by the same amount each day in this model. What height do you predict for day 2?", "تنمو بادرة ثانية بالمقدار نفسه كل يوم في هذا النموذج. ما الطول الذي تتوقعه لليوم 2؟", "В этой модели второй росток каждый день прибавляет поровну. Какую высоту ты предскажешь на день 2?"],(growthProbe.heights[1]*2-growthProbe.heights[0])+" mm",growthProbe.heights[1]+" mm",
+    ["Vergleiche Tag 0 mit Tag 1. Addiere diesen Unterschied noch einmal zum letzten Messwert.", "Compare day 0 with day 1. Add that difference once more to the last reading.", "قارن اليوم 0 باليوم 1. أضف الفرق مرة أخرى إلى آخر قياس.", "Сравни день 0 с днём 1. Прибавь разницу к последнему измерению ещё раз."]
   ],
   "fusion-layout": [
     ["Ordne die drei Sätze: zuerst die Frage, dann das Messergebnis, zuletzt die Einladung zum Mitmachen.", "Order the three lines: question first, measurement second and invitation last.", "رتّب الجمل الثلاث: السؤال أولًا ثم نتيجة القياس وأخيرًا الدعوة للمشاركة.", "Расставь фразы: сначала вопрос, затем результат измерения, в конце приглашение."],
@@ -103,11 +118,12 @@ const cues = {
   ],
   "fusion-rate": [
     ["5 von 20 Gästen machen mit. Stelle den Regler auf den entsprechenden Prozentwert.", "5 of 20 visitors take part. Move the dial to the matching percentage.", "يشارك 5 من كل 20 زائرًا. اضبط المؤشر على النسبة المئوية المطابقة.", "Участвуют 5 из 20 гостей. Установи соответствующий процент."],
-    ["Wie viele von 100 wären das beim gleichen Anteil?", "With the same share, how many out of 100 would join?", "إذا بقيت النسبة نفسها، كم شخصًا من أصل 100 سيشارك؟", "Сколько из 100 участвовали бы при такой же доле?"],"25","5"
+    ["Die nächste Gruppe hat zwölf Gäste. Wie viele würden beim gleichen Anteil mitmachen?", "The next group has twelve visitors. How many would join at the same rate?", "في المجموعة التالية اثنا عشر زائرًا. كم زائرًا سيشارك إذا بقيت النسبة نفسها؟", "В следующей группе двенадцать гостей. Сколько человек участвовали бы при той же доле?"],String(groupProbe.next*groupProbe.joined/groupProbe.observed),String(groupProbe.joined),
+    ["Beim ersten Mal macht jeder Vierte mit. Teile die zwölf Gäste in Vierergruppen.", "One in every four took part the first time. Split the twelve visitors into groups of four.", "شارك واحد من كل أربعة في المجموعة الأولى. قسّم الزوّار الاثني عشر إلى مجموعات من أربعة.", "В первой группе участвовал каждый четвёртый. Раздели двенадцать гостей на четвёрки."]
   ]
 };
 export function questCue(id,lang) {
   const language={de:0,en:1,ar:2,ru:3}[lang];
-  const [instruction,question,correct,other]=cues[id].map(value=>typeof value==="string"?value:value[language]);
-  return {instruction,question,correct,other};
+  const [instruction,question,correct,other,retry]=cues[id].map(value=>typeof value==="string"?value:value[language]);
+  return {instruction,question,correct,other,retry,probe:probes[id]};
 }

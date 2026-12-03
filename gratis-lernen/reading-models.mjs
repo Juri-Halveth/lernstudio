@@ -385,6 +385,30 @@ export function readingModel(entry, lang) {
   };
 }
 
+// Challenge the learner with a single changed input in their own solved setup.
+// Compare the same localized readouts that the instrument actually displays.
+export function modelPrediction(model, values, round=0) {
+  const baseline=model.evaluate(values).display;
+  for (let i=0;i<model.parameters.length;i++) {
+    const p=model.parameters[(round+i)%model.parameters.length];
+    const from=values[p.id];
+    const alternatives=[];
+    for (const direction of [1,-1]) {
+      for (let to=from+direction*p.step;to>=p.min && to<=p.max;to+=direction*p.step) {
+        const after=model.evaluate({...values,[p.id]:to}).display;
+        if (after!==baseline && !alternatives.some(item=>item.after===after)) alternatives.push({to,after});
+        if (alternatives.length>=3) break;
+      }
+      if (alternatives.length>=3) break;
+    }
+    if (!alternatives.length) continue;
+    const target=alternatives[round%alternatives.length];
+    const choices=[baseline,...alternatives.map(item=>item.after).filter(value=>value!==target.after).slice(0,1)];
+    choices.splice((round+model.key.length)% (choices.length+1),0,target.after);
+    return {parameter:p,from,to:target.to,baseline,after:target.after,choices};
+  }
+}
+
 const visualLabels = {
   visits:["Besuche","Visits","الزيارات","Посещения"], fixed:["Standgebühr","Stall fee","أجرة المنضدة","Аренда места"],
   total:["Umsatz","Revenue","الإيراد","Выручка"], materials:["Material","Materials","المواد","Материалы"],

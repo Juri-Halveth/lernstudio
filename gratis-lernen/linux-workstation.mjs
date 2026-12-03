@@ -1,3 +1,5 @@
+import { questCue } from "./quest-cues.mjs";
+
 // The terminal and Files display the same practice filesystem. Browsing in Files
 // has its own location, just like a file manager beside a shell on a desktop.
 const locales = {de:0,en:1,ar:2,ru:3};
@@ -32,6 +34,7 @@ const labels = {
   switchFolder:["Zum Terminal-Ordner","Go to the terminal folder","إلى مجلد الطرفية","К папке терминала"],
   returnFiles:["Ordnerauswahl anzeigen","Show folder choices","اعرض خيارات المجلد","Показать выбор папок"],
   previous:["Antwort des Terminals","Terminal’s answer","إجابة الطرفية","Ответ терминала"],
+  nextCard:["Neue Signalkarte","New signal card","بطاقة الإشارة الجديدة","Новая карточка сигнала"],
   missingFolder:["Der Ordner fehlt. Lege ihn im Terminal wieder an.","The folder is missing. Create it again in the terminal.","المجلد غير موجود. أعد إنشاؤه في الطرفية.","Папка отсутствует. Создай её снова в терминале."],
   entry:["Bereit","Ready","جاهز","Готово"]
 };
@@ -54,6 +57,7 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
   tip?.classList.add("quest-instruction","lx-tip");
   if(tip && phase===3){tip.classList.add("quest-feedback");tip.dataset.ok="true";tip.setAttribute("role","status");}
   const checkingFiles = phase===2 && folderTasks.has(step.id);
+  const cue = phase === 2 ? questCue(step.id, lang) : null;
   const isEditorTask=step.kind==="typing";
   const mainApp = isEditorTask ? "editor" : "terminal";
   const editorPath=isEditorTask ? session.locationFor(step.id)+"/"+step.fileName : null;
@@ -231,7 +235,11 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
     if(path)state.folder=path;
     const accepted=onReview?.(value);
     if(accepted===false) {
-      state.folder=previous;stat.textContent=t("retry");
+      state.folder=previous;
+      stat.textContent=cue?.retry ?? t("retry");
+      if (cue?.probe?.card) {
+        taskBody.querySelector('[data-key="'+cue.probe.key+'"]')?.setAttribute("data-field-hint","");
+      }
     }
   }
   function referenceLine() {
@@ -286,7 +294,14 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
     taskBody.append(group,stat);
   };
   if(phase===2 && !checkingFiles){
-    if(state.reference.output && !isEditorTask && !evidence)taskBody.append(referenceLine());
+    if(cue.probe?.card) {
+      const {card,selector,file}=cue.probe;
+      taskBody.append(el("section",{class:"lx-transfer-card","aria-label":t("nextCard")},
+        el("strong",{},t("nextCard")),
+        el("code",{dir:"ltr"},file+" · "+selector),
+        el("dl",{dir:"ltr"},Object.entries(card).map(([key,value])=>
+          el("div",{"data-key":key},el("dt",{},key),el("dd",{},JSON.stringify(value)))))));
+    } else if(state.reference.output && !isEditorTask && !evidence)taskBody.append(referenceLine());
     receiptChoices();
     if(evidence)terminalBody.append(evidence);
   }

@@ -1,7 +1,7 @@
 import { getQuestCampaign, getJourneyStages, makeJourneySchedule, checkQuestStep } from "./catalog/quests.mjs";
 import { library } from "./catalog/index.mjs";
 import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
-import { mountQuestChamber } from "./quest-chamber.mjs";
+import { courseReplay, mountQuestChamber } from "./quest-chamber.mjs";
 import { defaultAnswer, makeQuestWidget, laptopView } from "./quest-widgets.mjs";
 import { makeDesktopWidget, desktopResult, firstDesktop } from "./quest-desktop.mjs";
 import { makeWorkshopWidget, workshopResult, workshopAction } from "./quest-workshop.mjs";
@@ -30,7 +30,6 @@ const words = {
   listingResult:["Im Dateifenster ist projekt geöffnet. Die nächste Aufgabe startet dort im Terminal.","Files now shows projekt. Your next terminal exercise starts there.","يعرض مدير الملفات الآن المجلد projekt. سيبدأ تمرين الطرفية التالي فيه.","В файловом менеджере открыта папка projekt. Следующее задание в терминале начнётся в ней."],
   fileSaveFailed:["Die Übungsdatei konnte in diesem Ordner nicht gespeichert werden.","The practice file could not be saved in this folder.","تعذّر حفظ ملف التدريب في هذا المجلد.","Не удалось сохранить учебный файл в этой папке."],
   shellLocation:["Zurück zum Übungsordner mit","Return to the practice folder with","ارجع إلى مجلّد التمرين بالأمر","Вернись в учебную папку командой"],
-  shellTry:["Die Ausgabe steht im Terminal. Probiere jetzt den Befehl aus der Aufgabe.","Your output is in the terminal. Now try the command in the exercise.","ظهر الناتج في الطرفية. جرّب الآن أمر التمرين.","Результат появился в терминале. Теперь попробуй команду из задания."],
   terminalOpen:["Terminal öffnen","Open the terminal","افتح الطرفية","Открыть терминал"],
   inspectComputer:["Rechner und Tastatur ansehen","Explore the computer and keyboard","استكشف الحاسوب ولوحة المفاتيح","Осмотреть компьютер и клавиатуру"],
   deviceOpen:["Laptop benutzen","Use the laptop","استخدم الحاسوب","Открыть ноутбук"],
@@ -66,11 +65,6 @@ const words = {
   continue:["Zur aktuellen Aufgabe","Return to the exercise","ارجع إلى التمرين","Вернуться к упражнению"],
   okay:["Geschafft!","You did it!","أحسنت!","Готово!"],
   booted:["Der Laptop läuft","The laptop is on","الحاسوب يعمل الآن","Ноутбук включён"],
-  wrongPower:["Der Bildschirm bleibt aus. Nimm die letzte Auswahl zurück und versuche es noch einmal.","The screen is still off. Undo your last choice and try again.","بقيت الشاشة مطفأة. تراجع عن آخر اختيار وحاول مجددًا.","Экран пока не включился. Отмени последний выбор и попробуй снова."],
-  wrongChoice:["Das passt noch nicht. Ändere deine Auswahl und versuche es noch einmal.","That doesn't match yet. Change your choices and try again.","لم يطابق اختيارك المطلوب بعد. عدّل اختيارك وحاول مجددًا.","Пока не совпадает. Измени выбор и попробуй ещё раз."],
-  wrongValue:["Die Werte passen noch nicht. Vergleiche sie mit den Angaben und stelle sie neu ein.","The values don’t match yet. Compare them with the instructions and adjust them.","القيم لا تطابق المطلوب بعد. قارنها بالتعليمات وعدّلها.","Значения пока не совпадают. Сверь их с условием и измени настройки."],
-  wrongCommand:["Dieser Befehl erfüllt die Aufgabe noch nicht. Du kannst ihn direkt in der Eingabezeile ändern.","That command doesn't complete the exercise yet. Edit it on the command line and try again.","لم ينفّذ هذا الأمر المطلوب بعد. عدّله في سطر الأوامر وحاول مجددًا.","Эта команда пока не выполняет задание. Исправь её прямо в строке ввода."],
-  wrongText:["Deine Eingabe passt noch nicht. Du kannst sie direkt im Textfeld ändern.","Your answer doesn't match yet. You can edit it in the same field.","الإجابة لا تطابق المطلوب بعد. يمكنك تعديلها في حقل النص نفسه.","Ответ пока не подходит. Исправь его в том же поле."],
   saved:["Im Lernprofil gespeichert.","Saved in your learning profile.","حُفظ في ملفك التعليمي.","Сохранено в учебном профиле."],
   volatile:["Für diese Sitzung gemerkt. Mit dem Download kannst du deine Arbeit behalten.","Kept for this session. Download your work to keep a copy.","حُفظ لهذه الجلسة. نزّل عملك للاحتفاظ بنسخة.","Сохранено на время сеанса. Скачай работу, чтобы оставить себе копию."],
   conflict:["Dein Lernstand hat sich inzwischen geändert. Öffne deine aktuelle Aufgabe.","Your progress has changed. Open your current exercise.","تغيّر تقدّمك. افتح تمرينك الحالي.","Твой прогресс изменился. Открой текущее упражнение."],
@@ -115,7 +109,7 @@ function describeAnswer(step, answer, format) {
   return String(answer);
 }
 
-export function mountQuestRoom(container, {el, button, link, lang, track, profile, returnToStation}) {
+export function mountQuestRoom(container, {el, button, link, lang, track, profile, returnToStation, replayId}) {
   const doc = container.ownerDocument;
   const campaign = getQuestCampaign(track, lang);
   const journeys = getJourneyStages(track, lang);
@@ -123,11 +117,18 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   const t = key => words[key][languageIndex[lang] ?? 0];
   const format = new Intl.NumberFormat(lang).format;
   const progress = () => profile.questProgress(track);
-  const shell = track === "bash" ? createLearningShell({answers:progress().answers,lang}) : null;
+  const records = progress().answers;
+  const replay = courseReplay({link,lang,track},records,"stepId",replayId);
+  if (replay.unavailable) {
+    container.replaceChildren(el("h1",{tabindex:"-1"},replay.unavailableText),replay.back("button"));
+    return;
+  }
+  const startingAnswers = replay.active ? records.slice(0,replay.index) : records;
+  const shell = track === "bash" ? createLearningShell({answers:startingAnswers,lang}) : null;
   let exteriorView;
   const bootState={};
   let inspectionState;
-  let index = progress().answers.length;
+  let index = startingAnswers.length;
   let station = index === schedule.length ? 3 : 0;
   let auxiliary = null;
   let credited = false;
@@ -139,7 +140,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   const attemptPreference = copyAttemptPreference(doc,lang,true);
 
   const {consolePanel, lookAt, writeText, project, stageLesson, showSummary, dispose} = mountQuestChamber(container,{
-    el, button, link, lang, track, returnToStation, initialStation:station,
+    el, button, link, lang, track, returnToStation, replay, initialStation:station,
     onArrive:id => profile.markArrival(track,id),
     onLook:(next,focus) => { station = next; draw(focus); }
   });
@@ -153,7 +154,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     if (!current) {showSummary(3); return;}
     const {step, journey, stageIndex, withinStage} = current;
     stageLesson({id:step.id, title:journey.title, index:stageIndex, stageId:journey.id,
-      station:0, launch, resume:withinStage > 0 || profile.hasArrived(track,journey.id)});
+      station:0, launch, resume:replay.active || withinStage > 0 || profile.hasArrived(track,journey.id)});
   }
   function resume() {
     index = progress().answers.length;
@@ -172,8 +173,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     const {step} = entry();
     const result = checkQuestStep(step,draft);
     if (!result.ok) {
-      const byKind = {terminal:"wrongCommand", typing:"wrongText", dials:"wrongValue"};
-      errorText = t(step.id === "computer-boot" ? "wrongPower" : byKind[step.kind] || "wrongChoice");
+      errorText = result.feedback;
       status.textContent = errorText;
       const instruction=consolePanel.querySelector(".quest-instruction");
       if (instruction) instruction.hidden=true;
@@ -198,7 +198,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     tools.querySelector(".context-copy").append(attemptPreference.label);
     if (track==="computer") tools.append(button(t("inspectComputer"),()=>openExterior(false),"quest-text-link"));
     if (tracksWithFiles.has(track)) tools.append(nativeDownloads());
-    if (index > 0) tools.append(button(t("log"),() => {auxiliary="log";draw(true);},"quest-text-link"));
+    if (index > 0 && !replay.active) tools.append(button(t("log"),() => {auxiliary="log";draw(true);},"quest-text-link"));
     return tools;
   }
   function exportLog() {
@@ -248,7 +248,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       primary(t("continue"),returnToExercise));
   }
   function sceneContext() {
-    const {answers} = progress();
+    const answers = replay.active ? startingAnswers : progress().answers;
     const noteText = answers.find(row => row.stepId === "computer-edit")?.answer;
     return {el, button, t, format, lang, noteText, answers, shell};
   }
@@ -327,7 +327,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     const status=el("p",{class:"quest-feedback",role:"status"});
     for (const value of reviewChoices(cue)) {
       choices.append(button(value,()=>{
-        if (value!==cue.correct) status.textContent=t("retryResult");
+        if (value!==cue.correct) status.textContent=cue.retry ?? t("retryResult");
         else acceptReading();
       },"quest-button quest-result-pick"));
     }
@@ -338,7 +338,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   }
   function acceptReading() {
     const {step}=entry();
-    if (!credited && !profile.recordQuestStep(track,step.id,draft,lang)) {
+    if (!replay.active && !credited && !profile.recordQuestStep(track,step.id,draft,lang)) {
       consolePanel.replaceChildren(title(t("conflict")),primary(t("continue"),resume)); return false;
     }
     credited=true;
@@ -347,6 +347,10 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   }
   function transferControls(host) {
     const {step}=entry();
+    if (replay.active) {
+      host.append(el("p",{role:"status"},replay.success),replay.back("quest-button quest-primary"));
+      return;
+    }
     const next = schedule[index+1];
     const stageDone = !next || next.journey !== entry().journey;
     if (stageDone) host.append(el("p",{class:"quest-stage-complete"},t("stageDone")+" · "+entry().journey.title));
@@ -354,7 +358,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       primary(next ? t(stageDone ? "fly" : "next") : t("log"),resume));
     actions.firstElementChild.classList.add("quest-next-step");
     const {opener,dialog}=makePracticeDialog(el,lang,step.title,device=>guideFor(step,device));
-    actions.append(opener);
+    actions.append(opener,replay.again(step.id));
     if (step.fileName) actions.append(workFile(step,draft));
     host.append(actions,dialog);
     if (!profile.snapshot().persistent) host.append(el("p",{class:"quest-save-state"},t("volatile")));
@@ -403,7 +407,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
           review={...checked,output:result.output}; lookAt(2); return;
         }
         if(shell.cwd!==shell.locationFor(step.id)) return t("shellLocation")+" cd "+shell.locationFor(step.id);
-        return result.ok ? t("shellTry") : cue.instruction;
+        return result.ok ? step.hint : cue.instruction;
       },
       onReview:value=>value===cue.correct && acceptReading(),
       onHardware:()=>openExterior(false)
@@ -427,7 +431,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
         if(boot) {lookAt(0);return;}
         inspectionState={...state};
         if(!state.powered || !state.display || !state.keyboard) {
-          doc.defaultView.location.hash=returnToStation?"#atlas/station/"+encodeURIComponent(returnToStation):"#course";
+          doc.defaultView.location.hash=replay.active?"#course/"+track:returnToStation?"#atlas/station/"+encodeURIComponent(returnToStation):"#course";
         }
       },
       onEnter:outcome=>{
@@ -464,7 +468,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
         const {step} = schedule[i];
         const entry = el("details",{class:"quest-log-entry"},el("summary",{},step.title),
           el("pre",{dir:"auto",class:"quest-output"},describeAnswer(step, record.answer,format)));
-        entry.append(...lessonPractice(el,step.id,lang,step.title));
+        entry.append(replay.again(step.id),...lessonPractice(el,step.id,lang,step.title));
         if (step.fileName) entry.append(workFile(step, record.answer));
         log.append(entry);
       }

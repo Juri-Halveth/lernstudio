@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { library, replacementFor } from "./catalog/index.mjs";
 import { JSDOM } from "jsdom";
-import { mountModelView, readingModel } from "./reading-models.mjs";
+import { mountModelView, readingModel, modelPrediction } from "./reading-models.mjs";
 
 const witnesses = {
   "click-rate": {views:200,clicks:8},
@@ -55,6 +55,29 @@ function* states(parameters, values={}) {
     yield* states(rest,{...values,[parameter.id]:n});
   }
 }
+
+test("each solved instrument produces a one-input prediction with distinct visible answers in every language",()=>{
+  const checked=new Set();
+  for (const entry of library) {
+    const key=readingModel(entry,"de")?.key;
+    if (!key || checked.has(key)) continue;
+    checked.add(key);
+    for (const lang of ["de","en","ar","ru"]) {
+      const model=readingModel(entry,lang);
+      for (const values of states(model.parameters)) {
+        if (!model.evaluate(values).correct) continue;
+        const q=modelPrediction(model,values);
+        assert.ok(q,key+" needs a transfer from "+JSON.stringify(values));
+        assert.equal(q.baseline,model.evaluate(values).display);
+        assert.equal(q.after,model.evaluate({...values,[q.parameter.id]:q.to}).display);
+        assert.notEqual(q.baseline,q.after);
+        assert.equal(new Set(q.choices).size,q.choices.length);
+        assert.ok(q.choices.includes(q.after) && q.choices.includes(q.baseline));
+      }
+    }
+  }
+  assert.equal(checked.size,15);
+});
 
 test("all bound lessons offer reachable non-initial targets and translated UI in all four languages", () => {
   const keys = new Set();

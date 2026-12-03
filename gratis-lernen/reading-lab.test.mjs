@@ -54,6 +54,41 @@ test("a decision keeps the complete situation from the same edition",()=>{
   assert.equal(task.why,text);assert.equal(task.contextIndex,0);assert.equal(task.sourceIndex,1);
 });
 
+test("a rehearsal rotates to the next source question and leaves previously earned answers alone",t=>{
+  const blocks=[
+    {question:["Erster Fall?"],choices:[["Links"],["Rechts"]],correct:0},
+    {question:["Zweiter Fall?"],choices:[["Oben"],["Unten"]],correct:1}
+  ];
+  const entry={id:"runde",track:"js"};
+  const task=makeReadingTask(entry,blocks,list=>list.join(" "),"de",1);
+  assert.equal(task.sourceIndex,1);assert.equal(task.prompt,"Zweiter Fall?");
+  const noWrite=()=>assert.fail("Rehearsal must leave original attempts untouched");
+  const {host,start}=mount(t,task,{round:1,profile:{getAttempt:noWrite},quizKey:noWrite,accepted:noWrite});
+  start();
+  const [correct,wrong]=host.querySelectorAll(".reading-lab-choice");
+  assert.equal(correct.textContent,"Unten");assert.ok(!correct.disabled);
+  wrong.click();assert.equal(host.querySelector("[role=status]").dataset.result,"retry");
+  correct.click();assert.equal(host.querySelector("[role=status]").dataset.result,"correct");
+});
+
+test("after solving break-even, one price change is a new prediction with the learner's quantities",t=>{
+  const task=makeReadingTask({id:"mktg-9-3"},[{text:[0]}],()=>"","de");
+  const {host,start,edit}=mount(t,task);start();
+  edit(host.querySelector("[data-parameter=price]"),"9");
+  edit(host.querySelector("[data-parameter=units]"),"4");
+  host.querySelector(".reading-lab-check").click();
+  host.querySelector(".reading-lab-result-button").click();
+  host.querySelector(".reading-lab-apply").click();
+  const scene=host.querySelector(".reading-lab-moment:not([hidden])");
+  assert.match(host.querySelector("h2").textContent,/9 auf 10/);
+  assert.match(scene.querySelector(".reading-transfer-setup").textContent,/Verkaufte Hefte · 4/);
+  const buttons=[...scene.querySelectorAll(".reading-lab-choice")];
+  buttons.find(b=>/^0\s*€/.test(b.textContent)).click();
+  assert.equal(scene.querySelectorAll(".reading-transfer-trace output").length,1);
+  buttons.find(b=>/^4\s*€/.test(b.textContent)).click();
+  assert.match(scene.querySelector(".reading-transfer-trace").textContent,/Vorher0\s*€Danach4\s*€/);
+});
+
 test("reopening an answered source question keeps the actual choice and does not write another attempt",t=>{
   let writes=0;
   const task={lesson:"example",kind:"decision",sourceIndex:2,prompt:"Result?",choices:["2","3"],correct:1,feedback:"3"};

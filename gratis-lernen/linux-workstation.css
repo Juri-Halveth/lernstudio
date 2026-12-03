@@ -235,3 +235,15 @@
   .lx-i-local {background:Highlight}
   .lx-wallpaper::before,.lx-wallpaper::after {display:none}
 }
+.lx-transfer-card {
+  display:flex;align-items:center;gap:.3rem .9rem;flex-wrap:wrap;width:fit-content;
+  margin-block:.45rem;padding:.4rem .65rem;background:#132e35;color:#e4fffa;
+  border:1px solid #6f9c9b;border-inline-start:3px solid #93daca;border-radius:.45rem;
+}
+.lx-transfer-card strong {font-size:.92rem}
+.lx-transfer-card code {color:#b6e4da}
+.lx-transfer-card dl {display:flex;flex-wrap:wrap;gap:.25rem .8rem;flex-basis:100%;margin:0}
+.lx-transfer-card dl div {display:flex;align-items:baseline;gap:.35rem;padding:.15rem .3rem;font-family:monospace}
+.lx-transfer-card dt::after {content:":"}
+.lx-transfer-card dd {margin:0;color:#ffe4a8}
+.lx-transfer-card [data-field-hint] {outline:2px solid currentColor;border-radius:.2rem}

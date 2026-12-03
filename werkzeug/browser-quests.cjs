@@ -70,6 +70,8 @@ async function operate(panel, step, mobile) {
   } else if (step.kind === "dials") {
     for (const [index,dial] of step.dials.entries()) {
       const range = panel.locator('input[type="range"]').nth(index);
+      if (step.id==="fusion-function" && index===0) assert(!(await panel.locator(".quest-dial").nth(1).isVisible()));
+      assert(await range.isVisible());
       await range.focus();
       await range.press("Home");
       for (let n=dial.min; n<step.answer[dial.id]; n+=dial.step) await range.press("ArrowUp");
@@ -234,6 +236,11 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
     const stages = getJourneyStages(track,lang);
     const stageIds = chapters.flatMap(chapter =>
       chapter.steps.map(() => stages.find(stage => stage.chapters.includes(chapter.id)).id));
+    if(track==="bash" && lang==="ru") {
+      await page.goto(base+"?lang="+lang+"#course/bash/bash-node-run");
+      await page.locator('main a[href="#course/bash"]').waitFor();
+      assert.equal(await page.locator(".quest-room,.quest-editor").count(),0);
+    }
     await page.goto(base+"?lang="+lang+(mobile ? "#course" : "#home"));
     const choices = page.locator(".quest-portal a.quest-route");
     const ids = ["computer","fusion","bash"];
@@ -473,10 +480,15 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
           await page.keyboard.press("Enter");
         } else await next.click();
       } else {
-        if (i===0) {
+        if (i===0 || cue.probe) {
           await panel.getByRole("button",{name:cue.other,exact:true}).click();
           assert.equal(await room.getAttribute("data-view"),"2");
           assert(await panel.locator(".quest-feedback").isVisible());
+          if (cue.probe) {
+            assert.equal(await panel.locator(".quest-feedback").innerText(),cue.retry);
+            if (linux) assert(await panel.locator('.lx-transfer-card [data-key="'+cue.probe.key+'"][data-field-hint]').isVisible());
+            else assert(await panel.locator(".qw-transfer").isVisible());
+          }
         }
         await panel.getByRole("button",{name:cue.correct,exact:true}).click();
       }
@@ -588,6 +600,45 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
     assert.deepEqual(log.answers.map(record=>record.stepId),steps.map(step=>step.id));
     assert(log.answers.every(record=>record.lang===lang));
     assert.equal(await room.locator(".quest-log-entry").count(),steps.length);
+    if ((track==="bash" && lang==="ru") || (track==="fusion" && lang==="en")) {
+      const step=steps.find(s=>s.id===(track==="bash" ? "bash-node-run" : "fusion-rate"));
+      const row=panel.locator(".quest-log-entry").filter({has:page.locator("summary",{hasText:step.title[lang]})});
+      await row.locator("summary").click();
+      await row.locator(".quest-replay").click();
+      await page.reload();
+      await landed(room);
+      assert.equal(await panel.locator("h1").innerText(),step.title[lang]);
+      assert.equal(await room.locator(".quest-launch:visible").count(),0);
+      await panel.locator("[data-lesson-object]").click();
+      if (track==="bash") {
+        const command=panel.locator(".lx-command-input");
+        await command.fill("cat signal.json");
+        await command.press("Enter");
+        assert.match(await panel.locator(".lx-entry .lx-output").last().innerText(),/"kanal"\s*:\s*2/);
+        assert.equal(await room.getAttribute("data-view"),"1");
+      } else {
+        const rate=panel.locator('input[type="range"]');
+        await rate.press("Home");
+        await rate.press("ArrowUp");
+        await action.click();
+        await panel.locator('.quest-feedback[data-ok="false"]').waitFor();
+      }
+      await operate(panel,step,mobile);
+      await action.click();
+      const cue=(await import("../gratis-lernen/quest-cues.mjs")).questCue(step.id,lang);
+      await panel.getByRole("button",{name:cue.other,exact:true}).click();
+      assert.equal(await room.getAttribute("data-view"),"2");
+      if (track==="bash") assert(await panel.locator(".lx-transfer-card [data-field-hint]").isVisible());
+      else assert(await panel.locator(".qw-transfer").isVisible());
+      await panel.getByRole("button",{name:cue.correct,exact:true}).click();
+      await panel.locator(".quest-primary").waitFor();
+      assert.equal(await room.getAttribute("data-view"),"3");
+      await room.locator(".quest-practice-return").click();
+      await page.locator('.quest-room[data-journey="summary"]').waitFor();
+      await page.reload();
+      await page.locator('.quest-room[data-journey="summary"]').waitFor();
+      assert.deepEqual(JSON.parse((await downloadWith(page,action)).text),log);
+    }
     const expectedReading = getQuestCampaign(track,lang).stages.flatMap(stage => stage.lessonIds);
     assert.deepEqual(await panel.locator("details a[href^='#read/']").evaluateAll(links =>
       links.map(link => decodeURIComponent(link.hash.slice("#read/".length)))),expectedReading);

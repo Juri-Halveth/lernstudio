@@ -2,6 +2,7 @@ import { t, item, dial, stage, step, objects, sequence, dials, typing } from './
 
 const pot = (id, letter) => item(id, '🪴', letter);
 const mm = 'mm';
+const measuredHeights = [6, 8, 10];
 const code = 'const heights = [6, 8, 10];\nconsole.log(heights[2]);';
 
 export const fusion = {
@@ -63,9 +64,13 @@ export const fusion = {
         step('fusion-function',t('Startwert und täglichen Zuwachs bestimmen', 'Find the initial height and daily growth', 'حدّد الطول الأولي والزيادة اليومية', 'Определить начальную высоту и суточный прирост'),
           t('Anfangshöhe einstellen', 'Set the starting height', 'اضبط الطول عند البداية', 'Задать начальную высоту'),
           t('An Tag 0, 1 und 2 war der Stängel 6, 8 und 10 mm hoch. Stelle bei „Start“ die Höhe an Tag 0 ein. Wie viele Millimeter kommen pro Tag dazu? Stelle auch diesen Wert ein.', 'On days 0, 1 and 2 the stem was 6, 8 and 10 mm tall. Set “Start” to its height on day 0. How many millimetres does it grow each day? Set that value too.', 'كان طول الساق في الأيام 0 و1 و2 يساوي 6 و8 و10 مم على الترتيب. اضبط «البداية» على طوله في اليوم 0. كم ملليمترًا يزداد كل يوم؟ اضبط هذه القيمة أيضًا.', 'В дни 0, 1 и 2 высота стебля была 6, 8 и 10 мм. В поле «Начало» выставь высоту в день 0. На сколько миллиметров стебель вырастает за день? Укажи и эту величину.'),
-          '0 → 6 mm\n1 → 8 mm\n2 → 10 mm', dials([dial('start',t('Start','Start','البداية','Начало'),0,10,0,mm),dial('gain',t('Zuwachs pro Tag','Gain per day','الزيادة اليومية','Прирост за день'),0,5,0,mm)],{start:6,gain:2}),
+          '0 → 6 mm\n1 → 8 mm\n2 → 10 mm', {
+            ...dials([dial('start',t('Start','Start','البداية','Начало'),0,10,0,mm),dial('gain',t('Zuwachs pro Tag','Gain per day','الزيادة اليومية','Прирост за день'),0,5,0,mm)],
+              {start:measuredHeights[0],gain:measuredHeights[1]-measuredHeights[0]}),
+            measuredHeights
+          },
           t('Der Start gehört zu Tag 0. Ziehe für den Zuwachs zwei aufeinanderfolgende Werte voneinander ab.', 'Start is the value on day 0. Subtract two consecutive heights to find the increment.', 'البداية هي قيمة اليوم 0. اطرح قيمتين متتاليتين لإيجاد الزيادة.', 'Начало — показание в день 0. Для прироста вычти одно показание из следующего.'),
-          t('Das Modell 6 + 2 × Tag sagt für Tag 3 eine Höhe von 12 mm voraus. Eine Messung kann davon abweichen.', 'The model 6 + 2 × day predicts a height of 12 mm on day 3. A measurement may differ.', 'يطابق 6 + 2 × اليوم القيم الثلاث. يتوقع النموذج 12 مم لليوم 3، وقد يختلف القياس التالي.', 'Модель 6 + 2 × день предсказывает 12 мм на день 3. Измерение может отличаться.')),
+          t('Der zweite Keimling war 9 und dann 11 mm hoch. Das Modell sagt mit weiteren 2 mm als Nächstes 13 mm voraus.', 'The second seedling measured 9 mm and then 11 mm. Another 2 mm gives a model prediction of 13 mm.', 'كان طول البادرة الثانية 9 مم ثم 11 مم. بإضافة 2 مم أخرى يتوقع النموذج 13 مم في اليوم التالي.', 'Высота второго ростка была 9 мм, затем 11 мм. Прибавив ещё 2 мм, модель предсказывает 13 мм.')),
       ]),
     stage('fusion-poster',t('Versuchsergebnisse präsentieren', 'Present experimental results', 'عرض نتائج التجربة', 'Представление результатов опыта'),
       t('Ein Kind fragt, wie man das Wachstum messen kann. Dein Schild soll genau diese Frage beantworten.', 'A child asks how to measure growth. Make a label that answers that question.', 'يسأل طفل كيف نقيس النمو. صمّم لافتة تجيب عن سؤاله.', 'Ребёнок спросил, как измерить рост. Сделай табличку, которая ему ответит.'),
@@ -91,7 +96,7 @@ export const fusion = {
           t('Von 20 Gästen probieren 5 das Lineal aus. Stell dir 100 Gäste mit demselben Anteil vor. Wie viele würden es ausprobieren? Stelle diesen Prozentwert mit dem Regler ein.', '5 of 20 visitors try the ruler. Imagine 100 visitors with the same share taking part. How many would try it? Set the slider to that percentage.', 'جرّب المسطرة 5 من بين 20 زائرًا. تخيّل 100 زائر يشارك منهم الجزء نفسه. كم واحدًا سيجرّبها؟ اضبط المؤشر على هذه النسبة المئوية.', 'Из 20 гостей линейку попробовали 5. Представь 100 гостей с такой же долей участников. Сколько человек взяли бы линейку? Выставь этот процент на шкале.'),
           '✋ 5    👥 20', dials([{...dial('rate',t('Anteil','Share','النسبة','Доля'),0,100,0,'%'),step:5}],{rate:25}),
           t('5 von 20 ist ein Viertel. Wie viele von 100 wären das?', '5 out of 20 is one quarter. How many out of 100 would that be?', '5 من 20 تساوي الربع. كم يساوي ذلك من 100؟', '5 из 20 — четверть. Сколько это из ста?'),
-          t('25 % dieser Gruppe haben mitgemacht. Wie andere Gruppen reagieren, lässt sich mit einer weiteren Beobachtung prüfen.', '25% of this group took part. You can observe another group to see how its response compares.', 'شارك 25٪ من هذه المجموعة. تستطيع مراقبة مجموعة أخرى لمقارنة الاستجابة.', 'Участвовали 25 % этой группы. Реакцию другой группы можно проверить новым наблюдением.')),
+          t('5 von 20 sind 25 %. Bei 12 Gästen entspräche derselbe Anteil 3 Personen. Wie viele mitmachen, erfährst du durch Zählen.', '5 out of 20 is 25%. In a group of 12 that share would be 3 people. Count the participants to see what actually happens.', '5 من 20 تساوي 25٪. عند 12 زائرًا تعادل النسبة نفسها 3 أشخاص. لمعرفة العدد الفعلي عُدّ المشاركين.', '5 из 20 — это 25 %. В группе из 12 такая доля составила бы 3 человека. Узнать, сколько на деле примут участие, можно подсчётом.')),
       ]),
   ]
 };

@@ -1,7 +1,7 @@
 import { COURSE_VERSION, COURSE_STAGES, checkCourseAnswer } from "./catalog/course.mjs";
 import { courseText } from "./course-copy.mjs";
 import { getJourneyStages, makeJourneySchedule } from "./catalog/quests.mjs";
-import { mountQuestChamber } from "./quest-chamber.mjs";
+import { courseReplay, mountQuestChamber } from "./quest-chamber.mjs";
 import { observationModel } from "./quest-observation-models.mjs";
 import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
 
@@ -28,9 +28,9 @@ const copy = {
   stageDone:["Etappe abgeschlossen","Stage complete","اكتملت المرحلة","Этап пройден"],
   finish:["Kursabschluss ansehen","View course completion","اعرض ملخّص إكمال الدورة","Посмотреть итоги курса"],
 };
-let draft;
+let currentCourseDraft;
 
-export function mountObservationRoom(container,{el, button, link, lang, profile, library, returnToStation}) {
+export function mountObservationRoom(container,{el, button, link, lang, profile, library, returnToStation, replayId}) {
   const journeys = getJourneyStages(track, lang);
   const sequence = makeJourneySchedule(journeys, COURSE_STAGES, chapter => chapter.lessons);
   const lf = {de:0,en:1,ar:2,ru:3}[lang];
@@ -41,11 +41,18 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
   const names = [w("material"),w("predict"),w("test"),w("earned")];
   const progress = () => profile.coursePractice();
   const attemptPreference = copyAttemptPreference(container.ownerDocument,lang,true);
-  let index = progress().answers.length;
+  const records = progress().answers;
+  const replay = courseReplay({link,lang,track},records,"lessonId",replayId);
+  if (replay.unavailable) {
+    container.replaceChildren(el("h1",{tabindex:"-1"},replay.unavailableText),replay.back("button"));
+    return;
+  }
+  let draft = replay.active ? null : currentCourseDraft;
+  let index = replay.active ? replay.index : records.length;
   let station = index === sequence.length ? 3 : 0;
   let current = sequence[index];
   const {consolePanel:panel,lookAt,writeText,project,stageLesson,showSummary,dispose} = mountQuestChamber(container,{
-    el,button,link,lang,track,returnToStation,initialStation:station,
+    el,button,link,lang,track,returnToStation,replay,initialStation:station,
     onArrive:id => profile.markArrival(track,id),
     onLook:(next,focus) => { station=next; draw(focus); }
   });
@@ -55,6 +62,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     const account = profile.snapshot();
     const key = [account.kind,account.identity.id,COURSE_VERSION,current.step.id].join("/");
     if (draft?.key !== key) draft = {key,prediction:"",answer:"",phase:"brief",invalid:false};
+    if (!replay.active) currentCourseDraft = draft;
   }
   function openCurrent(launch) {
     if (!current) {showSummary(3); return;}
@@ -62,7 +70,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     const lessonStation = {brief:0,predict:1,example:1,transfer:2}[draft.phase] ?? 0;
     const {step, journey, stageIndex, withinStage} = current;
     stageLesson({id:step.id, title:journey.title, index:stageIndex, stageId:journey.id,
-      station:lessonStation, launch, resume:withinStage > 0 || profile.hasArrived(track,journey.id)});
+      station:lessonStation, launch, resume:replay.active || withinStage > 0 || profile.hasArrived(track,journey.id)});
   }
   function next() {
     index = progress().answers.length;
@@ -81,7 +89,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     mountCopy(tools,{lang,goal:t(current.step.id),attemptPreference,
       getContext:()=>({task:prompt,attempt:draft[key]})});
     tools.querySelector(".context-copy").append(attemptPreference.label);
-    if (index > 0) tools.append(button(w("entries"),() => lookAt(3),"quest-text-link"));
+    if (index > 0 && !replay.active) tools.append(button(w("entries"),() => lookAt(3),"quest-text-link"));
     panel.append(tools);
   }
   function form(field,label,submit) {
@@ -138,9 +146,11 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
         }
         return;
       }
-      const packet=progress();
-      if (packet.answers.length!==index) {next();return;}
-      profile.mergeCoursePractice({...packet,answers:[...packet.answers,{lessonId:lesson.id,answer}]});
+      if (!replay.active) {
+        const packet=progress();
+        if (packet.answers.length!==index) {next();return;}
+        profile.mergeCoursePractice({...packet,answers:[...packet.answers,{lessonId:lesson.id,answer}]});
+      }
       draft.phase="solved";draft.invalid=false;lookAt(3);
     }
     const manual=form(field,t("check"),()=>check(input.value));
@@ -157,6 +167,11 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     help(local(lesson.situation)+" "+prompt,"answer");
   }
   function log() {
+    if (replay.active && draft.phase==="solved") {
+      panel.append(el("p",{role:"status"},replay.success),el("samp",{class:"quest-output",dir:"auto"},draft.answer),
+        replay.back("quest-button quest-primary"));
+      return;
+    }
     const packet=progress();
     if (!current) panel.append(el("p",{},t("finish")));
     else if (draft.phase === "solved") {
@@ -167,7 +182,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
         el("div",{class:"observation-earned"},el("span",{"aria-hidden":"true"},"✓"),el("div",{},el("small",{},w("own")),
           el("samp",{dir:"auto"},packet.answers[index].answer))));
       if (stageDone) panel.append(el("p",{class:"quest-stage-complete"},w("stageDone")+" · "+journey.title));
-      panel.append(primary(w(upcoming ? (stageDone ? "fly" : "next") : "finish"),next));
+      panel.append(primary(w(upcoming ? (stageDone ? "fly" : "next") : "finish"),next),replay.again(lesson.id));
       const resources = el("details",{class:"quest-lesson-tools"},el("summary",{},w("tools")));
       if (stage.id === "stage-04") resources.append(link(t("lab"),
         "https://juri-halveth.github.io/halveth-forschungslabor/faltgrenze/","quest-text-link"));
@@ -185,7 +200,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     if (packet.answers.length) host.append(el("details",{class:"quest-log-entry",open:current && draft.phase!=="solved" ? "" : null},el("summary",{},w("entries")+" · "+format(packet.answers.length)),
       el("ol",{},packet.answers.map((record,i) => {
         const step = sequence[i].step;
-        return el("li",{},t(step.id)+" · ",el("bdi",{},record.answer),...lessonPractice(el,step.id,lang,local(step.title)));
+        return el("li",{},t(step.id)+" · ",el("bdi",{},record.answer)," ",replay.again(step.id),...lessonPractice(el,step.id,lang,local(step.title)));
       }))));
     host.append(link(t("more"),"#course/files","quest-text-link"));
     host.append(el("fieldset",{class:"quest-copy-preference"},

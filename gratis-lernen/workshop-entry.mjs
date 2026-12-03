@@ -36,7 +36,17 @@ export function mountWorkshopEntry(host,entry,{el,button,lang,local}) {
   const action=(label,fn)=>button(label,fn,"button violet");
   const sourceButton=()=>button(source+" · "+entry.language.toUpperCase(),openSource,"text-link workshop-source");
   const output=el("output",{class:"workshop-readout",dir:"auto","aria-live":"polite"});
-  let choices=[],receipt;
+  const secondTasks={
+    parents:["Finde den Brief und öffne seinen Ordner.","Find the letter and open its folder.","اعثر على الرسالة وافتح مجلدها.","Найди письмо и открой его папку."],
+    recipes:["Das Terminal steht jetzt in einem anderen Ordner. Finde seinen Pfad.","Your terminal is in a different folder now. Find its path.","الطرفية الآن في مجلد آخر. اكتشف مساره.","Терминал теперь в другой папке. Узнай её путь."],
+    "wallet-lab":["Auf B liegt eine Marke. Gib sie an A zurück.","B holds one token. Return it to A.","توجد قطعة واحدة في B. أعدها إلى A.","В B осталась одна фишка. Верни её в A."]
+  };
+  let choices=[],receipt,second=false;
+  const secondAnswer={parents:1,recipes:0,"wallet-lab":0};
+  const answerIndex=()=>second ? secondAnswer[entry.id] : d.answer;
+  const task=()=>w(second ? secondTasks[entry.id] : d.task);
+  const question=()=>second && entry.id==="parents"
+    ? w(["Wo findest du Brief.txt wieder?","Where will you find Letter.txt again?","أين ستجد ملف رسالة.txt مرة أخرى؟","Где ты снова найдёшь Письмо.txt?"]) : w(d.question);
   function openSource(){
     host.replaceChildren(heading,el("iframe",{src:entry.url,title,class:"workshop-window",referrerpolicy:"no-referrer"}));
     heading.focus({preventScroll:true});
@@ -47,6 +57,7 @@ export function mountWorkshopEntry(host,entry,{el,button,lang,local}) {
     heading.focus({preventScroll:true});
   }
   function inspect(){
+    output.textContent="";
     const choicesBox=el("div",{class:"workshop-actions"});
     const report=(description)=>{
       receipt=description;
@@ -57,13 +68,14 @@ export function mountWorkshopEntry(host,entry,{el,button,lang,local}) {
       }
     };
     if(entry.id==="recipes"){
-      choices=["/","/campus"];
+      const path=second?"/campus/projekt":"/campus";
+      choices=second?[path,"/campus"]:["/",path];
       const field=el("input",{type:"text","aria-label":w(["Befehl","Command","الأمر","Команда"]),dir:"ltr",autocomplete:"off",spellcheck:"false"});
       const run=el("button",{type:"submit",class:"button violet"},w(["Ausführen","Run","تنفيذ","Выполнить"]));
       const form=el("form",{class:"workshop-command"},el("label",{},"$ ",field),run);
       form.addEventListener("submit",event=>{
         event.preventDefault();
-        if(field.value.trim()==="pwd")report("/campus");
+        if(field.value.trim()==="pwd")report(path);
         else {stage.querySelector(".workshop-predict")?.remove();output.textContent=w(d.task);field.focus();}
       });
       choicesBox.append(form);
@@ -72,24 +84,27 @@ export function mountWorkshopEntry(host,entry,{el,button,lang,local}) {
       // Both folders in this simulated desktop can be explored.
       choices.forEach((name,i)=>choicesBox.append(action("▰ "+name,()=>{
         const path=name+" / "+w(d.files[i]);
-        if(i===d.answer) report(path);
+        if(i===answerIndex()) report(path);
         else {stage.querySelector(".workshop-predict")?.remove();output.textContent=path;}
       })));
     }else{
       choices=["0","1","2"];
-      output.textContent="A  ● ●     B  —";
-      const move=action("A → B",()=>{move.disabled=true;report("A  ●     B  ●");});
+      output.textContent=second?"A  ●     B  ●":"A  ● ●     B  —";
+      const move=action(second?"B → A":"A → B",()=>{move.disabled=true;report(second?"A  ● ●     B  —":"A  ●     B  ●");});
       choicesBox.append(move);
     }
-    visit(1,el("p",{},w(d.task)),choicesBox,output);
+    visit(1,el("p",{},task()),choicesBox,output);
   }
   function resolve(){
     const answers=el("div",{class:"workshop-actions"}),status=el("p",{role:"status"});
     choices.forEach((choice,i)=>answers.append(action(choice,()=>{
-      if(i!==d.answer){status.textContent=retry;return;}
-      visit(3,el("p",{class:"workshop-answer"},w(d.question)),el("strong",{},choice),sourceButton());
+      if(i!==answerIndex()){status.textContent=retry;return;}
+      const practise=action(w(["Anderen Fall ausprobieren","Try another case","جرّب حالة أخرى","Попробовать другой случай"]),()=>{
+        second=!second;inspect();
+      });
+      visit(3,el("p",{class:"workshop-answer"},question()),el("strong",{},choice),practise,sourceButton());
     })));
-    visit(2,el("samp",{class:"workshop-readout",dir:"auto"},receipt),el("p",{},w(d.question)),answers,status);
+    visit(2,el("samp",{class:"workshop-readout",dir:"auto"},receipt),el("p",{},question()),answers,status);
   }
   stage.append(action(w(d.start),inspect),sourceButton());
   setCheckpoint(shell,0);

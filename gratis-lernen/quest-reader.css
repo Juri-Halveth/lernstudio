@@ -121,3 +121,6 @@
 .reading-response-preview[aria-pressed=true]{border:2px solid #a9e8d8;color:#bcf4df;font-weight:700}
 .reading-response-preview.attempted{color:#efc198;text-decoration:line-through}
 .reading-answer-verb {display:block;margin-block-start:.5rem;color:#b9f1d8;font-weight:700}
+.reading-transfer-trace {display:flex;align-items:baseline;gap:.45rem .8rem;flex-wrap:wrap}
+.reading-transfer-setup {list-style:none;margin:0;padding:0;display:flex;gap:.3rem .9rem;flex-wrap:wrap;font-size:.95rem}
+.reading-lab-reopen-round {border:1px solid #80969c;background:#152a32;color:#e3f3f5;border-radius:.4rem;padding:.5rem .85rem;min-height:44px;font:inherit;cursor:pointer}

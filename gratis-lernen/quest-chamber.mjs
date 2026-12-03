@@ -2,13 +2,32 @@ import { mountQuestFlight } from "./quest-flight.mjs";
 import { lessonSound } from "./lesson-sound.mjs";
 
 const navigationWords = {
+  repeat:["Noch einmal selbst lösen","Try it again","حلّ التمرين مجددًا","Решить ещё раз"],
+  returnCourse:["Zurück zum Kurs","Back to course","العودة إلى الدورة","Вернуться к курсу"],
+  practised:["Du hast die Aufgabe erneut gelöst.","You solved it again.","حللت التمرين مرة أخرى.","Ты снова решил задачу."],
+  unavailable:["Diese Aufgabe kannst du nach dem ersten Abschluss wiederholen.","You can practise this exercise again after you finish it once.","يمكنك إعادة هذا التمرين بعد إتمامه للمرة الأولى.","Это задание можно повторить после первого прохождения."],
   exit:["Alle Lernpfade", "All learning paths", "كل مسارات التعلّم", "Все учебные маршруты"],
   station:["Zur Lernstation","Return to station","العودة إلى محطة التعلّم","К учебной станции"],
   launch:["Flug starten", "Start flight", "ابدأ الرحلة", "Начать полёт"],
   flying:["Flug zum Unterrichtsraum", "Flying to the classroom", "في الطريق إلى قاعة الدرس", "Полёт в учебный зал"]
 };
 
-export function mountQuestChamber(container, {el, link, lang, track, returnToStation, initialStation, onLook, onArrive}) {
+// A replay is addressed by its original step ID and is available only in the
+// profile that has already solved it. The URL also works after a reload.
+export function courseReplay({link,lang,track}, records, idField, requestedId) {
+  const column = {de:0,en:1,ar:2,ru:3}[lang];
+  const text = key => navigationWords[key][column];
+  const base = "#course/"+track;
+  const index = requestedId ? records.findIndex(row=>row[idField]===requestedId) : -1;
+  return {
+    index, active:index>=0, unavailable:!!requestedId && index<0,
+    unavailableText:text("unavailable"), success:text("practised"),
+    again:stepId=>link(text("repeat"),base+"/"+encodeURIComponent(stepId),"quest-text-link quest-replay"),
+    back:className=>link(text("returnCourse"),base,className)
+  };
+}
+
+export function mountQuestChamber(container, {el, link, lang, track, returnToStation, initialStation, onLook, onArrive, replay}) {
   const languageIndex = {de:0, en:1, ar:2, ru:3}[lang] ?? 0;
   const t = key => navigationWords[key][languageIndex];
   const doc = container.ownerDocument;
@@ -18,7 +37,7 @@ export function mountQuestChamber(container, {el, link, lang, track, returnToSta
   const canvas = el("canvas", {class:"quest-flight", "aria-hidden":"true"});
   const surface = el("div", {class:"quest-surface"});
   const consolePanel = el("section", {class:"quest-console"});
-  const exit = returnToStation
+  const exit = replay?.active ? replay.back("quest-exit quest-practice-return") : returnToStation
     ? link(t("station"), "#atlas/station/"+encodeURIComponent(returnToStation), "quest-exit")
     : link(t("exit"), "#course", "quest-exit");
   const status = el("p", {class:"quest-sr-only", role:"status", tabindex:"-1"});
