@@ -22,7 +22,9 @@ import { workbenchRecords } from "./workbench-records.mjs";
 import { QUEST_TRACK_IDS, getQuestCampaign } from "./catalog/quests.mjs";
 import { mountQuestPortal } from "./quest-portal.mjs";
 import { lessonSound } from "./lesson-sound.mjs";
-import { gameWorkbench } from "./game-experiment.mjs";
+import { mountWorkshopEntry } from "./workshop-entry.mjs";
+import { checkpointTrail, setCheckpoint, sentences } from "./lesson-checkpoints.mjs";
+import { gameSpecimen, gameWorkbench } from "./game-experiment.mjs";
 
 
 const main = document.querySelector("#content");
@@ -170,26 +172,50 @@ function learningStation(entry,mode){
   return {id:mode+"/"+(mode==="lab"?entry.tool:entry.id),title:local(entry.title),href:"#"+prefix+"/"+encodeURIComponent(entry.id),detail:local(entry.trackTitle || entry.intro),skillId};
 }
 function openWorkbench(host,entry){
-  host.append(el("h1",{},local(entry.title)));
-  const key="lab/"+entry.tool+"-v1", read=()=>profile.getAttempt(key),write=value=>profile.saveAttempt(key,value);
-  let context={task:local(entry.title),attempt:""};
-  const box=el("div",{class:"lab-bench"});host.append(box);
-  const receiptStatus=el("p",{role:"status"});let issuing=false;
-  let getContext=()=>context;
-  if(entry.tool==="questions")getContext=questionDesk(box,{lang,el,read,write});
-  else {
-    disposeDesk=mountScienceDesk(box,{id:entry.tool,lang,read,write,onStatus:async status=>{
-      context=status;
-      if(status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
-        issuing=true;
-        try{await profile.earnSkillOnce(entry.skillId);receiptStatus.replaceChildren();}
-        catch{receiptStatus.replaceChildren(button(word(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"],lang),()=>render(true),"tab"));}
-        finally{issuing=false;}
-      }
-    }});
+  const w=rows=>word(rows,lang);
+  const trail=checkpointTrail(el,lang,0);
+  const title=el("h1",{tabindex:"-1"},local(entry.title));
+  const box=el("div",{class:"lab-bench","data-checkpoint-surface":""});
+  const shell=el("section",{class:"lab-checkpoints"},trail,title,box);
+  host.append(shell);
+  const launches={
+    botany:["Probe unter das Mikroskop legen","Place the sample under the microscope","ضع العينة تحت المجهر","Поместить образец под микроскоп"],
+    passage:["Tor vermessen","Measure the gate","قِس فتحة البوابة","Измерить проём"],
+    questions:["Sensoren anschließen","Connect the sensors","صِل المستشعرات","Подключить датчики"]
+  };
+  const cues={
+    botany:["Wo hört eine Zwiebelzelle auf? Miss die Breite zwischen zwei Zellwänden.","Where does an onion cell end? Measure the distance between two walls.","أين تنتهي خلية البصل؟ قِس المسافة بين جدارين.","Где заканчивается клетка лука? Измерь расстояние между двумя стенками."],
+    passage:["Passt der Körper durch die Öffnung? Prüfe seine Maße am Tor.","Will the object fit through the opening? Compare its dimensions at the gate.","هل يمر الجسم عبر الفتحة؟ قارن أبعاده عند البوابة.","Пройдёт ли тело через проём? Сравни размеры у ворот."],
+    questions:["Die Lampe leuchtet, wenn die Schalter A und B verschieden stehen. Welche Messung verrät dir ihren Zustand?","The lamp lights up when switches A and B differ. Which measurement tells you its state?","يضيء المصباح حين يختلف وضع المفتاحين A وB. أي قياس يكشف حالته؟","Лампа горит, когда положения A и B различаются. Какое измерение покажет её состояние?"]
+  };
+  box.append(el("p",{},w(cues[entry.tool])),button(w(launches[entry.tool]),open,"button violet lab-open"));
+  setCheckpoint(shell,0);
+  function open(){
+    box.replaceChildren();
+    setCheckpoint(shell,1);
+    const key="lab/"+entry.tool+"-v1", read=()=>profile.getAttempt(key),write=value=>profile.saveAttempt(key,value);
+    const desk=el("div",{});box.append(desk);
+    const receiptStatus=el("p",{role:"status"});let issuing=false;
+    let context={task:local(entry.title),attempt:""};
+    let getContext=()=>context;
+    if(entry.tool==="questions") getContext=questionDesk(desk,{lang,el,read,write,onCheckpoint:i=>setCheckpoint(shell,i)});
+    else {
+      disposeDesk=mountScienceDesk(desk,{id:entry.tool,lang,read,write,onStatus:async status=>{
+        context=status;
+        setCheckpoint(shell,status.passed?3:status.page===1?2:1);
+        if(status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
+          issuing=true;
+          try{await profile.earnSkillOnce(entry.skillId);receiptStatus.replaceChildren();}
+          catch{receiptStatus.replaceChildren(button(w(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"]),()=>render(true),"tab"));}
+          finally{issuing=false;}
+        }
+      }});
+    }
+    const tools=el("details",{},el("summary",{},w(["Werkzeuge","Tools","أدوات","Инструменты"])));
+    mountCopy(tools,{lang,goal:local(entry.title),getContext});
+    box.append(receiptStatus,tools);
+    title.focus({preventScroll:true});
   }
-  host.append(receiptStatus);
-  mountCopy(host,{lang,goal:local(entry.title),getContext});
 }
 function home() {
   disposeView = mountQuestPortal(main,{el,lang,profile});
@@ -201,7 +227,7 @@ function startRound(lesson) {
   const previous=round?.lesson===lesson&&round.finished?round.questions:undefined;
   const offset=!pending.length&&previous?(candidates.indexOf(previous.at(-1))+1)%candidates.length:0;
   const picked=Array.from({length:Math.min(5,candidates.length)},(_,i)=>candidates[(i+offset)%candidates.length]);
-  round={lesson,questions:picked,at:0,correct:false,wrong:new Set(),finished:false};
+  round={lesson,questions:picked,at:0,checkpoint:0,sample:0,explored:false,wrong:new Set(),finished:false};
 }
 function game(container,lesson) {
   if(round?.lesson!==lesson) startRound(lesson);
@@ -213,46 +239,80 @@ function game(container,lesson) {
     return;
   }
   const q=round.questions[round.at];
-  const feedback=el("div",{class:"feedback","aria-live":"polite"});
-  const choices=el("div",{class:"choices",role:"group","aria-label":t("opts")});
-  function displayAnswers(announceResult=false) {
-    choices.replaceChildren(...q.choices.map((choice,i)=>{
-      const right=round.correct&&i===q.correct;
-      const miss=round.wrong.has(i);
-      const b=button([el("b",{"aria-hidden":"true"},String.fromCharCode(65+i)),el("span",{},local(choice)),el("span",{class:"choice-glyph","aria-hidden":"true"},right?"✓":miss?"×":"")],()=>{
-        if(round.correct||round.wrong.has(i))return;
-        if(i===q.correct){round.correct=true;profile.complete(q.id);}
-        else round.wrong.add(i);
-        displayAnswers(true);
-      },"choice"+(right?" right":miss?" wrong":""));
-      b.disabled=round.correct||miss;
-      return b;
-    }));
-    feedback.replaceChildren();
-    if(round.correct) {
-      const advance=button(t(round.at+1===round.questions.length?"finish":"next")+" →",()=>{
+  const prompt = sentences(local(q.prompt),lang);
+  const sceneFacts = prompt.slice(0,-2).join(" ");
+  const question = prompt.slice(-2).join(" ");
+  const explanation = sentences(local(q.explanation),lang);
+  const phaseNames=[
+    word(["Ansehen","Look","انظر","Посмотри"],lang),
+    word(["Ausprobieren","Experiment","جرّب","Попробуй"],lang),
+    word(["Antworten","Answer","أجب","Ответь"],lang),
+    t("right")
+  ];
+  const section=el("section",{class:"stage game-checkpoints","data-question":q.id});
+  const body=el("div",{class:"game-focus","data-checkpoint-surface":""});
+  const heading=el("h1",{tabindex:"-1"});
+  const chip=el("span",{class:"game-position"},number(round.at+1)+" / "+number(round.questions.length));
+  const tools=el("details",{class:"game-tools"},el("summary",{},word(["Werkzeuge","Tools","أدوات","Инструменты"],lang)));
+  mountCopy(tools,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),
+    attempt:[...round.wrong,...(round.checkpoint===3?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
+  const related=lesson.id==="botany"?"botany-lab":["query","lab-next-action-navigator","lab-security-research-hub"].includes(lesson.id)?"fragenbudget":null;
+  const lab=labEntries.find(entry=>entry.id===related);
+  if(lab) tools.append(link(local(lab.title),"#room/"+lab.id,"text-link"));
+  section.append(el("div",{class:"game-top"},checkpointTrail(el,lang,round.checkpoint,phaseNames),chip),body,tools);
+  container.append(el("div",{class:"game-shell"},section,
+    profile.snapshot().persistent?null:el("p",{role:"status"},t("nosave"))));
+
+  function goTo(index) {
+    round.checkpoint=index;
+    show(true);
+  }
+  function show(focus=false) {
+    const index=round.checkpoint;
+    heading.textContent=index===0?local(lesson.title):index===2?question:phaseNames[index];
+    body.replaceChildren(heading);
+    if(index===0) {
+      if(sceneFacts) body.append(el("p",{class:"game-scene-facts"},sceneFacts));
+      body.append(gameSpecimen(lesson,q,lang,el),button(word(["Versuch starten","Start experiment","ابدأ التجربة","Начать опыт"],lang),
+        ()=>goTo(1),"button violet game-start"));
+    } else if(index===1) {
+      const answer=button(word(["Frage beantworten","Answer the question","أجب عن السؤال","Ответить на вопрос"],lang),
+        ()=>goTo(2),"button violet game-answer");
+      answer.disabled=!round.explored;
+      body.append(gameWorkbench(lesson,q,lang,el,{value:round.sample,onMove:value=>{
+        if (value!==round.sample) round.explored=true;
+        round.sample=value; answer.disabled=!round.explored;
+      }}),answer);
+    } else if(index===2) {
+      const options=el("div",{class:"choices",role:"group","aria-label":t("opts")});
+      const status=el("p",{class:"feedback",role:"status"},round.wrong.size?t("wrong"):"");
+      q.choices.forEach((choice,i)=>{
+        const miss=round.wrong.has(i);
+        const b=button([el("b",{"aria-hidden":"true"},String.fromCharCode(65+i)),el("span",{},local(choice))],()=>{
+          if (round.checkpoint!==2 || round.wrong.has(i)) return;
+          if(i===q.correct) {profile.complete(q.id);goTo(3);return;}
+          round.wrong.add(i);b.classList.add("wrong");b.disabled=true;status.textContent=t("wrong");
+          options.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+        },"choice"+(miss?" wrong":""));
+        b.disabled=miss;options.append(b);
+      });
+      if(sceneFacts) body.append(button(word(["Ausgangslage ansehen","Revisit the setup","راجع الحالة الأولى","Вспомнить условия"],lang),()=>goTo(0),"text-link"));
+      body.append(options,status,button(phaseNames[1],()=>goTo(1),"text-link game-retry"));
+    } else {
+      const next=button(t(round.at+1===round.questions.length?"finish":"next")+" →",()=>{
         round.at++;
         round.finished=round.at>=round.questions.length;
-        round.correct=false;round.wrong.clear();render(true);
+        round.checkpoint=0;round.sample=0;round.explored=false;round.wrong.clear();
+        render(true);
       },"button violet");
-      feedback.append(el("strong",{},t("right")),el("p",{},local(q.explanation)),advance);
-      if(announceResult)advance.focus({preventScroll:true});
-    } else if(round.wrong.size){
-      feedback.append(el("strong",{},t("wrong")));
-      if(announceResult) choices.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+      body.append(el("p",{class:"game-result-answer"},local(q.choices[q.correct])),
+        el("div",{class:"feedback"},el("p",{},explanation[0]),
+          explanation.length>1 ? el("details",{class:"game-reason"},el("summary",{},word(["Warum?","Why?","لماذا؟","Почему?"],lang)),el("p",{},explanation.slice(1).join(" "))) : null,next));
     }
+    setCheckpoint(section,index);
+    if(focus) heading.focus({preventScroll:true});
   }
-  const p=profile.snapshot();
-  container.append(el("div",{class:"game-shell"},
-    el("section",{class:"stage"},el("div",{class:"game-top"},el("span",{class:"eyeline dark"},local(lesson.title)),el("span",{},t("step")+" "+number(round.at+1)+" "+t("of")+" "+number(round.questions.length))),
-      el("div",{class:"meter","aria-hidden":"true"},round.questions.map((_,i)=>el("i",{class:i<=round.at?"on":""}))),
-      el("h1",{},local(q.prompt)),gameWorkbench(lesson,q,lang,el),choices,feedback),p.persistent?null:el("p",{role:"status"},t("nosave"))));
-  displayAnswers();
-  mountCopy(container,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),attempt:[...round.wrong,...(round.correct?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
-  const relatedLab = lesson.id==="botany" ? "botany-lab" :
-    ["query","lab-next-action-navigator","lab-security-research-hub"].includes(lesson.id) ? "fragenbudget" : null;
-  const lab=labEntries.find(entry=>entry.id===relatedLab);
-  if(lab)container.append(link(local(lab.title),"#room/"+lab.id,"button simple"));
+  show();
 }
 function resolveResource(raw) {
   const url=new URL(raw,document.baseURI);
@@ -653,8 +713,7 @@ async function render(focus=false) {
       disposeDesk?.();disposeDesk=null;
       classroom.content.replaceChildren();
       if(view==="workshop"){
-        classroom.content.append(el("h1",{class:"workshop-title"},local(entry.title)),
-          el("iframe",{src:entry.url,title:local(entry.title),class:"workshop-window",referrerpolicy:"no-referrer"}));
+        mountWorkshopEntry(classroom.content,entry,{el,button,lang,local});
       }else if(view==="read")disposeDesk=mountQuestReader(classroom.content,entry,sub,{el,button,link,t,local,lang,profile,focus});
       else if(view==="lab")openWorkbench(classroom.content,entry);
       else game(classroom.content,entry);

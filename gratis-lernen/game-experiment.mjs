@@ -93,10 +93,18 @@ function instrument(family, p, el) {
   return null;
 }
 
-export function gameWorkbench(lesson, question, lang, el) {
+export function gameSpecimen(lesson, question, lang, el) {
   const experiment=gameExperiment(lesson.id,question,lang);
   const picture=instrument(lesson.id,question.params,el);
-  const control=el("input",{type:"range",min:0,max:experiment.max,step:1,value:0,"aria-label":experiment.instruction,dir:"ltr"});
+  picture?.draw(0);
+  return el("div",{class:"game-specimen",dir:"ltr"},picture?.panel,
+    el("samp",{dir:"auto"},String(experiment.sample(0)[0])));
+}
+
+export function gameWorkbench(lesson, question, lang, el, {value=0,onMove}={}) {
+  const experiment=gameExperiment(lesson.id,question,lang);
+  const picture=instrument(lesson.id,question.params,el);
+  const control=el("input",{type:"range",min:0,max:experiment.max,step:1,value,"aria-label":experiment.instruction,dir:"ltr"});
   const output=el("output",{class:"game-readout",dir:"ltr"});
   const legend=el("legend",{},experiment.instruction);
   const words=[["Zurück","Back","السابق","Назад"],["Weiter","Forward","التالي","Дальше"]];
@@ -111,11 +119,15 @@ export function gameWorkbench(lesson, question, lang, el) {
     right.disabled=n===experiment.max;
     control.setAttribute("aria-valuetext",String(state)+" · "+String(result));
   }
+  function change() {
+    paint();
+    onMove?.(Number(control.value));
+  }
   function move(amount) {
     control.value=String(Number(control.value)+amount);
-    paint();
+    change();
   }
-  control.addEventListener("input",paint);
+  control.addEventListener("input",change);
   paint();
   return el("fieldset",{class:"game-experiment"},legend,picture?.panel,output,el("div",{class:"game-adjust",dir:"ltr"},left,control,right));
 }

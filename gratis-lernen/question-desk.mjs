@@ -17,7 +17,7 @@ export function bestScore(questions){
   }
   return [...groups.values()].reduce((sum,group)=>sum+Math.max(...group),0);
 }
-export function questionDesk(host,{lang,el,read,write}){
+export function questionDesk(host,{lang,el,read,write,onCheckpoint}){
   const w=k=>word(text[k],lang), saved=read()||{};
   let cap=[1,2].includes(saved.cap)?saved.cap:1;
   let chosen=Array.isArray(saved.chosen)?[...new Set(saved.chosen.filter(q=>["A","B","C"].includes(q)))].slice(0,cap):[];
@@ -34,11 +34,17 @@ export function questionDesk(host,{lang,el,read,write}){
     for(const [q,input] of widgets){input.checked=chosen.includes(q);input.disabled=!input.checked && chosen.length>=cap;}
     run.disabled=chosen.length!==cap;
     result.textContent=tested?bestScore(chosen)+"/16 · "+w("result"):"";
+    onCheckpoint?.(tested?3:chosen.length?2:1);
     if(persist)write({cap,chosen:[...chosen],tested});
   }
   budget.addEventListener("change",()=>{cap=Number(budget.value);chosen=chosen.slice(0,cap);tested=false;update(true);});
   run.addEventListener("click",()=>{tested=true;update(true);});
-  host.append(el("p",{},w("story")),el("label",{},w("budget")+" ",budget),fields,run,result);
+  host.append(el("p",{},word([
+    "A und B liefern zusammen die genaue Antwort. Sensor C allein liegt in 12 von 16 Fällen richtig.",
+    "Together A and B determine the answer. Sensor C alone is right in 12 of 16 cases.",
+    "يكشف A وB معًا الإجابة الدقيقة. يصيب الحسّاس C وحده في ١٢ من ١٦ حالة.",
+    "Вместе A и B дают точный ответ. Датчик C сам по себе прав в 12 случаях из 16."
+  ],lang)),el("label",{},w("budget")+" ",budget),fields,run,result);
   update(false);
   return ()=>({task:task(),attempt:chosen.join(" + ")+(tested?" · "+result.textContent:"")});
 }

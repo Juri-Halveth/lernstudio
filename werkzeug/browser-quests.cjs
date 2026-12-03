@@ -254,12 +254,18 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
       await landed(room);
       const animateInstrument = (lang==="en" && step.instrument==="seeds") || (lang==="ru" && step.id==="bash-frames");
       if (animateInstrument) await page.emulateMedia({reducedMotion:"no-preference"});
+      assert.equal(await room.getAttribute("data-view"),"0");
+      assert.equal(await panel.locator(".quest-editor,form,.quest-result-pick").count(),0);
+      assert.equal(await panel.locator("h1").innerText(),step.title[lang]);
+      const cue=(await import("../gratis-lernen/quest-cues.mjs")).questCue(step.id,lang);
+      await panel.locator("[data-lesson-object]").click();
+      await panel.locator("form").waitFor();
       assert.equal(await room.getAttribute("data-view"),"1");
       await checkFutureAbsent(room,titles.slice(i+1));
-      assert.equal(await panel.locator("h1").innerText(),step.title[lang]);
-      assert.equal(await panel.locator(".quest-instruction").textContent(),step.instruction[lang]);
+      assert.equal(await panel.locator("h1").innerText(),step.startLabel[lang]);
+      assert.equal(await panel.locator(".quest-instruction").textContent(),cue.instruction);
       // A new activity must put its subject on screen as well as asking for an answer.
-      const object = panel.locator(".desk-screen, .quest-power-bench, .qw-environment > :first-child, .quest-potting-bench, .quest-pot, .quest-rule-bench").first();
+      const object = panel.locator(".desk-screen, .quest-power-bench, .qw-environment > :first-child, .quest-potting-bench, .quest-pot, .quest-rule-bench, .qw-live-terminal").first();
       assert(await object.isVisible(),step.id+" needs a visible practice object");
       assert.equal(await panel.locator(":scope > pre.quest-scene").count(),0);
       const direct = track === "computer" || step.id === "fusion-label";
@@ -301,18 +307,6 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
         await operate(panel,step,mobile);
         if (step.id === "computer-edit") await panel.locator(".desk-save").click();
         if (step.id === "computer-scale") {
-          const opener = panel.locator(".practice-open");
-          await opener.click();
-          const guide = panel.locator(".practice-dialog[open]");
-          for (const device of ["windows","mac","linux","android","iphone"]) {
-            await guide.locator("select").selectOption(device);
-            const first = await guide.locator(".practice-step p").innerText();
-            await guide.locator(".practice-next").click();
-            assert.notEqual(await guide.locator(".practice-step p").innerText(),first);
-            assert(await guide.locator(".practice-sources a").count()>0);
-          }
-          await page.keyboard.press("Escape");
-          assert(await opener.evaluate(node => node === document.activeElement));
           await checkInstrument(panel,step,lang);
           await panel.locator(".desk-apply").click();
         }
@@ -322,7 +316,8 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
         if (step.id==="bash-frames") await observeSignalFrames(panel,animateInstrument);
         await action.click();
       }
-      await panel.locator('.quest-feedback[data-ok="true"]').waitFor();
+      await panel.locator(".quest-result-pick").first().waitFor();
+      assert.equal(await room.getAttribute("data-view"),"2");
       if (step.id==="computer-boot") {
         const desktop = panel.locator(".quest-boot-result .quest-laptop-desktop");
         assert(await desktop.isVisible());
@@ -335,6 +330,29 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
       }
       assert.equal(await room.getAttribute("data-journey"),"landed");
       assert.equal(await flight.getAttribute("data-motion"),"docked");
+      assert.equal(await panel.locator(".quest-editor").count(),0);
+      if (i===0) {
+        await panel.getByRole("button",{name:cue.other,exact:true}).click();
+        assert.equal(await room.getAttribute("data-view"),"2");
+        assert(await panel.locator(".quest-feedback").isVisible());
+      }
+      await panel.getByRole("button",{name:cue.correct,exact:true}).click();
+      await panel.locator('.quest-feedback[data-ok="true"]').waitFor();
+      assert.equal(await room.getAttribute("data-view"),"3");
+      if (step.id==="computer-scale") {
+          const opener = panel.locator(".practice-open");
+          await opener.click();
+          const guide = panel.locator(".practice-dialog[open]");
+          for (const device of ["windows","mac","linux","android","iphone"]) {
+            await guide.locator("select").selectOption(device);
+            const first = await guide.locator(".practice-step p").innerText();
+            await guide.locator(".practice-next").click();
+            assert.notEqual(await guide.locator(".practice-step p").innerText(),first);
+            assert(await guide.locator(".practice-sources a").count()>0);
+          }
+          await page.keyboard.press("Escape");
+          assert(await opener.evaluate(node => node === document.activeElement));
+      }
       const completedStage = stageIds[i] !== stageIds[i+1];
       assert.equal(await panel.locator(".quest-stage-complete").count(),Number(completedStage));
       await checkFutureAbsent(room,titles.slice(i+1));
@@ -353,7 +371,7 @@ async function play(browser, base, [track,lang,width,colorScheme]) {
         await panel.locator("button.quest-text-link").click();
         assert(await panel.locator("a[href^='#read/']").count());
         await action.click();
-        assert.equal(await room.getAttribute("data-view"),"2");
+        assert.equal(await room.getAttribute("data-view"),"3");
       }
       if (i===0 && lang!=="ar") {
         await page.reload();
@@ -446,6 +464,8 @@ async function checkInterruptedJourney(browser,base) {
     await launch.click();
     await landed(room);
     assert.equal(await room.getAttribute("data-track"),"fusion");
+    await room.locator("[data-lesson-object]").click();
+    await room.locator(".quest-action").waitFor();
     assert.equal(await room.locator(".quest-action").count(),1);
     const canvas = room.locator(".quest-flight");
     const canLose = await canvas.evaluate(node=>{
@@ -485,6 +505,7 @@ async function checkStaticFallback(browser,base) {
     assert.equal(await room.locator(".quest-flight").getAttribute("data-renderer"),"static");
     await launch.click();
     await landed(room);
+    await room.locator("[data-lesson-object]").click();
     assert(await room.locator(".quest-editor").isVisible());
     console.log(JSON.stringify({renderer:"static",lesson:"bash-location",editable:true}));
   } finally { await page.close(); }
@@ -498,6 +519,7 @@ async function checkLessonPacing(browser, base) {
     const room = page.locator(".quest-room"), panel = room.locator(".quest-console");
     await room.locator(".quest-launch").click();
     await landed(room);
+    await panel.locator("[data-lesson-object]").click();
     await page.emulateMedia({reducedMotion:"no-preference"});
     await panel.locator(".quest-editor").fill("pwd");
     const count = await flightCount(page);
@@ -519,8 +541,9 @@ async function checkLessonPacing(browser, base) {
       return Math.round(elapsed);
     }
     const resultMs = await checkHandover(()=>panel.locator(".quest-primary").click(),"2");
+    await checkHandover(()=>panel.getByRole("button",{name:"/werkstatt",exact:true}).click(),"3");
     assert.equal(await panel.locator(".quest-feedback").getAttribute("data-ok"),"true");
-    const nextMs = await checkHandover(()=>panel.locator(".quest-primary").click(),"1");
+    const nextMs = await checkHandover(()=>panel.locator(".quest-primary").click(),"0");
     assert.equal(await room.getAttribute("data-lesson"),"bash-list");
     console.log(JSON.stringify({inRoomHandoverMs:{resultMs,nextMs},extraFlights:0}));
   } finally { await page.close(); }

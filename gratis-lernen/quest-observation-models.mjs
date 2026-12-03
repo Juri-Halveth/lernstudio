@@ -64,11 +64,11 @@ const captions = {
   wrongUnit:["Zeit lässt sich mit dem Lineal nicht messen.","A ruler measures length. Use a clock for time.","المسطرة للطول. يُقاس الزمن بالساعة.","Линейкой измеряют длину. Для времени нужны часы."],
   integer:["Anzeige in ganzen mm","Whole-mm display","العرض بالمليمترات الصحيحة","Показание в целых мм"],
   printout:["Ausgabe","Output","الناتج","Вывод"],
-  record:["Mein Ergebnis übernehmen","Use my result","استخدم نتيجتي","Внести мой результат"],
+  record:["Ergebnis prüfen","Check my result","تحقّق من نتيجتي","Проверить мой результат"],
   lookup:["Namenszuordnung nachsehen","Look up the name","تحقّق من ارتباط الاسم","Проверить привязку имени"]
 };
 
-export function observationModel({el,lang,lessonId,transfer=false,state={},onRecord}) {
+export function observationModel({el,lang,lessonId,transfer=false,state={},onRecord,onExplore}) {
   const pos = {de:0,en:1,ar:2,ru:3}[lang];
   const t = key => captions[key][pos];
   const fmt = new Intl.NumberFormat(lang,{maximumFractionDigits:3}).format;
@@ -97,7 +97,7 @@ export function observationModel({el,lang,lessonId,transfer=false,state={},onRec
   function bind(node,part,change,disabled=false) {
     node.dataset.part = part;
     node.disabled = disabled;
-    node.onclick = () => {change();refresh(part);};
+    node.onclick = () => {change();refresh(part);onExplore?.();};
     return node;
   }
   function act(part,text,change,disabled=false) {

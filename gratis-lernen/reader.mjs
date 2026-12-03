@@ -287,11 +287,13 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     const nav=el("nav",{class:"lesson-step-nav","aria-label":L("step")},previous,counter,next,finish,jumpOpen);
     root.append(nav,msg);
     const practice = device => readingPractice(entry,lang,device,replacement,blocks);
-    let labContext;
+    let labContext, transferControl, transferHome;
     const guide = practice();
     if (guide) {
       const {opener,dialog} = makePracticeDialog(el,lang,local(entry.title),practice);
-      root.append(el("div",{class:"practice-context"},el("p",{},guide.why),opener),dialog);
+      transferControl=opener;
+      transferHome=el("div",{class:"practice-context"},el("p",{},guide.why),opener);
+      root.append(transferHome,dialog);
     }
     const selectStation=projection?.navigation({el,nav,counter,steps,go:showStep,lang});
     function canVisit(i){return !projection||done()||known.has(i);}
@@ -330,13 +332,14 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       const task = makeReadingTask(entry,blocks,values=>parts(values).textContent,labLang);
       if (task) {
         const showSource=()=>{
+          if (transferHome) transferHome.append(transferControl);
           lab.restore();
           root.classList.remove("reading-lab-active");
           showStep(stepIndex);
         };
         const enableLab=()=>{lab.enter();root.classList.add("reading-lab-active");lab.heading.focus({preventScroll:true});};
         const lab = mountReadingLab(root,task,labLang,{
-          el,profile,leave:showSource,
+          el,profile,leave:showSource,practice:guide,transferControl,
           plotTarget:i=>steps[pages.findIndex(item=>item.sourceIndex===i && item.block.plot)].querySelector(".plot-slot"),
           quizKey:i=>"quiz/"+entry.id+"-"+i+(editionId==="standard"?"":"-"+editionId)+"-v1",
           accepted:(sourceIndex,index)=>{
@@ -345,15 +348,17 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
           }
         });
         labContext=()=>{
-          const attempt=[...lab.section.querySelectorAll("textarea,input,[data-picked=true],.reading-lab-model-output")].map(node=>
-            node.matches("input[type=range]") ? node.getAttribute("aria-label")+" "+node.value : node.value ?? node.textContent);
-          return {task:task.prompt+(task.line?"\n"+task.line:""),attempt:attempt.filter(Boolean).join(" · ")};
+          const moment=lab.section.querySelector(".reading-lab-moment:not([hidden])");
+          const values=[...moment.querySelectorAll("textarea,input,[data-picked=true],.reading-lab-model-output,.reading-lab-evidence")]
+            .filter(node=>!node.closest("[hidden]")).map(node=>node.matches("input[type=range]") ?
+              node.getAttribute("aria-label")+" "+node.value : node.value ?? node.textContent);
+          const code=moment.querySelector("pre code")?.textContent;
+          return {task:lab.heading.textContent+(code?"\n"+code:""),attempt:values.filter(Boolean).join(" · ")};
         };
-        const transfer=root.querySelector(".practice-context");
-        if (transfer) root.append(transfer);
         const reopen=button(lab.again,enableLab,"reading-lab-reopen");
         stage.before(reopen);
         if (!frontier && !done() && !stepIndex) {lab.enter();root.classList.add("reading-lab-active");}
+        else if (transferHome) transferHome.append(transferControl);
       }
     }
     mountCopy(root,{lang,goal:local(entry.title),getContext:()=>

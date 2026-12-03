@@ -7,7 +7,6 @@ const controls = {
   ar: ["العودة إلى الغرفة", "تكبير الشاشة", "تصغير الشاشة", "شاشة الدرس"],
   ru: ["Вернуться в класс", "Увеличить экран", "Уменьшить экран", "Учебный экран"],
 };
-const missionLabel={de:"Deine Aufgabe",en:"Your task",ar:"مهمتك",ru:"Твоё задание"};
 const libraryLabel={de:"Zur Bibliothek",en:"Back to library",ar:"العودة إلى المكتبة",ru:"В библиотеку"};
 
 function practiceTerminal(el, lang) {
@@ -40,11 +39,9 @@ export function mountClassroom(host, { entry, lang, mode, el, approach, stationI
   const roomLink = el("a", {class:"desk-back", href:isWorkshop?"#atlas/workshop":mode==="read"?"#atlas/library":"#room/"+encodeURIComponent(entry.id)},
     "‹ ",isWorkshop ? {de:"Werkstätten",en:"Workshops",ar:"الورش",ru:"Мастерские"}[lang] : mode==="read"?libraryLabel[lang]:back);
   const toolbar = el("div", {class:"monitor-bar"}, roomLink, toggle);
-  const intro=typeof entry.intro==='string'?entry.intro:entry.intro?.[lang]??entry.intro?.de;
-  const purpose=intro?el("div",{class:"lesson-purpose"},el("strong",{},missionLabel[lang]),el("p",{},intro)):null;
   // The virtual Bash folder belongs to the server/Bash lessons, not every subject.
   const bashPractice=entry.track==="srv"||entry.id==="recipes";
-  const monitor = el("section", {class:"lesson-monitor", "aria-label":screen}, toolbar, purpose, content,
+  const monitor = el("section", {class:"lesson-monitor", "aria-label":screen}, toolbar, content,
     bashPractice?practiceTerminal(el,lang):null);
   const stationLabel={de:"Zur Lernstation",en:"Go to station",ar:"إلى محطة التعلّم",ru:"К учебной станции"};
   toolbar.append(el("a",{class:"desk-back",href:"#atlas/station/"+encodeURIComponent(stationId)},stationLabel[lang]));

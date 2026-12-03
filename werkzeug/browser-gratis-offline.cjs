@@ -140,10 +140,11 @@ async function check(browser, canonical) {
       if (track==="bash") {
         const flightsBefore = await flightCount(page);
         const route = await world.getAttribute("data-route");
+        await room.locator("[data-lesson-object]").click();
         await room.locator(".quest-editor").fill("pwd");
         await room.locator(".quest-primary").click();
-        assert(await room.locator('.quest-feedback[data-ok="true"]').isVisible());
-        await room.locator(".quest-primary").click();
+        await room.getByRole("button",{name:"/werkstatt",exact:true}).click();
+        await room.locator(".quest-next-step").click();
         await page.locator('.quest-room[data-journey="landed"][data-lesson="bash-list"]').waitFor();
         assert.equal(await flightCount(page),flightsBefore);
         assert.equal(await world.getAttribute("data-route"),route);
@@ -156,6 +157,7 @@ async function check(browser, canonical) {
     await page.goto(offlineURL.replace("#home","#course/bash"));
     await page.locator('.quest-room[data-journey="landed"][data-lesson="bash-list"]').waitFor();
     assert.equal(await page.locator("button.quest-launch").count(),0);
+    await page.locator("[data-lesson-object]").click();
     await page.locator("details.quest-lesson-tools > summary").click();
     await page.locator('.quest-native summary').click();
     const checkDownload=async (locator,relative)=>{
@@ -191,7 +193,9 @@ async function check(browser, canonical) {
     assert(await page.locator(".scenario-feedback[data-result]").count());
     await page.goto(offlineURL.replace("#home","#room/py-0-1"));
     assert.equal(await page.locator(".room-entrance").count(),1);
-    await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".choices button").first().waitFor();
+    await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".game-start").click();
+    await page.locator(".game-adjust button").last().click();await page.locator(".game-answer").click();
+    await page.locator(".choices button").first().waitFor();
     await page.goto(offlineURL.replace("#home","#atlas/library"));
     assert.match(await page.locator(".result-title").first().getAttribute("href"),/^#read\//);
     await page.goto(offlineURL.replace("#home","#read/py-0-1"));await page.locator(".reader h1").waitFor();

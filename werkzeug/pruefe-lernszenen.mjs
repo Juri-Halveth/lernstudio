@@ -8,6 +8,7 @@ import {mkdir, readFile, writeFile} from "node:fs/promises";
 import {createRequire} from "node:module";
 import path from "node:path";
 import {fileURLToPath} from "node:url";
+import {observationCues} from "../gratis-lernen/observation-cues.mjs";
 import {COURSE_STAGES, checkCourseAnswer} from "../gratis-lernen/catalog/course.mjs";
 import {QUEST_TRACK_IDS, checkQuestStep, getQuestCampaign} from "../gratis-lernen/catalog/quests.mjs";
 import {computer} from "../gratis-lernen/catalog/quest-computer.mjs";
@@ -84,8 +85,13 @@ function checkCourses() {
       assert.equal(profile.coursePractice().answers.at(-1).lessonId,step.id);
       const key = "beobachtung/"+step.id;
       const row = courses.get(key) ?? {route:"#course/beobachtung",id:step.id,kind:step.operationKind,languages:{}};
-      row.languages[lang] = {instruction:step.transfer.prompt[lang], feedbackRetry:step.transfer.hint[lang],
-        explanation:step.explanation[lang],positive:true,negative:true};
+      const cues=observationCues(step.id,lang);
+      const sentences=new Intl.Segmenter(lang,{granularity:"sentence"});
+      for (const text of [cues.explore,step.prediction[lang],cues.insight,cues.transfer]) {
+        assert(text.trim() && Array.from(sentences.segment(text)).length<=2,step.id+" "+lang+" checkpoint copy");
+      }
+      row.languages[lang] = {instruction:cues.transfer, feedbackRetry:step.transfer.hint[lang],
+        explanation:cues.insight,positive:true,negative:true};
       assert(row.languages[lang].instruction && row.languages[lang].feedbackRetry && row.languages[lang].explanation);
       courses.set(key,row);
     }
@@ -204,6 +210,9 @@ async function checkReaders({lang,variant,base}) {
       guard(lab && lab.dataset.lesson===entry.id,"Workshop absent / could not load edition");
       row.kind=lab.dataset.kind;row.sourceIndex=Number(lab.dataset.sourceIndex);
       row.open=Boolean(host.querySelector(".reading-lab-active"));guard(row.open,"Workshop not on initial surface");
+      guard(lab.dataset.checkpoint==="0","Reader must open at the first checkpoint");
+      for(let intro=0;lab.dataset.checkpoint==="0" && intro<32;intro++) lab.querySelector(".reading-lab-start").click();
+      guard(lab.dataset.checkpoint==="1","Original interaction not opened");
       row.prompt=lab.querySelector("h2").textContent;
       guard(row.prompt.trim(),"Empty task");
       row.germanFallbackSpans=lang==="de"?0:host.querySelectorAll(".lesson-stage [lang=de]").length;
@@ -244,10 +253,16 @@ async function checkReaders({lang,variant,base}) {
         const buttons=[...lab.querySelectorAll("[data-answer]")];
         guard(Number.isInteger(right) && buttons.length>=2 && buttons[right],"Missing source answer");
         const wrong=(right+1)%buttons.length;
-        buttons[wrong].click();
+        const selectAnswer=i=>{
+          const pick=lab.querySelectorAll(".reading-response-preview")[i];
+          pick?.click();
+          guard(!buttons[i].hidden,"An answer must be visible to submit it");
+          buttons[i].click();
+        };
+        selectAnswer(wrong);
         checkStatus("retry");
         guard(!done(),"Wrong choice awarded completion");
-        buttons[right].click();row.feedback=checkStatus("correct");
+        selectAnswer(right);row.feedback=checkStatus("correct");
         const edition=variant==="portal"?"portal":lang==="ar" && !replacementFor(entry.id) &&
           (await bundle("arabic-archive.mjs")).arabicEditions[entry.id]?"arabic":"standard";
         const key="quiz/"+entry.id+"-"+row.sourceIndex+(edition==="standard"?"":"-"+edition)+"-v1";
@@ -276,7 +291,7 @@ async function checkReaders({lang,variant,base}) {
         guard(expectedAttempt,"No plot state written");
       } else if(row.kind==="markup") {
         input(lab.querySelector("input"),"Luna 42");
-        guard(lab.querySelector(".reading-lab-preview").textContent==="Luna 42","Missing preview change");
+        guard(lab.querySelector(".reading-lab-moment:not([hidden]) .reading-lab-preview").textContent==="Luna 42","Missing preview change");
         row.effect="rendered-text";row.feedback=checkStatus("observed");row.attemptPersisted=false;
       } else if(row.kind==="fieldwork") {
         guard(action.disabled,"Empty forecast accepted");
@@ -286,7 +301,11 @@ async function checkReaders({lang,variant,base}) {
         input(lab.querySelectorAll("textarea")[1],"B");compare.click();
         row.feedback=checkStatus("recorded");row.effect="self-report";row.attemptPersisted=false;
       } else throw Error("Unhandled exercise "+row.kind);
-      lab.querySelector(".reading-lab-continue").click();
+      lab.querySelector(".reading-lab-result-button").click();
+      guard(lab.dataset.checkpoint==="2","Experiment result unreachable");
+      lab.querySelector(".reading-lab-apply").click();
+      guard(lab.dataset.checkpoint==="3","Transfer unreachable");
+      lab.querySelector(".reading-lab-to-source").click();
       guard(!host.querySelector(".reading-lab-active"),"Original lesson unavailable after workshop");
       const nav=host.querySelector(".lesson-step-nav");
       const [,next,finish]=nav.querySelectorAll(":scope > button");
@@ -371,8 +390,21 @@ async function checkGameRoutes({lang,base}) {
       location.hash="#play/"+entry.id;
       for(let polls=0;(!document.querySelector(".game-shell") || was===document.querySelector(".game-shell")) && polls<600;polls++)await frame();
       const shell=document.querySelector(".game-shell");
+      if(shell.querySelector(".choices") || shell.querySelector(".game-experiment")) throw Error("Future actions visible upon arrival");
+      const setup=shell.querySelector(".game-scene-facts")?.textContent || "";
+      shell.querySelector(".game-start").click();
+      if(!shell.querySelector(".game-answer").disabled)throw Error("Answer already available before experimenting");
+      const workbench=shell.querySelector(".game-experiment");
+      const control=workbench.querySelector('input[type="range"]');
+      const output=workbench.querySelector("output");
+      const initial=output.textContent;
+      control.value=control.max;
+      control.dispatchEvent(new Event("input",{bubbles:true}));
+      row.interaction=initial!==output.textContent;
+      shell.querySelector(".game-answer").click();
       const heading=shell?.querySelector("h1")?.textContent;
-      const q=entry.questions.find(question=>question.prompt[lang]===heading);
+      const q=entry.questions.find(question=>question.id===shell.querySelector(".game-checkpoints").dataset.question);
+      if(q && [setup,heading].filter(Boolean).join(" ").replace(/\s+/gu," ")!==q.prompt[lang].trim().replace(/\s+/gu," "))throw Error("Setup and question lost part of the task");
       if(!q)throw Error("Game question did not match routed edition");
       row.question=q.id;
       const choices=shell.querySelectorAll(".choices button.choice");
@@ -382,21 +414,12 @@ async function checkGameRoutes({lang,base}) {
       const before=createProfile(settings);
       if(before.snapshot().completed.includes(q.id))throw Error("Marked after wrong answer");
       before.dispose();
-      const workbench=shell.querySelector(".game-experiment");
-      if(workbench) {
-        const control=workbench.querySelector('input[type="range"]');
-        const result=workbench.querySelector("output");
-        const old=result.textContent;
-        control.value=control.max;
-        control.dispatchEvent(new Event("input",{bubbles:true}));
-        row.interaction=old!==result.textContent;
-      } else row.interaction=false;
       shell.querySelectorAll(".choices button.choice")[q.correct].click();
       const reopened=createProfile(settings);
       row.reopenedMark=reopened.snapshot().completed.includes(q.id);
       reopened.dispose();
-      if(!row.reopenedMark || !shell.querySelector(".choices .right") ||
-         !shell.querySelector(".feedback").textContent.includes(q.explanation[lang])) throw Error("Correct answer did not explain and persist");
+      if(!row.reopenedMark || shell.querySelector(".game-checkpoints").dataset.checkpoint!=="3" ||
+         [...shell.querySelectorAll(".feedback p")].map(p=>p.textContent).join(" ").replace(/\s+/gu," ")!==q.explanation[lang].trim().replace(/\s+/gu," ")) throw Error("Correct answer did not explain and persist");
     } catch(error) {row.error=String(error.message);}
     rows.push(row);
   }
@@ -438,13 +461,21 @@ async function checkAdditionalRoutes({base,lang}) {
     row.effect="normal route opened localized exercise and original lesson";
   });
   await test("#course/chapter",async row=>{
-    await visit(row.route,".course-panel form");
+    await visit(row.route,".starter-room .starter-advance");
+    const panel=main.querySelector(".starter-room");
     const answers=["printf 'Hallo!\\n'","5","3 2 5","3 2 1","4 2 8"];
-    for(const answer of answers){
+    for(const [index,answer] of answers.entries()){
+      if(panel.dataset.checkpoint!=="0")throw Error("Starting scene missing");
+      panel.querySelector(".starter-advance").click();
+      const manipulations=[1,2,2,5,2][index];
+      for(let i=0;i<manipulations;i++)panel.querySelector(".starter-advance").click();
+      panel.querySelector(".starter-advance").click();
       const form=main.querySelector(".course-panel form"),input=form.querySelector("input");
       input.value="?";form.requestSubmit();
       if(!form.querySelector("[role=status]").textContent)throw Error("No correction on erroneous answer");
       input.value=answer;form.requestSubmit();
+      if(panel.dataset.checkpoint!=="3")throw Error("Missing checked result");
+      panel.querySelector(".starter-advance").click();
     }
     row.restored=await readProfile(p=>p.legacyArchive().map(raw=>chapterPosition(JSON.parse(raw))).includes(5));
     if(!row.restored)throw Error("No five-station bookmark");
@@ -463,7 +494,8 @@ async function checkAdditionalRoutes({base,lang}) {
   });
   for (const [id,tool,first] of [["botany-lab","botany","[data-control=outer]"],["passage","passage","[data-control=before]"],["fragenbudget","questions",".lab-bench fieldset input"]]) {
     await test("#lab/"+id,async row=>{
-      await visit(row.route,first);
+      await visit(row.route,".lab-open");main.querySelector(".lab-open").click();
+      if(!main.querySelector(first))throw Error("Workbench missing after opening lab");
       if(tool==="questions") {
         main.querySelector(".lab-bench input[type=checkbox]").click();
         main.querySelector(".lab-bench button").click();
@@ -495,12 +527,38 @@ async function checkAdditionalRoutes({base,lang}) {
   }
   for (const [id,contentPath] of [["parents","/eltern/"],["recipes","/big-bang/"],["wallet-lab","/ath/"]]) {
     await test("#workshop/"+id,async row=>{
-      await visit(row.route,'iframe[src$="'+contentPath+'"]');
+      await visit(row.route,".workshop-source");
+      const shell=main.querySelector(".lab-checkpoints"), stage=shell.querySelector(".workshop-checkpoint");
+      if(shell.dataset.checkpoint!=="0" || main.querySelector("iframe"))throw Error("Workshop must start with the instrument");
+      stage.querySelector("button").click();
+      if(id==="recipes") {
+        const input=stage.querySelector("input"), form=stage.querySelector("form");
+        input.value="wrong";form.requestSubmit();
+        if(stage.querySelector(".workshop-predict"))throw Error("Wrong command accepted");
+        input.value="pwd";form.requestSubmit();
+      } else {
+        const buttons=stage.querySelectorAll(".workshop-actions button");
+        if(id==="parents"){
+          buttons[1].click();
+          if(stage.querySelector(".workshop-predict"))throw Error("Text folder counted as a photo");
+        }
+        buttons[0].click();
+      }
+      if(shell.dataset.checkpoint!=="1" || !stage.querySelector("output").textContent.trim())throw Error("Missing observation");
+      stage.querySelector(".workshop-predict").click();
+      const answers=stage.querySelectorAll(".workshop-actions button");
+      const correct=id==="parents"?0:1;
+      answers[1-correct].click();
+      if(shell.dataset.checkpoint!=="2" || !stage.querySelector('[role="status"]').textContent.trim())throw Error("Wrong reading accepted");
+      answers[correct].click();
+      if(shell.dataset.checkpoint!=="3")throw Error("Result did not open the final checkpoint");
+      stage.querySelector(".workshop-source").click();
+      if(!main.querySelector('iframe[src$="'+contentPath+'"]'))throw Error("Wrong workshop source");
       const view=main.querySelector(".workshop-window");
       for(let polls=0;polls<1200 && (!view.contentDocument?.body?.textContent.trim() || !view.contentDocument?.documentElement?.lang);polls++) await frame();
       const doc=view.contentDocument;
       if(!doc?.documentElement.lang || !doc.body.textContent.trim())throw Error("Existing local workshop did not load");
-      row.effect="embedded legacy entry loaded";
+      row.effect="four entry checkpoints completed, original workshop loaded";
       row.innerLanguage=doc.documentElement.lang;
       row.grading="inner assignments not traversed";
     });

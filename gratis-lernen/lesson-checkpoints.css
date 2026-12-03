@@ -1,0 +1,61 @@
+.checkpoint-trail {
+  display:flex;
+  align-items:center;
+  gap:.35rem;
+  width:clamp(6.5rem,15vw,9rem);
+  margin:0;
+  padding:0;
+  list-style:none;
+}
+.checkpoint-trail li {
+  flex:1 1 0;
+  height:.32rem;
+  position:relative;
+  border-radius:1rem;
+  background:currentColor;
+  opacity:.22;
+}
+.checkpoint-trail li.passed {opacity:.68}
+.checkpoint-trail li[aria-current=step] {
+  flex-grow:1.55;
+  opacity:1;
+  box-shadow:0 0 .45rem currentColor;
+}
+@media (forced-colors:active) {
+  .checkpoint-trail li {border:1px solid CanvasText;background:Canvas;opacity:1}
+  .checkpoint-trail li.passed {background:CanvasText}
+  .checkpoint-trail li[aria-current=step] {background:Highlight;outline:2px solid Highlight;outline-offset:1px}
+}
+
+.game-checkpoints,.lab-checkpoints {max-inline-size:43rem;margin-inline:auto}
+.game-checkpoints h1,.lab-checkpoints h1 {font-size:clamp(1.35rem,3vw,2rem);line-height:1.17;margin-block:.6rem 1rem}
+.game-focus,.workshop-checkpoint {min-inline-size:0;display:grid;align-content:center;justify-items:start;gap:.55rem}
+.game-focus .game-experiment,.game-focus .choices {inline-size:100%;margin:0}
+.game-focus .feedback:empty,.lab-bench p:empty {display:none}
+.game-checkpoints .game-top {align-items:center;margin-block-end:.5rem}
+.game-checkpoints .checkpoint-trail,.lab-checkpoints .checkpoint-trail {color:var(--violet)}
+.game-specimen,.workshop-readout {background:#0d222a;color:#c5f8ee;border-inline-start:3px solid #65d8be;padding:.8rem 1rem;inline-size:100%;max-inline-size:100%;overflow-wrap:anywhere}
+.game-specimen samp,.workshop-readout {font:600 1rem/1.5 ui-monospace,monospace;white-space:pre-wrap}
+.game-focus .game-result-answer,.workshop-answer {font-weight:700}
+.game-tools,.lab-bench details {margin-block-start:1rem}
+.workshop-actions,.workshop-command {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-inline-size:0}
+.workshop-command input {max-inline-size:75%;font:inherit}
+.lab-checkpoints .workshop-source {margin-block:.45rem}
+.game-retry,.workshop-source {cursor:pointer}
+
+/* Keep the learner's hands and the instrument on the same sight line. */
+@media (min-width:781px) and (min-height:541px) {
+  .quest-room[data-journey=landed] .quest-surface:has(.quest-console[data-checkpoint]) {
+    justify-content:center;
+  }
+  .quest-room[data-journey=landed] .quest-surface:has(.quest-console[data-checkpoint])::before {
+    background:radial-gradient(ellipse 66% 43% at 50% 50%,#081820f5 10%,#102028df 46%,#101d2455 77%,transparent);
+  }
+  .quest-room[data-journey=landed] .quest-console[data-checkpoint] {
+    margin-inline:0;
+    text-shadow:0 1px 5px #06141b;
+  }
+  .quest-room[data-journey=landed] .quest-console[data-checkpoint]:not(:has(> .quest-action)):not(:has(.quest-object-open,.quest-folder-shelf)) {
+    width:min(38rem,85%);
+  }
+}

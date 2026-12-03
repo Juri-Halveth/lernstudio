@@ -63,9 +63,9 @@ const computer = {
 
 const scaling = {
   why: t("Abends blendet die helle Notiz. Ein größerer Zeiger ist leichter zu finden, ein dunklerer Bildschirm angenehmer zu lesen.",
-    "In the evening the bright window dazzles you. Where did the tiny arrow go? A larger pointer is easier to find. Dimming the screen makes the note more comfortable to read in a dark room.",
-    "في المساء يبهرك ضوء الشاشة. أين ذهب السهم الصغير؟ يسهل العثور على مؤشر أكبر، وتصبح قراءة الملاحظة أريح في غرفة مظلمة حين تخفّض السطوع.",
-    "Вечером экран слепит, а маленькая стрелка теряется. Крупный указатель легче найти. При меньшей яркости в тёмной комнате удобнее читать заметку."),
+    "A larger pointer is easier to spot. In a dark room, a dimmer screen can make your note easier to read.",
+    "يسهل العثور على مؤشر أكبر. في غرفة مظلمة قد تصبح قراءة الملاحظة أريح إذا خفّضت السطوع.",
+    "Крупный указатель легче найти. В тёмной комнате заметку может быть удобнее читать при меньшей яркости."),
   windows: [
     t("Öffne unter Windows 11 die Einstellungen mit Windows-Taste + I. Wähle Barrierefreiheit › Mauszeiger und Toucheingabe. Vergrößere den Zeiger etwas und bewege die Maus.", "In Windows 11 press Windows + I. Under Accessibility, open Mouse pointer and touch. Increase Size a little and move the mouse.", "في Windows 11 اضغط Windows + I. من إمكانية الوصول اختر مؤشر الماوس واللمس. كبّر الحجم قليلاً وحرّك الماوس.", "В Windows 11 нажми Windows + I. В разделе специальных возможностей открой параметры указателя мыши и касания. Немного увеличь размер и подвигай мышь."),
     t("Öffne System › Anzeige und verschiebe die Helligkeit ein kleines Stück. Fehlt der Regler bei einem externen Monitor, nutze dessen Bildschirmmenü. Lies eine Zeile und wähle den für dich angenehmen Wert.", "Open System › Display and move Brightness a little. For an external monitor without a slider, use the monitor’s own menu. Read a line and keep the level you prefer.", "افتح النظام ثم شاشة العرض وحرّك السطوع قليلاً. إذا لم يظهر شريط لشاشة خارجية فاستخدم قائمة الشاشة نفسها. اقرأ سطراً واختر المستوى المريح لك.", "Открой «Система» › «Дисплей» и немного измени яркость. Если у внешнего монитора нет ползунка в системе, используй меню самого монитора. Прочитай строку и выбери комфортный уровень.")

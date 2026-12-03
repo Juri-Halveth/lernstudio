@@ -280,7 +280,7 @@
     grid-column:2;grid-row:1 / span 5;margin:0;
   }
 }
-@media (min-width:860px) and (min-height:541px) {
+@media (min-width:760px) and (min-height:541px) {
   .quest-console:has(> .quest-action) {
     display:grid;
     grid-template-columns:minmax(14rem, .78fr) minmax(0, 1.32fr);
@@ -318,3 +318,135 @@
 .practice-sources {display:flex;flex-wrap:wrap;gap:.75rem}
 .practice-sources:not(:empty),.practice-close {margin-top:.7rem}
 .practice-sources a {color:inherit;font-size:.88rem}
+
+/* The object is the control. Its surrounding room remains visible during the first checkpoint. */
+.quest-room :is(.checkpoint-trail) {margin-block-end:.8rem;color:var(--accent);}
+.quest-room[data-phase=encounter] .quest-console {width:min(100%,72rem);}
+@media(min-width:781px) {
+  .quest-room[data-phase=encounter] .quest-console {
+    display:grid;grid-template-columns:minmax(12rem,1fr) minmax(13rem,1.3fr) minmax(0,.35fr);
+    grid-template-areas:"trail prop ." "title prop ." "purpose prop .";column-gap:clamp(2rem,4vw,5rem);
+    align-content:center;align-items:center;
+  }
+  .quest-room[data-phase=encounter] .checkpoint-trail {grid-area:trail;align-self:end;}
+  .quest-room[data-phase=encounter] .quest-title {grid-area:title;}
+  .quest-room[data-phase=encounter] .quest-purpose {grid-area:purpose;align-self:start;}
+  .quest-room[data-phase=encounter] .quest-object-open {grid-area:prop;justify-self:center;}
+}
+.quest-room[data-phase=encounter] .quest-title,
+.quest-room[data-phase=action] .quest-title,
+.quest-room[data-phase=review] .quest-title {font-size:clamp(1.45rem,2.4vw,2.5rem);line-height:1.13;}
+.quest-room[data-phase=encounter] .quest-purpose {max-width:38ch;margin:.8rem 0 0;color:#e4eee8;}
+.quest-object-open {display:inline-grid;justify-items:center;gap:.45rem;padding:0 .25rem .4rem;max-width:100%;
+  border:0;background:transparent;color:var(--accent);font:650 1rem/1.35 var(--sans);cursor:pointer;}
+.quest-object-open::after {content:"";width:2.5rem;height:2px;background:var(--accent);}
+.quest-object-open:focus-visible {outline-offset:3px;}
+.quest-prop {position:relative;display:grid;place-items:center;min-height:clamp(85px,15vh,150px);width:min(19rem,74vw);
+  filter:drop-shadow(0 10px 12px #02090b80);transform:perspective(40rem) rotateY(-7deg);transition:transform .3s ease;}
+.quest-object-open:hover .quest-prop,.quest-object-open:focus-visible .quest-prop {transform:perspective(40rem) rotateY(0deg) translateY(-2px);}
+.quest-prop-terminal {display:flex;align-items:flex-start;gap:.4em;width:94%;min-height:clamp(90px,18vh,168px);padding:.7rem;box-sizing:border-box;
+  background:linear-gradient(142deg,#112f37,#061017 68%);border:4px solid #57676b;border-bottom-width:8px;
+  color:#a0f1d8;box-shadow:inset 0 0 0 1px #182f32,0 6px 0 -2px #202f32;
+  border-radius:6px;direction:ltr;font:1rem/1.4 var(--mono);}
+.quest-prop-terminal i {margin-top:.3em;width:.6em;height:.85em;background:#a0f1d8;}
+.quest-prop .quest-laptop-view {position:relative;display:block;width:100%;height:auto;inset:auto;aspect-ratio:1040/500;}
+.quest-prop .quest-laptop-view img {width:100%;height:auto;}
+.quest-prop-garden,.quest-prop-chart {width:95%;display:flex;align-items:end;justify-content:center;gap:12%;min-height:6rem;border-bottom:5px solid #967853;}
+.quest-prop-garden i {position:relative;display:grid;place-content:center;height:2.7rem;width:2.5rem;color:#ffe4a1;font:650 1rem var(--mono);background:linear-gradient(95deg,#9a5c3e,#b87950 55%,#7d462d);
+  border-top:5px solid #d99566;border-radius:0 0 10px 10px;}
+.quest-prop-garden i::before {content:"";position:absolute;bottom:calc(100% + 5px);left:48%;width:13px;height:24px;
+  background:#91c28f;border-radius:80% 6%;transform:rotate(15deg);transform-origin:bottom;}
+.quest-prop-chart i {display:grid;align-content:end;width:24%;height:2.7rem;background:#478d84;color:#fff;text-align:center;font:650 .9rem var(--mono);}
+.quest-prop-chart i:nth-child(2) {height:4rem;} .quest-prop-chart i:nth-child(3){height:5.2rem;}
+[data-lesson-object=fusion-share] .quest-prop {align-content:center;gap:.45rem;}
+[data-lesson-object=fusion-share] .quest-prop-garden {min-height:3.5rem;}
+[data-lesson-object=fusion-share] .quest-prop-garden i::before {display:none;}
+.quest-seed-store {display:flex;gap:.5rem;padding:.4rem .8rem;border-bottom:3px solid #867255;}
+.quest-seed-store i {width:.7rem;height:1.15rem;border-radius:75% 12%;transform:rotate(35deg);background:linear-gradient(120deg,#ffdab0,#a77b51);}
+.quest-ruler-prop {display:block;position:relative;width:95%;height:2.4rem;margin-top:1.75rem;transform:rotate(-4deg);border:1px solid #ab8859;
+  color:#34251d;background:repeating-linear-gradient(90deg,transparent 0 8px,#504737 8px 9px) left top/100% .6rem no-repeat,linear-gradient(#f2cf94,#c89a61);border-radius:3px;}
+.quest-ruler-prop b {position:absolute;bottom:.15rem;right:.4rem;font:.8rem var(--mono);}
+.quest-ruler-stem {position:absolute;left:8%;top:-1.35rem;height:.42rem;width:64%;background:#91bd7c;transform:rotate(-2deg);border-radius:50%;}
+.quest-ruler-stem::after {content:"";position:absolute;right:26%;bottom:.24rem;width:1.5rem;height:.7rem;border-radius:82% 10%;background:#82b280;transform:rotate(-18deg);}
+.quest-sign-prop {display:grid;align-content:center;gap:.65rem;width:68%;min-height:5.7rem;padding:.8rem 1rem;box-sizing:border-box;
+  background:linear-gradient(135deg,#fff1ce,#d6c196);border:5px solid #73573b;box-shadow:3px 4px 0 #463b30;transform:rotate(-4deg);}
+.quest-sign-prop i {display:block;height:.23rem;width:84%;background:#66725a;} .quest-sign-prop i:first-child {height:.45rem;width:54%;}
+.quest-visitors-prop {display:grid;grid-template-columns:repeat(10,1fr);gap:.65rem .38rem;width:95%;padding:1rem .5rem;}
+.quest-visitors-prop i {position:relative;height:1rem;border-radius:50% 50% 20% 20%;background:#9daaa6;}
+.quest-visitors-prop i::before {content:"";position:absolute;left:50%;bottom:96%;width:.58rem;height:.58rem;border-radius:50%;transform:translateX(-50%);background:inherit;}
+.quest-visitors-prop i.joining {background:#f5c777;}
+.quest-prop .quest-screen-glyph {position:absolute;left:24%;top:19%;font:700 clamp(1.05rem,3vw,2rem)/1 var(--mono);color:#e9fff0;}
+.quest-result-options {display:flex;gap:.55rem;flex-wrap:wrap;margin-block:.6rem;}
+.quest-result-pick {overflow-wrap:anywhere;white-space:normal;}
+.quest-console .quest-feedback:empty {display:none;}
+/* A desk display keeps its graphite casing and amber power light when it opens. */
+.quest-desk-monitor {grid-template-rows:auto .95rem .38rem;gap:0;perspective:45rem;}
+.quest-prop-terminal,.qw-live-terminal,.quest-terminal-receipt {
+  box-sizing:border-box;position:relative;
+  border:solid #43535a;border-width:5px 6px 12px;border-radius:.65rem;
+  background:radial-gradient(ellipse at 38% 0%,#183234 0%,#0a1a1e 54%,#081216 100%);
+  box-shadow:inset 0 0 0 2px #071013,0 1px 0 1px #8b9696,2px 6px 0 #1b2b30,3px 11px 22px #04101493;color:#ccf6db;
+}
+.quest-prop-terminal::after,.qw-live-terminal::after,.quest-terminal-receipt::after {
+  content:"";position:absolute;inset:auto 7% -.49rem auto;width:5px;height:2px;background:#ffe5a1;box-shadow:0 0 5px #ffcf6a;
+}
+.quest-desk-monitor::before {
+  content:"";position:absolute;z-index:-1;left:-4%;right:-4%;bottom:-1.1rem;height:1.55rem;
+  background:linear-gradient(180deg,#59696a,#445455 57%,#233237 59%,#1d292d);
+  clip-path:polygon(5% 0,95% 0,100% 52%,100% 85%,98% 100%,2% 100%,0 85%,0 52%);
+}
+.quest-desk-monitor {margin-bottom:1.1rem;}
+.quest-monitor-neck {height:100%;width:17%;background:linear-gradient(90deg,#253136,#65767b 55%,#26373d);transform:skewX(-7deg);}
+.quest-monitor-foot {width:43%;height:100%;border-radius:67% 67% 20% 20%;background:linear-gradient(#819095,#47555d 60%,#283e46);
+  box-shadow:0 2px 1px #132026,0 6px 7px #03101699;}
+.qw-live-terminal {display:flex;flex-direction:column;align-items:stretch;min-height:clamp(7.5rem,24vh,14.4rem);gap:.6rem;
+  padding:0 clamp(.65rem,2vw,1.3rem) 1.1rem;border-width:6px 7px 13px;}
+.qw-live-terminal .qw-terminal-bar {display:flex;align-items:center;gap:.5rem;min-height:2.4rem;line-height:1.2;
+  color:#cee1dc;border-bottom:1px solid #536a6f;font:.8rem var(--mono);}
+.qw-terminal-bar i {width:.55rem;height:.55rem;border-radius:50%;background:#74d7b0;box-shadow:0 0 .5rem #8cdfae49;}
+.qw-live-terminal .quest-editor-label {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);}
+.qw-live-terminal > label {display:block;cursor:text;flex:1;direction:ltr;}
+.qw-live-terminal .quest-command-line {position:relative;gap:.45rem;background:transparent;border:0;border-bottom:1px solid #456063;border-radius:0;padding:0 .2rem;font:1.05rem var(--mono);}
+.qw-live-terminal .quest-command-line:is(:focus-within,:hover) {border-bottom-color:#b3e6ca;}
+.qw-live-terminal .quest-command-line .quest-editor {padding:.6rem 0;}
+.qw-live-terminal .quest-command-line:has(:placeholder-shown):not(:focus-within)::after {
+  content:"";position:absolute;left:1.5rem;top:50%;width:.55ch;height:1em;transform:translateY(-50%);pointer-events:none;background:#8be3bc;
+}
+.qw-live-terminal .quest-editor:focus-visible {outline-offset:-3px;}
+.quest-action:has(.qw-live-terminal) {width:100%;min-width:0;}
+.quest-action:has(.qw-live-terminal) > .quest-primary {justify-self:end;}
+.quest-terminal-receipt {width:min(100%,28rem);padding:clamp(.65rem,2vw,1.4rem);font:1rem/1.5 var(--mono);}
+.quest-terminal-receipt>code {color:#abd2bd;}
+.quest-terminal-receipt .quest-output {margin:.3rem 0 0;border:0;border-radius:0;padding:0;background:transparent;
+  font:650 clamp(1.05rem,3vw,1.5rem)/1.4 var(--mono);color:#eaf9e9;}
+.quest-result-options.quest-folder-shelf {align-items:end;gap:clamp(.7rem,2vw,1.7rem);margin-block:1rem;}
+.quest-button.quest-result-folder {position:relative;display:grid;justify-items:center;align-content:start;gap:.65rem;min-width:0;
+  max-width:min(48%,13rem);min-height:5.8rem;border:0;background:transparent;color:#fff4d5;padding:.25rem .4rem;
+  text-align:center;font:650 clamp(.78rem,2vw,.97rem)/1.25 var(--mono);border-radius:.5rem;}
+.quest-folder-shape {position:relative;display:block;width:clamp(3.2rem,7vw,5.1rem);height:clamp(2rem,4.6vw,3.1rem);
+  margin-top:.7rem;border-radius:3px 5px 4px 4px;background:linear-gradient(140deg,#eee0ad,#caa258);
+  box-shadow:0 .2rem .3rem #03101675;}
+.quest-folder-shape::before {content:"";position:absolute;left:0;bottom:93%;width:47%;height:22%;background:#e8c986;border-radius:3px 6px 0 0;}
+.quest-folder-shape::after {content:"";position:absolute;inset:12% -2% -1% 1%;border:1px solid #ffe4a0;border-bottom-color:#b78439;border-radius:3px 4px 5px 5px;
+  background:linear-gradient(120deg,#fbd994,#e9ac60);transform:skewX(-6deg);transform-origin:bottom;transition:transform .18s ease;}
+.quest-folder-shape i {position:absolute;top:8%;width:84%;height:45%;background:#f9f2da;left:9%;border-radius:2px;}
+.quest-result-folder:is(:hover,:focus-visible) .quest-folder-shape::after {transform:skewX(-13deg) scaleY(.86);}
+@media(min-width:760px) and (min-height:541px) {
+  .quest-console:has(.quest-folder-shelf) {display:grid;grid-template-columns:minmax(12rem,.85fr) minmax(0,1.15fr);align-content:center;
+    align-items:center;width:min(100%,70rem);gap:.65rem clamp(1rem,3vw,3.5rem);}
+  .quest-console:has(.quest-folder-shelf) .checkpoint-trail,.quest-console:has(.quest-folder-shelf) .quest-title,
+  .quest-console:has(.quest-folder-shelf) .quest-feedback {grid-column:1;}
+  .quest-console:has(.quest-folder-shelf) :is(.quest-terminal-receipt,.qw-files) {grid-column:2;grid-row:1 / span 2;}
+  .quest-console:has(.quest-folder-shelf) .quest-folder-shelf {grid-column:2;grid-row:3;justify-content:center;}
+}
+@media (max-height:520px) {
+  .quest-desk-monitor {grid-template-rows:auto .5rem .3rem;}
+  .qw-live-terminal {min-height:5.3rem;padding-bottom:.5rem;}
+}
+@media(prefers-reduced-motion:reduce) {.quest-folder-shape::after {transition:none;}}
+@media(max-width:780px) {
+  .quest-room[data-phase=encounter] .quest-console {width:calc(100% + 16px);}
+}
+@media(prefers-reduced-motion:reduce) {
+  .quest-prop,.quest-object-open:is(:hover,:focus-visible) .quest-prop {transform:none;transition:none;}
+}

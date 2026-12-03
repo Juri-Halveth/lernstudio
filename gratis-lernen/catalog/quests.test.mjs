@@ -55,6 +55,20 @@ test('the flight follows a continuous curved approach from space into the classr
   assert.deepEqual([...new Set(shots)],['exterior','orbit','approach','threshold','classroom']);
 });
 
+test('four landed checkpoints approach the same target without replaying the flight', () => {
+  for (const aspect of [360/820, 1200/880]) {
+    for (const direction of [-1, 0, 1]) {
+      const poses = [0, 1, 2, 3].map(step => cameraAt(1, aspect, undefined, direction, step));
+      const distances = poses.map(({eye, target}) => Math.hypot(...eye.map((value, i) => value - target[i])));
+      for (let i=1; i<poses.length; i++) {
+        assert.deepEqual(poses[i].target, poses[0].target);
+        assert(distances[i] < distances[i-1] && distances[i] > 0);
+      }
+      assert.deepEqual(cameraAt(.6, aspect, undefined, direction, 3), cameraAt(.6, aspect, undefined, direction, 0));
+    }
+  }
+});
+
 test('each teaching stage has a distinct repeatable route through the clear opening', () => {
   const families=new Set();
   for (const track of [...QUEST_TRACK_IDS,'beobachtung']) {

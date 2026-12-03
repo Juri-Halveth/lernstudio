@@ -70,3 +70,27 @@ button.obs-token {width:36px;height:36px;font-weight:800;font-size:1.15rem}
   .obs-token[type=button] {width:40px;height:40px}
 }
 @media (prefers-reduced-motion:reduce) {.obs-water {transition:none}}
+
+.observation-comparison {margin:.3rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.6rem),1fr));gap:.5rem;}
+.observation-comparison>div,.observation-earned {border-inline-start:2px solid #8bcac8;background:#10212c;padding:.45rem .7rem;overflow-wrap:anywhere;min-width:0;}
+.observation-comparison dt,.observation-earned small {display:block;color:#b1cccf;font:600 .79rem/1.35 var(--sans);}
+.observation-comparison dd {margin:.25rem 0 0;white-space:pre-wrap;}
+.observation-comparison dd .quest-output {margin:0;padding:0;background:transparent;}
+.observation-earned {display:flex;align-items:center;gap:.8rem;margin:.5rem 0 1rem;border-color:#84e4b7;}
+.observation-earned>span {color:#84e4b7;font-size:1.55rem;}
+.observation-earned samp {display:block;margin-top:.25rem;white-space:pre-wrap;}
+
+.starter-room {display:grid;align-content:start;justify-items:start;gap:.8rem;}
+.starter-room .checkpoint-trail {width:min(21rem,100%);}
+.starter-room :is(h1,p) {margin:0;}
+.starter-model {box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:.65rem;max-width:100%;
+  padding:.65rem .85rem;color:#e2fcf1;background:#132b35;border:1px solid #477574;border-radius:.65rem;}
+.starter-model code,.starter-model samp,.starter-result {white-space:pre-wrap;overflow-wrap:anywhere;font-family:var(--mono);}
+.starter-model .obs-sheet-stack {width:5rem;min-height:2.1rem;}
+.starter-tray {padding:.25rem .4rem;display:grid;gap:.2rem;}
+.starter-tray span {font:600 .85rem/1.2 var(--sans);}
+.starter-tray b {color:#ffd090;letter-spacing:.16em;}
+.starter-room .starter-result {font-size:1.15rem;}
+
+.observation-template {display:block;width:fit-content;margin-block:.4rem;color:#c6efd9;font:1rem/1.35 var(--mono);}
+.observation-manual summary {width:fit-content;cursor:pointer;color:#cde4e4;}

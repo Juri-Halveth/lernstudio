@@ -74,26 +74,31 @@ async function main() {
     await toggle.click();
     await page.waitForFunction(()=>startedSounds.filter(sound=>sound.loop).length===2 && speakerPeak()>.0001);
     await page.emulateMedia({reducedMotion:"reduce"});
+    await page.locator("[data-lesson-object]").click();
     await editor.waitFor();
     await page.waitForFunction(()=>startedSounds.every(sound=>!sound.loop || sound.ended));
     await editor.pressSequentially("pwd",{delay:95});
     assert.equal(await page.evaluate(()=>startedSounds.filter(sound=>!sound.loop && sound.pitch<1.2).length),3);
     await page.emulateMedia({reducedMotion:"no-preference"});
     await action.click();
+    await page.getByRole("button",{name:"/werkstatt",exact:true}).click();
     await page.locator('.quest-feedback[data-ok="true"]').waitFor();
     await page.waitForFunction(()=>startedSounds.some(sound=>!sound.loop && sound.pitch>1.2));
     await page.emulateMedia({reducedMotion:"reduce"});
     const {bash:track} = await import("../gratis-lernen/catalog/quest-bash.mjs");
+    const {questCue} = await import("../gratis-lernen/quest-cues.mjs");
     const remaining = track.stages.slice(0,2).flatMap(chapter=>chapter.steps).slice(1);
     for (const step of remaining) {
-      await action.click();
+      await page.locator(".quest-next-step").click();
+      await page.locator("[data-lesson-object]").click();
       await editor.fill(Array.isArray(step.answer) ? step.answer[0] : step.answer);
       await action.click();
+      await page.getByRole("button",{name:questCue(step.id,"de").correct,exact:true}).click();
       await page.locator('.quest-feedback[data-ok="true"]').waitFor();
     }
     assert.equal(await windCount(),2);
     await page.emulateMedia({reducedMotion:"no-preference"});
-    await action.click();
+    await page.locator(".quest-next-step").click();
     await page.waitForFunction(()=>startedSounds.some(sound=>sound.loop && sound.pitch>1));
     await page.waitForFunction(()=>startedSounds.filter(sound=>sound.loop && sound.pitch<1).length===3);
     await page.evaluate(()=>{location.hash="#profile";});
@@ -142,8 +147,10 @@ async function main() {
     assert(await hidden.locator(".lesson-sound").isDisabled());
     await hidden.emulateMedia({reducedMotion:"reduce"});
     await hidden.locator(".quest-launch").click();
+    await hidden.locator("[data-lesson-object]").click();
     await hidden.locator(".quest-editor").fill("pwd");
     await hidden.locator(".quest-primary").click();
+    await hidden.getByRole("button",{name:"/werkstatt",exact:true}).click();
     await hidden.locator('.quest-feedback[data-ok="true"]').waitFor();
     assert.deepEqual(errors,[]);
     console.log("Chrome "+browser.version()+" · silent startup, real inbound/outbound PCM, mute/resume, three typed keys, projection, quiet handovers, route exit, simulated visibilitychange, expanded workshop terminal, saved mute and unavailable audio passed");

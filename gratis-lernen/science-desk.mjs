@@ -494,7 +494,7 @@ export function mountScienceDesk(container, {id,lang="de",read,write,onStatus}) 
   function publish(context, persist) {
     if(persist) write?.(normalizeScienceAttempt(id,state));
     const passed=botany ? passedBotanyAttempt(state) : passedPassageAttempt(state);
-    onStatus?.({passed,...context});
+    onStatus?.({passed,page:state.page,...context});
   }
   function render(persist) {
     nav.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===state.page)));

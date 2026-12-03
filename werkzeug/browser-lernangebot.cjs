@@ -225,6 +225,11 @@ async function checkStationJourney(browser, campus) {
     assert.equal(await secondView.locator(node + " .uf-system").count(),0);
     await menu.locator(".station-journal-learn").click();
     for (const q of arrival.questions) {
+      assert.equal(await page.locator(".choices button").count(),0);
+      await page.locator(".game-start").click();
+      assert(await page.locator(".game-answer").isDisabled());
+      await page.locator(".game-adjust button").last().click();
+      await page.locator(".game-answer").click();
       const buttons = page.locator(".choices button");
       await buttons.nth((q.correct+1)%q.choices.length).click();
       await buttons.nth(q.correct).click();

@@ -195,6 +195,13 @@ export function makeWorkshopWidget(step,draft,context,makeControls) {
   const {el}=context;
   const isBash=step.id.startsWith("bash-");
   if(!isBash&&!step.id.startsWith("fusion-")) return makeControls(step,draft,context);
+  if (step.id==="bash-location" || step.id==="bash-list") {
+    const terminal=makeControls({...step,sample:null,scene:"$ _"},draft,context);
+    terminal.classList.add("qw-live-terminal");
+    terminal.querySelector("input").placeholder=" ";
+    terminal.prepend(el("div",{class:"qw-terminal-bar"},el("i",{"aria-hidden":"true"}),copy(labels.sim,context.lang)));
+    return terminal;
+  }
   const scene=el("div",{class:"qw-environment"});
   const parent=el("div",{class:"qw-workshop","data-workshop":step.id});
   let controls, changedFocus, focusFallback;
