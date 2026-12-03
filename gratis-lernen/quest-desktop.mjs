@@ -1,3 +1,5 @@
+import { checkQuestStep } from "./catalog/quests.mjs";
+
 // The exercise has one named file, two folders and one removable drive.
 // Restore the contents from the saved exercise answer when mounting a later step.
 export function createPracticeDisk(text, onDesktop = false) {
@@ -23,11 +25,22 @@ export function createPracticeDisk(text, onDesktop = false) {
 
 const words = {
   desk: ["Schreibtisch", "Desktop", "سطح المكتب", "Рабочий стол"],
+  practiceDesktop: ["Übungs-Desktop", "Practice desktop", "سطح المكتب التدريبي", "Учебный рабочий стол"],
+  fileKind: ["Textdatei", "Text file", "ملف نصي", "Текстовый файл"],
+  folderKind: ["Ordner", "Folder", "مجلد", "Папка"],
+  windowKind: ["Fenster", "Window", "نافذة", "Окно"],
+  pick: ["Einmal links klicken", "Left-click once", "انقر بالزر الأيسر مرة واحدة", "Щёлкни левой кнопкой один раз"],
+  tap: ["Einmal antippen", "Tap once", "المس مرة واحدة", "Коснись один раз"],
+  enter: ["Eingabetaste", "Press Enter", "اضغط Enter", "Нажми Enter"],
+  place: ["Hier ablegen", "Put it here", "ضعه هنا", "Положи сюда"],
+  replaceDigit: ["Klicke hinter die 1. Mit der Rücktaste löschst du sie.", "Click after the 1. Press Backspace to erase it.", "انقر بعد الرقم 1. اضغط مفتاح الحذف للخلف لمسحه.", "Щёлкни после 1. Нажми Backspace, чтобы стереть цифру."],
+  matchPhoto: ["Schreibe den Namen wie auf dem Foto.", "Type the name as it appears in the photo.", "اكتب الاسم كما يظهر في الصورة.", "Введи название как на фото."],
   folder: ["Mein Heft", "My notebook", "دفتري", "Моя тетрадь"],
   save: ["Datei speichern", "Save file", "حفظ الملف", "Сохранить файл"],
   apply: ["Einstellung übernehmen", "Apply settings", "تطبيق الإعدادات", "Применить настройки"],
   empty: ["Leer", "Empty", "فارغ", "Пусто"],
-  selected: ["Blatt ausgewählt. Tippe auf den Ordner.", "Sheet selected. Tap the folder.", "تم تحديد الورقة. اضغط على المجلد.", "Лист выбран. Нажми на папку."],
+  emptyFolder: ["Dieser Ordner ist leer.", "This folder is empty.", "هذا المجلد فارغ.", "Эта папка пуста."],
+  selected: ["Die Notiz ist ausgewählt. Klicke jetzt auf „Mein Heft“.", "The note is selected. Now click My notebook.", "تم تحديد الملاحظة. انقر الآن على «دفتري».", "Заметка выбрана. Теперь нажми на «Моя тетрадь»."],
   first: ["Der Ordner ist leer. Wähle zuerst das Blatt daneben.", "The folder is empty. Select the sheet next to it first.", "المجلد فارغ. اختر الورقة التي بجواره أولًا.", "Папка пуста. Сначала выбери лист рядом."],
   back: ["Zurück zum Schreibtisch", "Back to desktop", "العودة إلى سطح المكتب", "Вернуться на рабочий стол"],
   copy: ["Datei kopieren", "Copy file", "نسخ الملف", "Скопировать файл"],
@@ -55,17 +68,25 @@ function deskTools(step, context) {
   const control = (label, cls, click, attrs = {}) =>
     el("button", {type:"button", class:cls, click, ...attrs}, label);
   const app = step.id === "computer-scale" ? "settings" : step.id === "computer-edit" ? "editor" : "files";
+  function appWindow(title,body,...extras) {
+    const titlebar = el("div",{class:"desk-titlebar"},
+      span("desk-app-title",el("i",{class:"desk-app-glyph","aria-hidden":"true"}),w("windowKind")+" · "+w(app)),
+      span("desk-window-name",title));
+    return el("div",{class:"desk-app-window"},titlebar,body,...extras);
+  }
   function frame(title, body, ...extras) {
     let dialog;
     const zoomIcon = el("i", {class:"desk-zoom-icon","aria-hidden":"true"});
     const zoom = control(zoomIcon, "desk-zoom", toggleSize,
       {"aria-label":w("enlarge"), title:w("enlarge"), "aria-expanded":"false"});
+    const home = body.classList.contains("desk-home");
     const panel = el("header",{class:"desk-panel"},
-      span("desk-system",el("i",{class:"desk-orbit","aria-hidden":"true"}),"Luna"),
-      el("span",{class:"desk-app-title"},el("i",{class:"desk-app-glyph","aria-hidden":"true"}),w(app)),zoom);
-    const titlebar = el("div",{class:"desk-titlebar"},span("desk-window-name",title));
-    const stage = el("div",{class:"desk-stage"},el("div",{class:"desk-app-window"},titlebar,body,...extras));
-    const screen = el("section",{class:"desk-screen","data-app":app,"aria-label":w("desk")+" · "+w(app)}, panel,stage);
+      span("desk-system",el("i",{class:"desk-orbit","aria-hidden":"true"}),w("practiceDesktop")),
+      step.id === "computer-boot" ? null : zoom);
+    const surface = home ? [body, ...extras] : appWindow(title,body,...extras);
+    const stage = el("div",{class:"desk-stage"},surface);
+    const screen = el("section",{class:"desk-screen","data-app":home ? "desktop" : app,
+      "aria-label":home ? w("practiceDesktop") : w("practiceDesktop")+" · "+w(app)},panel,stage);
     function zoomLabel(expanded) {
       const label=w(expanded ? "shrink" : "enlarge");
       zoom.setAttribute("aria-expanded",String(expanded));
@@ -99,7 +120,26 @@ function deskTools(step, context) {
       span("desk-moon"), span("desk-ship",span("desk-fin"),span("desk-hull",span("desk-port"),span("desk-hull-id","7")))),
     el("b",{class:"desk-photo-name",dir:"ltr"},"Luna 7"));
   const noteText = typeof context.noteText === "string" ? context.noteText : "Luna 1";
-  return {el,w,span,control,frame,paper,folder,rocket,noteText};
+  return {el,w,span,control,frame,appWindow,paper,folder,rocket,noteText};
+}
+
+export function firstDesktop({el,lang,onOpen}) {
+  const {w,span,control,frame,appWindow,folder} = deskTools({id:"computer-boot"},{el,lang});
+  const area = el("div",{class:"desk-landscape desk-home desk-first-home"});
+  const target = control([folder(),span("desk-object-kind",w("folderKind"))],"desk-object",()=>{
+    const open = appWindow(w("folder"),el("div",{class:"desk-empty-folder"},w("emptyFolder")));
+    open.classList.add("desk-first-window");
+    open.setAttribute("role","region");
+    open.setAttribute("aria-label",w("folder")+" · "+w("emptyFolder"));
+    open.tabIndex=-1;
+    area.replaceChildren(open);
+    open.focus({preventScroll:true});
+    onOpen();
+  },{"data-item":"folder","aria-label":w("folder")});
+  area.append(target);
+  const screen = frame(w("desk"),area);
+  screen.classList.add("desk-first-desktop");
+  return screen;
 }
 
 function moveFile(step,draft,context) {
@@ -107,11 +147,19 @@ function moveFile(step,draft,context) {
   const drive = createPracticeDisk(noteText,true);
   let picked = draft?.[0] === "note";
   const status = el("p",{class:"desk-status",role:"status"},picked ? w("selected") : "");
-  const note = control(paper(drive.disk.desktop.text),"desk-object quest-tile",select,{"data-item":"note",draggable:"true","aria-pressed":String(picked)});
-  const dest = control(folder(),"desk-object quest-tile",place,{"data-item":"folder","aria-label":w("folder")});
+  const cue = span("desk-object-cue",span("desk-mouse-cue",w("pick")),
+    span("desk-touch-cue",w("tap")),span("desk-key-cue",w("enter")));
+  const note = control([paper(drive.disk.desktop.text),span("desk-object-kind",w("fileKind")),cue],
+    "desk-object quest-tile",select,{"data-item":"note",draggable:"true","aria-pressed":String(picked)});
+  const dest = control([folder(),span("desk-object-kind",w("folderKind")),span("desk-object-cue",w("place"))],
+    "desk-object quest-tile",place,{"data-item":"folder"});
+  note.toggleAttribute("data-next",!picked);
+  dest.toggleAttribute("data-next",picked);
   function select() {
     picked = true;
     note.setAttribute("aria-pressed","true");
+    note.removeAttribute("data-next");
+    dest.setAttribute("data-next","");
     context.onChange(["note"]);
     status.textContent = w("selected");
   }
@@ -126,7 +174,7 @@ function moveFile(step,draft,context) {
   note.addEventListener("dragstart",e=>{ select(); e.dataTransfer.setData("text/plain","notiz.txt"); e.dataTransfer.effectAllowed="move"; });
   dest.addEventListener("dragover",e=>{ if(picked){e.preventDefault(); e.dataTransfer.dropEffect="move";} });
   dest.addEventListener("drop",e=>{ if(picked){e.preventDefault();place();} });
-  return frame(w("desk"),el("div",{class:"desk-landscape desk-pair"},note,span("desk-link","⇢"),dest),status);
+  return frame(w("desk"),el("div",{class:"desk-landscape desk-pair desk-home"},note,dest),status);
 }
 
 function editFile(step,draft,context) {
@@ -135,15 +183,24 @@ function editFile(step,draft,context) {
   const field = el("textarea",{class:"quest-editor desk-ink","data-kind":"typing",rows:2,dir:"ltr",
     maxlength:4096,spellcheck:"false",autocomplete:"off",autocapitalize:"off","aria-label":"notiz.txt"});
   field.value = typeof draft === "string" ? draft : drive.disk.notebook.text;
-  field.addEventListener("input",()=>context.onChange(field.value));
   function save() { drive.save(field.value); context.onChange(drive.disk.notebook.text); context.onComplete(); }
   field.addEventListener("keydown",event=>{
     if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {event.preventDefault();save();}
   });
   const button = control(w("save"),"desk-command desk-save",save);
+  const hint = el("span",{class:"desk-edit-cue"});
+  function showNext() {
+    const ready = checkQuestStep(step,field.value).ok;
+    hint.hidden = ready;
+    hint.textContent = w(field.value === step.initial ? "replaceDigit" : "matchPhoto");
+    field.setAttribute("aria-description",ready ? w("save") : hint.textContent);
+    button.toggleAttribute("data-next",ready);
+  }
+  field.addEventListener("input",()=>{showNext();context.onChange(field.value);});
+  showNext();
   return frame(w("folder"),el("div",{class:"desk-landscape desk-editor-table"},rocket(),
     el("div",{class:"desk-editor-column"},el("label",{class:"desk-writing-pad"},
-      el("span",{class:"desk-file-name",dir:"ltr"},"notiz.txt"),field),button)));
+      el("span",{class:"desk-file-name",dir:"ltr"},"notiz.txt"),field,hint),button)));
 }
 
 function openFile(step,draft,context) {

@@ -1,8 +1,8 @@
 // Each exercise has one action and one observation the learner can check in its simulation.
 const cues = {
   "bash-location": [
-    ["Tippe pwd und drücke Enter.", "Type pwd and press Enter.", "اكتب pwd واضغط Enter.", "Введи pwd и нажми Enter."],
-    ["In welchem Ordner bist du?", "Which folder are you in?", "في أي مجلد أنت؟", "В какой ты папке?"], "/werkstatt", "/werkstatt/projekt"
+    ["Mit pwd fragst du: „In welchem Ordner bin ich?“ Tippe pwd und drücke die Eingabetaste (Enter).", "Use pwd to ask “Which folder am I in?” Type pwd and press the Enter key.", "يسأل الأمر pwd: «في أي مجلد أنا؟» اكتب pwd ثم اضغط مفتاح Enter.", "Команда pwd спрашивает: «В какой я папке?» Напечатай pwd и нажми клавишу Enter."],
+    ["Klicke im Fenster „Dateien“ auf denselben Ordnernamen wie im Terminal.", "In Files, click the same folder name you see in the terminal.", "في نافذة «الملفات»، انقر على اسم المجلد الذي تراه في الطرفية.", "В окне «Файлы» выбери имя папки, которое видишь в терминале."], "/werkstatt", "/werkstatt/projekt"
   ],
   "bash-list": [
     ["Tippe ls mit einem kleinen L und drücke Enter.", "Type ls with a lowercase L and press Enter.", "اكتب ls بحرف L صغير واضغط Enter.", "Введи ls со строчной L и нажми Enter."],
@@ -50,7 +50,7 @@ const cues = {
     ["Den Schreibtisch","The desktop","سطح المكتب","Рабочий стол"],["Einen schwarzen Bildschirm","A black screen","شاشة سوداء","Чёрный экран"]
   ],
   "computer-move": [
-    ["Lege notiz.txt in „Mein Heft“: Ziehe sie hinein oder tippe Datei und Ordner an.", "Move notiz.txt into My Notebook by dragging it or tapping the file and then the folder.", "انقل notiz.txt إلى دفتري بالسحب أو بالنقر على الملف ثم المجلد.", "Перемести notiz.txt в «Мою тетрадь»: перетащи файл или нажми на него, а затем на папку."],
+    ["Lege die Notiz in den Ordner „Mein Heft“.", "Put the note in the My notebook folder.", "ضع الملاحظة في المجلد «دفتري».", "Положи заметку в папку «Моя тетрадь»."],
     ["Wo liegt die Notiz jetzt?", "Where is the note now?", "أين الملاحظة الآن؟", "Где теперь заметка?"],
     ["Im Heft","In the notebook","في الدفتر","В тетради"],["Auf dem USB-Stick","On the USB drive","على ذاكرة USB","На флешке"]
   ],
@@ -59,7 +59,7 @@ const cues = {
     ["Was steht in der gespeicherten Datei?", "What does the saved file say?", "ماذا كُتب في الملف المحفوظ؟", "Что написано в сохранённом файле?"], "Luna 7", "Luna 1"
   ],
   "computer-open": [
-    ["Öffne dein Heft und dann notiz.txt.", "Open your notebook and then notiz.txt.", "افتح دفترك ثم notiz.txt.", "Открой тетрадь, а затем notiz.txt."],
+    ["Finde deine gespeicherte Notiz und öffne sie.", "Find your saved note and open it.", "اعثر على ملاحظتك المحفوظة وافتحها.", "Найди свою сохранённую заметку и открой её."],
     ["Welche Datei hast du geöffnet?", "Which file did you open?", "أي ملف فتحت؟", "Какой файл ты открыл?"], "notiz.txt", "signal.json"
   ],
   "computer-scale": [

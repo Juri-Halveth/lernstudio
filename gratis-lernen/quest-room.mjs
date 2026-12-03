@@ -3,7 +3,7 @@ import { library } from "./catalog/index.mjs";
 import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
 import { mountQuestChamber } from "./quest-chamber.mjs";
 import { defaultAnswer, makeQuestWidget, laptopView } from "./quest-widgets.mjs";
-import { makeDesktopWidget, desktopResult } from "./quest-desktop.mjs";
+import { makeDesktopWidget, desktopResult, firstDesktop } from "./quest-desktop.mjs";
 import { makeWorkshopWidget, workshopResult, workshopAction } from "./quest-workshop.mjs";
 import { QUEST_FRAME_MS } from "./quest-frames.mjs";
 import { learningFileLink } from "./offline.mjs";
@@ -19,7 +19,12 @@ import { linuxWorkstation } from "./linux-workstation.mjs";
 import { mountComputerExterior } from "./computer-exterior.mjs";
 
 const words = {
-  terminalIntro:["Das Terminal ist ein Fenster für Befehle. Mit pwd zeigt es dir, in welchem Ordner du arbeitest.","The terminal is a window for typing commands. Use pwd to see which folder you are working in.","الطرفية نافذة تكتب فيها الأوامر. يعرض لك الأمر pwd المجلّد الذي تعمل فيه.","Терминал — это окно для ввода команд. Команда pwd показывает, в какой папке ты работаешь."],
+  terminalIntro:["Diese Arbeitsfläche heißt Desktop. Öffne das Terminal mit einem Klick auf sein Symbol.","This workspace is called the desktop. Click the Terminal icon once to open it.","تُسمّى مساحة العمل هذه سطح المكتب. انقر مرة واحدة على أيقونة الطرفية لتفتحها.","Это рабочий стол. Щёлкни один раз по значку «Терминал», чтобы открыть его."],
+  desktopName:["Der Desktop ist deine Arbeitsfläche","The desktop is your workspace","سطح المكتب هو مساحة عملك","Рабочий стол — твоё место для работы"],
+  desktopMouse:["Bewege die Maus, bis der Pfeil auf dem gelben Ordner steht. Klicke einmal mit der linken Maustaste.","Move the mouse until the arrow points at the yellow folder. Click the left mouse button once.","حرّك الفأرة حتى يشير السهم إلى المجلد الأصفر. اضغط زر الفأرة الأيسر مرة واحدة.","Передвинь мышь так, чтобы стрелка указывала на жёлтую папку. Нажми левую кнопку мыши один раз."],
+  desktopTouch:["Tippe einmal auf den gelben Ordner „Mein Heft“.","Tap the yellow My notebook folder once.","المس المجلد الأصفر «دفتري» مرة واحدة.","Коснись жёлтой папки «Моя тетрадь» один раз."],
+  desktopOpened:["Du hast den Ordner geöffnet. Das Fenster zeigt, was darin liegt.","You opened the folder. The window shows what's inside.","فتحت المجلد. تعرض النافذة ما بداخله.","Папка открыта. В окне видно её содержимое."],
+  understood:["Weiter","Continue","متابعة","Дальше"],
   listingIntro:["pwd hat dir den Ort gezeigt. Mit ls findest du heraus, was in diesem Ordner liegt.","pwd showed you where you are. Use ls to see what is inside that folder.","أظهر لك pwd موقعك. استخدم ls لترى ما بداخل هذا المجلد.","pwd показала, где ты находишься. Команда ls покажет содержимое этой папки."],
   nextListing:["Du bist in /werkstatt. Als Nächstes siehst du nach, welche Ordner hier liegen.","You are in /werkstatt. Next, see which folders are inside.","أنت الآن في ‎/werkstatt. في الخطوة التالية سترى المجلدات الموجودة فيه.","Ты в /werkstatt. Дальше посмотришь, какие папки в ней лежат."],
   listingResult:["Im Dateifenster ist projekt geöffnet. Die nächste Aufgabe startet dort im Terminal.","Files now shows projekt. Your next terminal exercise starts there.","يعرض مدير الملفات الآن المجلد projekt. سيبدأ تمرين الطرفية التالي فيه.","В файловом менеджере открыта папка projekt. Следующее задание в терминале начнётся в ней."],
@@ -30,7 +35,7 @@ const words = {
   inspectComputer:["Rechner und Tastatur ansehen","Explore the computer and keyboard","استكشف الحاسوب ولوحة المفاتيح","Осмотреть компьютер и клавиатуру"],
   deviceOpen:["Laptop benutzen","Use the laptop","استخدم الحاسوب","Открыть ноутбук"],
   fileOpen:["Datei öffnen","Open the file","افتح الملف","Открыть файл"],
-  "computer-move":["Dateimanager öffnen","Open the file manager","افتح مدير الملفات","Открыть файловый менеджер"],
+  "computer-move":["Schreibtisch ansehen","Look at the desktop","انتقل إلى سطح المكتب","Перейти на рабочий стол"],
   "computer-edit":["Notiz öffnen","Open the note","افتح الملاحظة","Открыть заметку"],
   "computer-open":["Ordner ansehen","Explore the folder","استعرض المجلد","Осмотреть папку"],
   "computer-scale":["Anzeige einstellen","Open display settings","افتح إعدادات الشاشة","Открыть настройки экрана"],
@@ -291,11 +296,27 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   }
   function showReview() {
     const {step} = entry();
+    if (step.id === "computer-boot") {
+      const touch = doc.defaultView.matchMedia("(pointer: coarse)").matches;
+      const cue = el("p", {class:"quest-instruction",role:"status"}, t(touch ? "desktopTouch" : "desktopMouse"));
+      const next = primary(t("understood"), acceptReading);
+      next.setAttribute("data-desktop-continue", "");
+      next.hidden = true;
+      const desktop = firstDesktop({el, lang, onOpen() {
+        cue.textContent = t("desktopOpened");
+        next.hidden = false;
+      }});
+      const guide = el("header",{class:"desk-first-guide"},title(t("desktopName")),cue);
+      const stage = desktop.querySelector(".desk-stage");
+      stage.before(guide);
+      stage.append(next);
+      consolePanel.append(desktop);
+      return;
+    }
     const cue=questCue(step.id,lang);
     consolePanel.append(title(cue.question));
     const context = sceneContext();
-    const resultScene = step.id === "computer-boot" ? laptopView(el,true)
-      : track === "computer" ? desktopResult(step,draft,context) : workshopResult(step,draft,context);
+    const resultScene = track === "computer" ? desktopResult(step,draft,context) : workshopResult(step,draft,context);
     if (resultScene) {
       // The completed instrument is evidence in this checkpoint.
       for (const control of resultScene.querySelectorAll("button,input,textarea")) control.disabled=true;
@@ -475,7 +496,10 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       else if (current.step.id==="computer-boot" && station===1) openExterior(true);
       else [showEncounter,showExercise,showReview,showTransfer][station]();
     }
-    if (focus) consolePanel.querySelector("h1")?.focus({preventScroll:true});
+    if (focus) {
+      const target = consolePanel.querySelector("[data-lesson-focus]") ?? consolePanel.querySelector("h1");
+      target?.focus({preventScroll:true});
+    }
   }
   openCurrent(false);
   return () => {exteriorView?.destroy();dispose();};
