@@ -6,11 +6,11 @@ const cues = {
   ],
   "bash-list": [
     ["Tippe ls mit einem kleinen L und drücke Enter.", "Type ls with a lowercase L and press Enter.", "اكتب ls بحرف L صغير واضغط Enter.", "Введи ls со строчной L и нажми Enter."],
-    ["Welchen Namen siehst du in der Ausgabe?", "Which name appears in the listing?", "أي اسم يظهر في القائمة؟", "Какое имя есть в списке?"], "projekt", "signal.json"
+    ["Öffne im Dateifenster den Ordner projekt aus der Terminalausgabe.", "Open the folder called projekt from the terminal listing in Files.", "افتح في مدير الملفات المجلد projekt الذي ظهر في ناتج الطرفية.", "Открой в файловом менеджере папку projekt из вывода терминала."], "projekt", "eingang"
   ],
   "bash-mkdir": [
     ["Tippe mkdir signal, um den Ordner anzulegen.", "Type mkdir signal to create the folder.", "اكتب mkdir signal لإنشاء المجلد.", "Введи mkdir signal, чтобы создать папку."],
-    ["Welcher Ordner ist dazugekommen?", "Which folder appeared?", "أي مجلد ظهر؟", "Какая папка появилась?"], "signal/", "signal.json/"
+    ["Welcher Ordner ist dazugekommen?", "Which folder appeared?", "أي مجلد ظهر؟", "Какая папка появилась?"], "signal/", "projekt/"
   ],
   "bash-enter": [
     ["Wechsle mit cd signal in den neuen Ordner.", "Enter the new folder with cd signal.", "ادخل المجلد الجديد باستخدام cd signal.", "Перейди в новую папку командой cd signal."],

@@ -1,0 +1,77 @@
+.hw-exterior {
+  --hw-ink:#eff4ee;
+  position:fixed;inset:0;z-index:40;isolation:isolate;width:100%;height:100%;
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+  color:var(--hw-ink);color-scheme:dark;font:500 1rem/1.45 var(--sans,system-ui,sans-serif);
+  pointer-events:auto;text-align:start;
+  background:radial-gradient(ellipse at 68% 32%,#384d5a 0%,#263849 32%,#152330 76%,#101924);
+}
+.hw-exterior * {box-sizing:border-box;}
+.hw-exterior [hidden] {display:none!important;}
+.hw-mast {
+  min-height:3.8rem;display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:max(.6rem,env(safe-area-inset-top)) max(4vw,env(safe-area-inset-right)) .6rem max(4vw,env(safe-area-inset-left));
+  border-bottom:1px solid #6d849347;background:#101c29de;
+}
+.hw-exterior .hw-title {color:#f1f3ea;font:600 clamp(1.02rem,2.4vw,1.52rem)/1.16 var(--sans,system-ui,sans-serif);margin:0;}
+.hw-stage {position:relative;min-width:0;min-height:0;container-type:size;}
+.hw-paint,.hw-points {position:absolute;inset:0;display:block;width:100%;height:100%;}
+.hw-points {pointer-events:none;direction:ltr;}
+.hw-exterior button {appearance:none;cursor:pointer;font:inherit;}
+.hw-pin {
+  position:absolute;display:inline-flex;align-items:center;gap:.45em;min-height:40px;padding:.42rem .76rem;
+  border:1px solid #879da7;border-radius:20px;background:#0d1d2b;color:#f8f6ee;
+  transform:translate(-50%,-50%);white-space:nowrap;pointer-events:auto;
+  font-size:clamp(.72rem,1.65vw,1rem)!important;font-weight:650!important;line-height:1.12!important;
+  box-shadow:0 2px 6px #05111c88;
+}
+.hw-pin::before {content:"";width:.55em;height:.55em;border-radius:50%;border:1.5px solid var(--hw-accent);background:#243643;flex:none;}
+.hw-pin[aria-pressed=true] {border:1px solid var(--hw-accent);box-shadow:0 0 0 2px #112330,0 0 0 3px var(--hw-accent);}
+.hw-pin[aria-pressed=true]::before {background:var(--hw-accent);box-shadow:0 0 .45rem var(--hw-accent);}
+.hw-exterior[dir=rtl] .hw-pin {direction:rtl;}
+.hw-instrument {
+  position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.75rem 1.4rem;align-items:center;
+  width:100%;max-height:46dvh;overflow-y:auto;overscroll-behavior:contain;
+  padding:clamp(.75rem,2vh,1.4rem) max(4vw,env(safe-area-inset-right)) max(1rem,env(safe-area-inset-bottom)) max(4vw,env(safe-area-inset-left));
+  border-top:1px solid #73959c70;background:#10202c;
+}
+.hw-detail {min-width:0;grid-column:1;grid-row:1;padding-inline-start:.85rem;border-inline-start:3px solid var(--hw-accent);}
+.hw-exterior .hw-part-name {color:#f8faf2;font:650 clamp(1.15rem,2.65vw,1.7rem)/1.13 var(--sans,system-ui,sans-serif);margin:0 0 .3em;}
+.hw-exterior .hw-cue {max-width:65ch;color:#cfdee0;font-size:clamp(.94rem,1.65vw,1.11rem);line-height:1.37;margin:0;}
+.hw-actions {grid-column:1;grid-row:2;display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;}
+.hw-action,.hw-enter,.hw-close {
+  min-height:42px;border-radius:.42rem;font-weight:650!important;line-height:1.16!important;padding:.57rem .8rem;
+}
+.hw-action,.hw-close {border:1px solid #79929b;background:#213746;color:#f6faf8;}
+.hw-close {min-height:38px;font-size:.88rem!important;}
+.hw-enter {
+  align-self:center;justify-self:end;grid-column:2;grid-row:1 / 3;max-width:17rem;
+  border:1px solid #9de5d8;background:#afe7db;color:#122821;
+}
+.hw-exterior button:focus-visible {outline:3px solid #fff4bb;outline-offset:3px;}
+.hw-exterior button:disabled {background:#263a47;color:#adc0c5;border-color:#536873;cursor:default;}
+.hw-exterior button:not(:disabled):hover {filter:brightness(1.15);}
+@media(min-width:1200px) and (min-height:650px){
+  .hw-mast,.hw-instrument {padding-inline:max(5vw,calc((100vw - 1300px)/2));}
+}
+@media(max-width:620px){
+  .hw-mast {padding-inline:1rem;min-height:3.3rem;}
+  .hw-instrument {grid-template-columns:1fr;gap:.55rem;padding:.7rem 1rem max(.7rem,env(safe-area-inset-bottom));max-height:53dvh;}
+  .hw-action,.hw-enter {min-height:40px;font-size:.9rem!important;}
+  .hw-enter {grid-column:1;grid-row:3;justify-self:stretch;max-width:none;}
+  .hw-pin {min-height:38px;padding:.32rem .48rem;}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .hw-mast {min-height:2.5rem;padding-block:.15rem;}
+  .hw-instrument {padding-block:.4rem;gap:.25rem .8rem;}
+  .hw-action,.hw-enter,.hw-close {min-height:35px;font-size:.86rem!important;}
+  .hw-exterior .hw-part-name {margin-bottom:.1em;font-size:1.02rem;}
+  .hw-exterior .hw-cue {font-size:.875rem;}
+}
+@media(forced-colors:active){
+  .hw-pin[aria-pressed=true] {outline:2px solid Highlight;}
+  .hw-instrument {border:1px solid CanvasText;}
+}
+
+/* The room-wide sound switch sits above the room stacking context. */
+body:has(.hw-exterior) .lesson-sound {visibility:hidden;}

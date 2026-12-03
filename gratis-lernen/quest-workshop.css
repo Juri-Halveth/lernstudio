@@ -1,7 +1,7 @@
 .qw-workshop,.qw-environment {min-width:0}
 .qw-environment {margin-block:8px 12px}
-.qw-garden,.qw-files,.qw-poster,.qw-rule.quest-scene {box-sizing:border-box;overflow:hidden;border:1px solid #536a64;border-radius:12px;background:#142b25;color:#eff8eb;line-height:1.35}
-.qw-garden,.qw-files,.qw-poster {padding:10px 12px}
+.qw-garden,.qw-poster,.qw-rule.quest-scene {box-sizing:border-box;overflow:hidden;border:1px solid #536a64;border-radius:12px;background:#142b25;color:#eff8eb;line-height:1.35}
+.qw-garden,.qw-poster {padding:10px 12px}
 .qw-compare,.qw-crowds,.qw-shelf,.qw-growth {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .qw-specimen,.qw-growth-day,.qw-crowd {display:grid;align-content:start;justify-items:center;min-width:0;gap:3px;text-align:center}
 .qw-specimen>span,.qw-crowd>span,.qw-growth-day>span {font-size:.77rem}
@@ -38,11 +38,11 @@
 .qw-reference {position:absolute;left:6%;right:6%;border-top:2px dashed #ffd17a}
 .qw-growth-day>span:last-child {color:#bce6a9}
 .qw-growth-day>span:nth-last-child(2) {color:#ffdc95}
-.qw-slot,.qw-files button.qw-entry,.qw-files button.qw-field {font:inherit;cursor:pointer;color:inherit}
+.qw-slot,.qw-code-preview button.qw-field {font:inherit;cursor:pointer;color:inherit}
 .qw-slot {display:grid;justify-items:center;min-width:0;border:1px solid #587765;border-radius:7px;background:#1a342c;padding:5px}
 .qw-slot[aria-pressed=true],.qw-field[aria-pressed=true] {outline:2px solid #a9ddd1;outline-offset:-2px}
 .qw-slot-stem {height:47px}
-.qw-trace,.qw-file-info {display:block;overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;margin-block:5px 0;font:500 .84rem/1.35 var(--mono,monospace)}
+.qw-trace {display:block;overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;margin-block:5px 0;font:500 .84rem/1.35 var(--mono,monospace)}
 .qw-people {display:grid;grid-template-columns:repeat(10,1fr);gap:3px;width:min(100%,118px);margin:2px 0}
 .qw-people i {position:relative;display:block;height:6px;background:#829188;border-radius:3px 3px 0 0;margin-top:3px}
 .qw-people i::before {content:"";display:block;width:4px;height:4px;border-radius:50%;background:inherit;position:absolute;top:-4px;left:calc(50% - 2px)}
@@ -52,33 +52,18 @@
 .qw-poster strong {display:block;text-align:center;font-size:1.04rem;letter-spacing:.015em}
 .qw-poster ol {margin:4px 0 0;padding-inline-start:1.8rem}
 .qw-poster li {border-bottom:1px solid #af9a72;padding:2px 0;min-height:1.3em;overflow-wrap:anywhere}
-.qw-files {background:#12232e;border-color:#4b6a79}
-.qw-fs-title {display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
-.qw-fs-title strong {font-size:.93rem}
-.qw-fs-title span {font-size:.78rem;color:#c3d6e0}
-.qw-path {display:block;color:#a6e2d8;font:600 .85rem/1.4 var(--mono,monospace);margin-top:5px;overflow-wrap:anywhere}
-.qw-file-strip {display:flex;align-items:stretch;flex-wrap:wrap;gap:4px 7px;margin:5px 0}
-.qw-entry,.qw-field {display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid #385764;border-radius:6px;padding:5px 8px;background:#1e3442;color:#edf6fb}
-.qw-entry bdi,.qw-field bdi {overflow-wrap:anywhere}
-.qw-entry {font-size:.83rem;min-height:28px}
-.qw-empty {color:#bfd1da;font-size:.86rem}
-.qw-folder-icon,.qw-page-icon {display:block;position:relative;flex:0 0 auto;background:#e8bc68;border-radius:2px;width:18px;height:12px;margin:4px 0 0}
-.qw-folder-icon::before {content:"";position:absolute;inset:-3px auto auto 0;border-radius:2px 2px 0 0;width:9px;height:4px;background:inherit}
-.qw-page-icon {width:13px;height:16px;margin-block:0;background:linear-gradient(135deg,#c8e8f7 0 72%,#9fb5bb 73% 100%)}
-.qw-page-icon::before {content:"";position:absolute;inset:4px 3px;background:repeating-linear-gradient(to bottom,#4b6874 0 1px,transparent 1px 3px)}
-.qw-file-info:empty {display:none}
-.qw-file-info {background:#0e1e28;color:#d4ede9;padding:5px 7px;border-inline-start:2px solid #779da9;max-height:6rem;overflow:auto}
 .qw-signal-card {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;border-top:1px solid #49606a;padding-top:6px;margin-top:6px}
 .qw-signal-card>strong {font-size:.83rem}
 .qw-signal-card .qw-trace {flex-basis:100%}
-.qw-field {font-size:.82rem;min-height:27px}
+.qw-field {display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid #385764;border-radius:6px;padding:5px 8px;background:#1e3442;color:#edf6fb;font-size:.82rem;min-height:27px}
+.qw-field bdi {overflow-wrap:anywhere}
 .qw-field code {color:#b4dcef}
 .qw-pulses {display:inline-flex;align-items:center;height:15px;direction:ltr}
 .qw-pulses i {background:#8ad9ce;width:4px;height:2px}
 .qw-pulses i.high {height:10px;border-inline:1px solid #548f87}
 .qw-workshop button:focus-visible {outline:3px solid #ffdc80;outline-offset:2px}
 @media(max-width:420px) {
-  .qw-garden,.qw-files {padding:7px}
+  .qw-garden {padding:7px}
   .qw-apparatus {gap:0}
   .qw-tool {width:39px}
   .qw-smallplant {width:30px}

@@ -55,7 +55,7 @@
     margin-inline:0;
     text-shadow:0 1px 5px #06141b;
   }
-  .quest-room[data-journey=landed] .quest-console[data-checkpoint]:not(:has(> .quest-action)):not(:has(.quest-object-open,.quest-folder-shelf)) {
+  .quest-room[data-journey=landed] .quest-console[data-checkpoint]:not(:has(> .quest-action)):not(:has(.quest-object-open)) {
     width:min(38rem,85%);
   }
 }

@@ -71,7 +71,7 @@ export function mountQuestChamber(container, {el, link, lang, track, returnToSta
     finishNarration?.();
     cancelPanelMotion();
     flight?.shiftView(next);
-    if (!motionAllowed()) {
+    if (!motionAllowed() || consolePanel.querySelector(".linux-workstation")) {
       draw(focus);
       return;
     }

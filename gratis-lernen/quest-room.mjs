@@ -4,7 +4,7 @@ import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
 import { mountQuestChamber } from "./quest-chamber.mjs";
 import { defaultAnswer, makeQuestWidget, laptopView } from "./quest-widgets.mjs";
 import { makeDesktopWidget, desktopResult } from "./quest-desktop.mjs";
-import { makeWorkshopWidget, workshopResult, workshopAction, workshopOutput } from "./quest-workshop.mjs";
+import { makeWorkshopWidget, workshopResult, workshopAction } from "./quest-workshop.mjs";
 import { QUEST_FRAME_MS } from "./quest-frames.mjs";
 import { learningFileLink } from "./offline.mjs";
 import { courseText } from "./course-copy.mjs";
@@ -14,7 +14,18 @@ import { computerPractice } from "./catalog/praxis-computer.mjs";
 import { otherPractice } from "./catalog/praxis-weitere.mjs";
 import { lessonPractice, makePracticeDialog } from "./lesson-practice.mjs";
 
+import { createLearningShell } from "./linux-shell.mjs";
+import { linuxWorkstation } from "./linux-workstation.mjs";
+import { mountComputerExterior } from "./computer-exterior.mjs";
+
 const words = {
+  terminalIntro:["Das Terminal ist ein Fenster für Befehle. Mit pwd zeigt es dir, in welchem Ordner du arbeitest.","The terminal is a window for typing commands. Use pwd to see which folder you are working in.","الطرفية نافذة تكتب فيها الأوامر. يعرض لك الأمر pwd المجلّد الذي تعمل فيه.","Терминал — это окно для ввода команд. Команда pwd показывает, в какой папке ты работаешь."],
+  listingIntro:["pwd hat dir den Ort gezeigt. Mit ls findest du heraus, was in diesem Ordner liegt.","pwd showed you where you are. Use ls to see what is inside that folder.","أظهر لك pwd موقعك. استخدم ls لترى ما بداخل هذا المجلد.","pwd показала, где ты находишься. Команда ls покажет содержимое этой папки."],
+  nextListing:["Du bist in /werkstatt. Als Nächstes siehst du nach, welche Ordner hier liegen.","You are in /werkstatt. Next, see which folders are inside.","أنت الآن في ‎/werkstatt. في الخطوة التالية سترى المجلدات الموجودة فيه.","Ты в /werkstatt. Дальше посмотришь, какие папки в ней лежат."],
+  listingResult:["Im Dateifenster ist projekt geöffnet. Die nächste Aufgabe startet dort im Terminal.","Files now shows projekt. Your next terminal exercise starts there.","يعرض مدير الملفات الآن المجلد projekt. سيبدأ تمرين الطرفية التالي فيه.","В файловом менеджере открыта папка projekt. Следующее задание в терминале начнётся в ней."],
+  fileSaveFailed:["Die Übungsdatei konnte in diesem Ordner nicht gespeichert werden.","The practice file could not be saved in this folder.","تعذّر حفظ ملف التدريب في هذا المجلد.","Не удалось сохранить учебный файл в этой папке."],
+  shellLocation:["Zurück zum Übungsordner mit","Return to the practice folder with","ارجع إلى مجلّد التمرين بالأمر","Вернись в учебную папку командой"],
+  shellTry:["Die Ausgabe steht im Terminal. Probiere jetzt den Befehl aus der Aufgabe.","Your output is in the terminal. Now try the command in the exercise.","ظهر الناتج في الطرفية. جرّب الآن أمر التمرين.","Результат появился в терминале. Теперь попробуй команду из задания."],
   terminalOpen:["Terminal öffnen","Open the terminal","افتح الطرفية","Открыть терминал"],
   deviceOpen:["Laptop benutzen","Use the laptop","استخدم الحاسوب","Открыть ноутбук"],
   fileOpen:["Datei öffnen","Open the file","افتح الملف","Открыть файл"],
@@ -106,6 +117,10 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   const t = key => words[key][languageIndex[lang] ?? 0];
   const format = new Intl.NumberFormat(lang).format;
   const progress = () => profile.questProgress(track);
+  const shell = track === "bash" ? createLearningShell({answers:progress().answers,lang}) : null;
+  let exteriorView;
+  const bootState={};
+  let inspectionState;
   let index = progress().answers.length;
   let station = index === schedule.length ? 3 : 0;
   let auxiliary = null;
@@ -158,6 +173,9 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       if (instruction) instruction.hidden=true;
       return;
     }
+    if (shell && step.kind==="typing" && !shell.save(shell.locationFor(step.id)+"/"+step.fileName,draft)) {
+      status.textContent=t("fileSaveFailed");return;
+    }
     review = result;
     errorText = "";
     lookAt(2);
@@ -192,18 +210,10 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     const {step}=entry();
     const id=step.id;
     const guide=guideFor(step);
-    const bashTool=step.fileName ? "fileOpen" : "terminalOpen";
-    const objectName=words[id] ? id : (track==="bash" ? bashTool : "deviceOpen");
-    const open=button(t(objectName),
-      ()=>lookAt(1),"quest-object-open");
+    const open=button(t(words[id] ? id : "deviceOpen"),()=>lookAt(1),"quest-object-open");
     open.setAttribute("data-lesson-object",id);
     const prop=el("span",{class:"quest-prop","aria-hidden":"true",dir:"ltr"});
-    if (track==="bash") {
-      const file=step.fileName || "$";
-      prop.classList.add("quest-desk-monitor");
-      prop.append(el("span",{class:"quest-prop-terminal"},el("code",{},file),el("i")),
-        el("span",{class:"quest-monitor-neck"}),el("span",{class:"quest-monitor-foot"}));
-    } else if (track==="computer") {
+    if (track==="computer") {
       const laptop=laptopView(el,id!=="computer-boot");
       const glyph={"computer-edit":"¶","computer-scale":"☀","computer-backup":"USB"}[id];
       if (glyph) laptop.querySelector(".quest-laptop-desktop").replaceChildren(el("i",{class:"quest-screen-glyph"},glyph));
@@ -233,9 +243,9 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   function sceneContext() {
     const {answers} = progress();
     const noteText = answers.find(row => row.stepId === "computer-edit")?.answer;
-    return {el, button, t, format, lang, noteText, answers};
+    return {el, button, t, format, lang, noteText, answers, shell};
   }
-  function showExercise() {
+  function exerciseForm() {
     const {step} = entry();
     const direct = track === "computer" || step.id === "fusion-label";
     const cue=questCue(step.id,lang).instruction;
@@ -270,6 +280,11 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       event.preventDefault();
       if (submit && !submit.disabled) check(status);
     });
+    return {instruction,form};
+  }
+  function showExercise() {
+    const {step}=entry();
+    const {instruction,form}=exerciseForm();
     consolePanel.append(title(step.startLabel),instruction,form,lessonTools(step));
   }
   function showReview() {
@@ -284,63 +299,125 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       for (const control of resultScene.querySelectorAll("button,input,textarea")) control.disabled=true;
       consolePanel.append(resultScene);
     }
-    const resultText = workshopOutput(step,context,review.output) ?? (!resultScene ? describeAnswer(step,draft,format) : null);
-    if (resultText != null && resultText !== "") {
-      const output = el("pre",{class:"quest-output",dir:"auto"},String(resultText));
-      if (step.id === "bash-frames") {
-        const frames = resultText.split("\n");
-        const reel = el("span",{class:"quest-signal-reel"},frames.map(frame => el("span",{},frame)));
-        reel.style.setProperty("--frame-steps",String(frames.length - 1));
-        reel.style.setProperty("--play-time",QUEST_FRAME_MS * (frames.length - 1)+"ms");
-        consolePanel.append(el("div",{class:"quest-output quest-signal-player",dir:"ltr","aria-hidden":"true"},reel),
-          el("details",{class:"quest-lesson-tools"},el("summary",{},t("frames")),output));
-      } else if (step.id === "bash-location") {
-        const monitor = el("div",{class:"quest-terminal-receipt",dir:"ltr"},el("code",{},"$ "+draft),output);
-        consolePanel.append(monitor);
-      } else consolePanel.append(output);
-    }
+    if (!resultScene) consolePanel.append(el("pre",{class:"quest-output",dir:"auto"},describeAnswer(step,draft,format)));
     const choices=el("div",{class:"quest-result-options"});
     const status=el("p",{class:"quest-feedback",role:"status"});
-    const inspect=value=>{
-      if (value!==cue.correct) {status.textContent=t("retryResult");return;}
-      if (!credited && !profile.recordQuestStep(track,step.id,draft,lang)) {
-        consolePanel.replaceChildren(title(t("conflict")),primary(t("continue"),resume)); return;
-      }
-      credited=true;
-      lookAt(3);
-    };
-    for (const value of (index%2 ? [cue.correct,cue.other] : [cue.other,cue.correct])) {
-      const pick=button(value,()=>inspect(value),"quest-button quest-result-pick");
-      if (step.id==="bash-location" || step.id==="bash-enter" || step.id==="bash-mkdir") {
-        choices.classList.add("quest-folder-shelf");
-        pick.classList.add("quest-result-folder");
-        pick.dir="ltr";
-        pick.prepend(el("span",{class:"quest-folder-shape","aria-hidden":"true"},el("i")));
-      }
-      choices.append(pick);
+    for (const value of reviewChoices(cue)) {
+      choices.append(button(value,()=>{
+        if (value!==cue.correct) status.textContent=t("retryResult");
+        else acceptReading();
+      },"quest-button quest-result-pick"));
     }
     consolePanel.append(choices,status);
   }
-  function showTransfer() {
+  function reviewChoices(cue) {
+    return index%2 ? [cue.correct,cue.other] : [cue.other,cue.correct];
+  }
+  function acceptReading() {
     const {step}=entry();
-    const feedback=writeText(review.feedback);
-    feedback.classList.add("quest-feedback");
-    feedback.dataset.ok="true";
-    consolePanel.append(title(t("okay")),feedback);
+    if (!credited && !profile.recordQuestStep(track,step.id,draft,lang)) {
+      consolePanel.replaceChildren(title(t("conflict")),primary(t("continue"),resume)); return false;
+    }
+    credited=true;
+    lookAt(3);
+    return true;
+  }
+  function transferControls(host) {
+    const {step}=entry();
     const next = schedule[index+1];
     const stageDone = !next || next.journey !== entry().journey;
-    if (stageDone) consolePanel.append(el("p",{class:"quest-stage-complete"},t("stageDone")+" · "+entry().journey.title));
+    if (stageDone) host.append(el("p",{class:"quest-stage-complete"},t("stageDone")+" · "+entry().journey.title));
     const actions = el("div",{class:"quest-actions"},
       primary(next ? t(stageDone ? "fly" : "next") : t("log"),resume));
     actions.firstElementChild.classList.add("quest-next-step");
     const {opener,dialog}=makePracticeDialog(el,lang,step.title,device=>guideFor(step,device));
     actions.append(opener);
     if (step.fileName) actions.append(workFile(step,draft));
-    consolePanel.append(actions,dialog);
-    if (!profile.snapshot().persistent) consolePanel.append(el("p",{class:"quest-save-state"},t("volatile")));
+    host.append(actions,dialog);
+    if (!profile.snapshot().persistent) host.append(el("p",{class:"quest-save-state"},t("volatile")));
     const links = el("details",{class:"quest-lesson-tools"},el("summary",{},t("tools")),
       button(t("log"),() => {auxiliary="log";draw(true);},"quest-text-link"));
-    consolePanel.append(links);
+    host.append(links);
+  }
+  function showTransfer() {
+    const feedback=writeText(review.feedback);
+    feedback.classList.add("quest-feedback");
+    feedback.dataset.ok="true";
+    consolePanel.append(title(t("okay")),feedback);
+    transferControls(consolePanel);
+  }
+  function framePlayer(output) {
+    const lines=output.split("\n");
+    const reel=el("span",{class:"quest-signal-reel"},lines.map(line=>el("span",{},line)));
+    reel.style.setProperty("--frame-steps",String(lines.length-1));
+    reel.style.setProperty("--play-time",QUEST_FRAME_MS*(lines.length-1)+"ms");
+    return el("div",{class:"quest-output quest-signal-player",dir:"ltr","aria-hidden":"true"},reel);
+  }
+  function showWorkstation() {
+    const {step}=entry();
+    const cue=questCue(step.id,lang);
+    shell.enter(step.id);
+    let transfer, editor;
+    if(station===3) {
+      transfer=el("div",{class:"linux-transfer-actions"});
+      transferControls(transfer);
+    }
+    if(station===1 && step.kind==="typing") editor=exerciseForm().form;
+    const intro=step.id==="bash-location"?t("terminalIntro"):step.id==="bash-list"?t("listingIntro"):guideFor(step)?.why;
+    const receipt=step.id==="bash-location"?t("nextListing"):step.id==="bash-list"?t("listingResult"):review?.feedback;
+    consolePanel.append(linuxWorkstation({
+      el,lang,step,session:shell,phase:station,editor,transfer,draft,writeText,reviewOutput:review?.output,
+      heading:[step.title,step.startLabel,cue.question,t("okay")][station],
+      instruction:[intro,cue.instruction,"",receipt][station] ?? "",
+      choices:reviewChoices(cue), tools:station===1 ? lessonTools(step) : null,
+      evidence:station===2 && step.id==="bash-frames" ? framePlayer(review.output) : null,
+      onDraft:value=>{draft=value;},
+      onEnter:()=>lookAt(1),
+      onSubmit(command, result) {
+        draft=command;
+        const checked=checkQuestStep(step,command);
+        if(checked.ok && result.ok && result.meetsGoal) {
+          review={...checked,output:result.output}; lookAt(2); return;
+        }
+        if(shell.cwd!==shell.locationFor(step.id)) return t("shellLocation")+" cd "+shell.locationFor(step.id);
+        return result.ok ? t("shellTry") : cue.instruction;
+      },
+      onReview:value=>value===cue.correct && acceptReading(),
+      onHardware:()=>openExterior(false)
+    }));
+  }
+  function openExterior(boot) {
+    const host=el("div",{class:"quest-computer-hardware"});
+    const active=doc.activeElement;
+    const room=consolePanel.closest(".quest-room");
+    const underlying=Array.from(room.children).filter(node=>!node.inert);
+    underlying.forEach(node=>{node.inert=true;});
+    room.append(host);
+    const state=boot?bootState:{...inspectionState};
+    function close() {
+      exteriorView?.destroy();exteriorView=null;
+      if(active?.isConnected)active.focus({preventScroll:true});
+    }
+    const mounted=mountComputerExterior(host,{lang,state,mode:boot?"boot":"inspect",
+      onClose:()=>{
+        close();
+        if(boot) {lookAt(0);return;}
+        inspectionState={...state};
+        if(!state.powered || !state.display || !state.keyboard) {
+          doc.defaultView.location.hash=returnToStation?"#atlas/station/"+encodeURIComponent(returnToStation):"#course";
+        }
+      },
+      onEnter:outcome=>{
+        if(!outcome.power || !outcome.powered || !outcome.display || !outcome.keyboard)return;
+        if(!boot) {inspectionState={...state}; close();return;}
+        draft=outcome.bootSequence;
+        const checked=checkQuestStep(entry().step,draft);
+        if(checked.ok) {review=checked;close();lookAt(2);}
+      }
+    });
+    exteriorView={destroy(){
+      mounted.destroy();host.remove();underlying.forEach(node=>{node.inert=false;});
+    }};
   }
   function nativeDownloads() {
     const files = track === "bash" ? ["werkstatt.sh","animation.sh"] : ["animation.sh"];
@@ -385,16 +462,19 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     const current = entry();
     const positionText = current ? t("stage")+" "+format(current.stageIndex+1)+" / "+format(journeys.length)+" · "+t("step")+" "+format(current.withinStage+1)+" / "+format(current.stageSize) : t("finish");
     project(current && !auxiliary ? ["encounter","action","review","result"][station] : "summary",positionText);
+    exteriorView?.destroy();exteriorView=null;
     consolePanel.replaceChildren();
     if (!current || auxiliary==="log") showLog();
     else if (auxiliary==="material") showMaterial();
     else {
       consolePanel.append(checkpointTrail(el,lang,station));
       setCheckpoint(consolePanel,station);
-      [showEncounter,showExercise,showReview,showTransfer][station]();
+      if (shell) showWorkstation();
+      else if (current.step.id==="computer-boot" && station===1) openExterior(true);
+      else [showEncounter,showExercise,showReview,showTransfer][station]();
     }
     if (focus) consolePanel.querySelector("h1")?.focus({preventScroll:true});
   }
   openCurrent(false);
-  return dispose;
+  return () => {exteriorView?.destroy();dispose();};
 }
