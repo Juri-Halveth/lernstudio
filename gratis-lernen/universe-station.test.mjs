@@ -9,7 +9,7 @@ import { library } from "./catalog/index.mjs";
 import { readingEdition } from "./reader.mjs";
 import { workbenchRecords } from "./workbench-records.mjs";
 import { normalizeScienceAttempt } from "./science-desk.mjs";
-import { mountUniverseStation, prepareStationMarks, stationMarks } from "./universe-station.mjs";
+import { mountProfileNotes, mountUniverseStation, prepareStationMarks, stationMarks } from "./universe-station.mjs";
 
 function storage() {
   const values = new Map();
@@ -26,8 +26,7 @@ function open(saved = storage()) {
 const marks = (profile, id) => stationMarks(profile, {id});
 const result = (system, personal, note) => ({system, personal, note});
 
-test("one native checkbox, a separate read-only result and the original note survive reload and encrypted restore", async t => {
-  const saved = storage();
+function documentFixture(t) {
   const dom = new JSDOM("<main></main>");
   const doc = dom.window.document, host = doc.querySelector("main");
   t.after(() => dom.window.close());
@@ -44,33 +43,56 @@ test("one native checkbox, a separate read-only result and the original note sur
     node.append(...children);
     return node;
   };
+  return {dom,doc,host,el};
+}
+
+test("station tools disclose notes and records on demand and keep the two independent marks through reload and backup", async t => {
+  const saved = storage();
+  const {dom,doc,host,el} = documentFixture(t);
   let back = 0, changed = 0;
-  const mount = (profile, lang = "de") => mountUniverseStation(host, {el, lang, profile, station:game,
+  const mount = (profile, lang = "de") => mountUniverseStation(host, {el, lang, profile, station:game, focus:true,
     onBack:() => back++, onChange:() => changed++});
   const first = open(saved);
   // A v1 checklist/note and an imported progress list are intentionally independent.
   first.setNote(game.id, "Aus dem alten Aufgabenheft");
   first.importProgress(JSON.stringify({schema:"gratis-lernen/progress/v1", completed:["distance-a","distance-b"]}));
   let leave = mount(first);
-  assert.equal(doc.activeElement, host.querySelector("h1"));
+  const selector = name => host.querySelector(name);
+  assert.equal(doc.activeElement, selector(".station-journal-learn"));
+  assert.equal(selector(".station-journal-learn").getAttribute("href"),"#play/distance");
   assert.equal(host.querySelectorAll("input[type=checkbox]").length, 1);
-  assert.equal(host.querySelector("textarea").value, "Aus dem alten Aufgabenheft");
-  const check = host.querySelector("input"), system = host.querySelector("[data-station-mark=system]");
-  assert.equal(system.dataset.active, "false");
+  assert.equal(selector("textarea,.heft-certificate,h1"),null);
+  const check = selector("input"), system = selector("[data-station-mark=system]");
+  assert.ok(system.hidden);
+  assert.equal(selector(".station-note-open").getAttribute("aria-expanded"), "false");
+  assert.ok(selector(".station-records-open").hidden);
   check.click();
-  const editor = host.querySelector("textarea");
+  selector(".station-note-open").click();
+  const editor = selector("textarea");
+  assert.equal(doc.activeElement,editor);
+  assert.equal(editor.value, "Aus dem alten Aufgabenheft");
   editor.value = "Längen vergleichen 🛰";
   editor.dispatchEvent(new dom.window.Event("input", {bubbles:true}));
   assert.deepEqual(marks(first, game.id), result(false,true,true));
+  const escape = node => node.dispatchEvent(new dom.window.KeyboardEvent("keydown", {key:"Escape",bubbles:true}));
+  escape(editor);
+  assert.equal(selector("textarea"),null);
+  assert.equal(doc.activeElement, selector(".station-note-open"));
+  assert.equal(back,0);
+  escape(doc.activeElement);
+  assert.equal(back,1);
   first.complete("distance-a");
-  assert.equal(system.dataset.active, "false");
+  assert.ok(system.hidden);
   first.complete("distance-b");
-  assert.equal(system.dataset.active, "true");
-  assert.ok(host.querySelector(".heft-download"));
-  assert.ok(host.querySelector(".heft-print"));
-  assert.equal(host.querySelector(".station-journal-nav a").getAttribute("href"), "#play/distance");
-  host.querySelector(".station-journal-back").click();
-  assert.equal(back, 1);
+  assert.equal(system.hidden,false);
+  assert.equal(selector(".heft-certificate"),null);
+  selector(".station-records-open").click();
+  assert.ok(selector(".heft-download"));
+  assert.ok(selector(".heft-print"));
+  selector(".station-records-close").click();
+  assert.equal(selector(".heft-certificate"),null);
+  selector(".station-journal-back").click();
+  assert.equal(back, 2);
   check.click();
   assert.equal(changed, 3);
   assert.deepEqual(marks(first, game.id), result(true,false,true));
@@ -79,11 +101,13 @@ test("one native checkbox, a separate read-only result and the original note sur
   const reopened = open(saved);
   for (const lang of ["de","en","ar","ru"]) {
     leave = mount(reopened,lang);
-    assert.equal(host.querySelector("section").lang, lang);
-    assert.equal(host.querySelector("section").dir, lang === "ar" ? "rtl" : "ltr");
-    assert.equal(host.querySelector("textarea").value, "Längen vergleichen 🛰");
-    assert.equal(host.querySelector("input").checked, false);
-    assert.equal(host.querySelector("[data-station-mark=system]").dataset.active, "true");
+    assert.equal(selector("section").lang, lang);
+    assert.equal(selector("section").dir, lang === "ar" ? "rtl" : "ltr");
+    assert.equal(selector("textarea,.heft-certificate"),null);
+    selector(".station-note-open").click();
+    assert.equal(selector("textarea").value, "Längen vergleichen 🛰");
+    assert.equal(selector("input").checked, false);
+    assert.equal(selector("[data-station-mark=system]").hidden,false);
     leave();
   }
   const offline = open();
@@ -91,6 +115,41 @@ test("one native checkbox, a separate read-only result and the original note sur
   assert.deepEqual(marks(offline, game.id), result(true,false,true));
   assert.equal(offline.snapshot().checklist[game.id].note, "Längen vergleichen 🛰");
   assert.deepEqual(offline.snapshot().credentials[game.id], first.snapshot().credentials[game.id]);
+});
+
+test("profile table reads station notes, unknown IDs and archived learning packets without creating editors", t => {
+  const {host,el} = documentFixture(t), profile = open();
+  const course = {id:"read/einstieg-2-1",title:"Dateien kopieren"};
+  const groups = [{title:"Aufgaben",stations:[game]}, {title:"Alltag",stations:[course]}];
+  const leave = mountProfileNotes(host,{el, profile, groups, lang:"de"});
+  assert.ok(host.querySelector("table").hidden);
+  const exact = "Mehrzeilig\n  <script>Text</script>  ";
+  profile.setNote(game.id,exact);
+  const archive = (lessonId, observation) => JSON.stringify({
+    schema:"lernstudio.learning-packet.v1",id:"alt",title:"Eine Lernnotiz",lessonId,
+    observation,question:"Wie vergleiche ich die Ergebnisse?",source:{kind:"USER_NOTE",ref:null},
+    recordedAt:"2026-01-02T12:00:00Z",publication:"LOCAL_DRAFT_ONLY"});
+  profile.importProgress(archive("einstieg-2-1","Frühere Beobachtung"));
+  profile.importProgress(archive(null,"Freie Notiz"));
+  const edited = JSON.parse(profile.exportProgress());
+  edited.notebook.records.push(["note|read/retired","Erhaltene Notiz"]);
+  profile.importProgress(JSON.stringify(edited));
+  assert.equal(host.querySelectorAll("tbody tr").length,4);
+  const row = id => host.querySelector('tr[data-station-id="'+id+'"]');
+  assert.equal(row(game.id).querySelector(".profile-note-text").textContent,exact);
+  assert.equal(row(game.id).querySelector("a").getAttribute("href"),"#atlas/station/game%2Fdistance");
+  assert.equal(row(game.id).querySelector("th small").textContent,"Aufgaben");
+  assert.equal(row(course.id).querySelector("a").getAttribute("href"),"#atlas/station/read%2Feinstieg-2-1");
+  assert.match(row(course.id).querySelector("td").textContent,/Eine Lernnotiz.*Frühere Beobachtung.*Wie vergleiche/);
+  assert.match(row("read/retired").querySelector("th").textContent,/außerhalb.*read\/retired/);
+  assert.equal(row("read/retired").querySelector("a"),null);
+  assert.equal(row("").querySelector("a"),null);
+  assert.equal(row("").querySelector(".profile-note-text").textContent,"Freie Notiz");
+  assert.equal(host.querySelector("textarea,input,[contenteditable],script"),null);
+  profile.setNote(game.id,"");
+  assert.equal(host.querySelectorAll("tbody tr").length,3);
+  leave();
+  assert.equal(host.childElementCount,0);
 });
 
 test("a read certificate requires every task in one source edition; participation, page visits and fabricated quiz IDs remain open", async t => {

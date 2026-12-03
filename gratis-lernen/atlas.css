@@ -259,15 +259,49 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
   .profile-stage.is-creating .character-grid{margin-top:0}
 }
 
-.atlas-flight {padding-block:clamp(.65rem,2vw,1.5rem) 2rem}
-.atlas-flight-heading {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.atlas-scene {position:relative;min-width:0}
-.atlas-scene.is-docked {isolation:isolate;border-radius:1.15rem;overflow:hidden;background:#0a1422}
-.is-docked .atlas-flight-host {position:absolute;inset:0;z-index:-1;pointer-events:none}
-.is-docked .universe-flight,.is-docked .uf-stage {height:100%;border:0}
-.is-docked :is(.uf-top,.uf-info,.uf-help,.uf-sr) {display:none}
-.atlas-station-host {padding:clamp(.55rem,2vw,1.5rem);min-width:0}
-.atlas-station-host .universe-station {margin:0 auto}
+/* The canvas and its projected HTML markers share one viewport. */
+body.in-universe {
+  display:flex; flex-direction:column; height:100vh; height:100dvh;
+  overflow:hidden; background:#080e18; color-scheme:dark;
+}
+.in-universe .masthead {
+  flex:none; position:relative; z-index:4; background:#080c16; color:#e4ebf3;
+  --ink:#e4ebf3; --muted:#c0cbd8; --paper:#080c16; --sheet:#111a28; --line:#43536a; --violet:#a4ecdd;
+  border-color:#243044;
+}
+.in-universe .mast-inner {width:100%;margin:0;padding:0 clamp(10px,2.7vw,46px);min-height:clamp(2.9rem,7vh,4.2rem);gap:clamp(.65rem,2.8vw,3rem)}
+.in-universe #lang {background:#12212d;color:#eef6fa;border-radius:.4rem;color-scheme:dark}
+.in-universe .brand-mark {background:#12333c;color:#8ef9eb}
+.in-universe #main-nav {align-items:center}
+.in-universe #content {position:relative;flex:1 1 0;min-height:0;width:100%;max-width:none;margin:0;padding:0}
+.in-universe > footer {display:none}
+.atlas-flight,.atlas-scene,.atlas-flight-host {height:100%;width:100%;min-height:0;min-width:0}
+.atlas-scene {position:relative;isolation:isolate;overflow:hidden}
+.atlas-station-tools,.atlas-quick-search {position:absolute;z-index:5}
+.atlas-station-tools {left:0;top:0;width:max-content;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;overscroll-behavior:contain}
+.atlas-station-tools[hidden],.atlas-quick-search[hidden] {display:none}
+.atlas-search-toggle {
+  background:#12212d;color:#d6fbf3;border:1px solid #486578;font:600 .85rem/1.2 var(--sans);
+  padding:.42rem .8rem;border-radius:2rem;min-height:2.4rem;max-width:100%;
+}
+.atlas-search-toggle:focus-visible,.atlas-quick-search :focus-visible {outline:3px solid #ffdc8a;outline-offset:2px}
+.atlas-quick-search {
+  inset-block-start:.6rem;inset-inline-start:clamp(8px,2.7vw,46px);
+  width:min(24rem,calc(100% - 16px));max-height:calc(100% - 1.2rem);overflow:auto;
+  padding:.75rem;color:#eff7fa;background:#0a1422;border:1px solid #577084;border-radius:.85rem;box-shadow:0 .7rem 2rem #0008;
+}
+.atlas-quick-search input {width:100%;padding:.55rem .65rem;background:#122536;color:#f6fafc;border:1px solid #748797;border-radius:.4rem;font:inherit}
+.atlas-quick-search input::placeholder {color:#b4c6d6}
+.atlas-search-results {display:grid}
+.atlas-search-results button {display:grid;text-align:start;padding:.55rem .4rem;color:#edf5fc;background:transparent;border:0;border-bottom:1px solid #314151;overflow-wrap:anywhere}
+.atlas-search-results button:is(:hover,:focus-visible) {background:#19303b}
+.atlas-search-results small {color:#b3c7d4}
+.atlas-quick-search > a {display:inline-block;padding:.55rem .4rem .1rem;text-decoration:underline;color:#9be3de}
+@media(max-width:650px){
+  .in-universe .mast-inner {gap:.15rem .65rem;min-height:0;padding:4px max(8px,env(safe-area-inset-left))}
+  .in-universe #main-nav {order:3;gap:2px .8rem;flex-wrap:wrap;padding:2px 0}
+  .in-universe .atlas-search-toggle {font-size:.77rem;min-height:max(40px,1.9rem);padding:.24rem .65rem}
+}
 .atlas-explore{max-width:900px;margin-top:1.2rem;border:1px solid var(--line);border-radius:14px;background:var(--sheet)}
 .atlas-explore>summary{cursor:pointer;list-style:none;padding:1rem 1.2rem;font-weight:700;color:var(--violet)}
 .atlas-explore>summary::-webkit-details-marker{display:none}

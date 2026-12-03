@@ -182,7 +182,9 @@ async function check(browser, canonical) {
     assert.match(await page.locator(".scenario-feedback").innerText(),/6 \/ 6/);
     await page.locator(".scenario-top button").first().click();
     assert.equal(new URL(page.url()).hash,"#atlas");
-    assert.equal(await page.locator(".atlas-explore").evaluate(node=>node.open),false);
+    await page.locator(".atlas-search-toggle").waitFor();
+    assert.equal(await page.locator(".atlas-search-toggle").getAttribute("aria-expanded"),"false");
+    assert.equal(await page.locator(".atlas-quick-search").isVisible(),false);
     await page.goto(offlineURL.replace("#home","#room/interval"));
     await page.locator(".scenario-pair-actions button").first().click();
     await page.locator(".scenario-pair-actions button").last().click();

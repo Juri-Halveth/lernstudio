@@ -6,8 +6,8 @@ import { arrival } from "./arrival.mjs";
 import { mountQuestReader } from "./quest-reader.mjs";
 import { renderRoom, terminalTaskIds, signalCircuitTaskId } from "./room.mjs";
 import { mountClassroom } from "./classroom.mjs";
-import { mountUniverseFlight } from "./universe-flight.mjs";
-import { mountUniverseStation, prepareStationMarks, stationMarks } from "./universe-station.mjs";
+import { mountLearningSpace } from "./universe-view.mjs";
+import { mountProfileNotes } from "./universe-station.mjs";
 import { mountOffline } from "./offline.mjs";
 import { mountProfileCard } from "./profile-card.mjs";
 import { avatars, drawPortrait, maxBackupBytes } from "./profile-data.mjs";
@@ -53,8 +53,8 @@ let limit = 4;
 let toast = "";
 let busy = false;
 let disposeView;
-let lastAtlasStation;
-let openAtlasDock;
+let activeFlight;
+let previousFlightLocation;
 let classroom;
 let classroomKey;
 let sessionKey, roomController, disposeDesk, lastDeskKey;
@@ -136,6 +136,12 @@ function setChrome() {
   const forumLabel = {de:"Forum",en:"Forum",ar:"المنتدى",ru:"Форум"}[lang];
   nav.append(link(forumLabel,"https://github.com/Juri-Halveth/lernstudio/discussions"));
   if (atGate||view==="atlas") nav.querySelector(".active")?.setAttribute("aria-current","page");
+  if (document.body.classList.contains("in-universe")) {
+    const title=word(["Lektion suchen","Find a lesson","البحث عن درس","Найти урок"],lang);
+    nav.replaceChildren(el("button",{type:"button",class:"atlas-search-toggle",
+      "aria-controls":"atlas-quick-search","aria-expanded":"false"},title),
+      link(gateName,"#home"),link(forumLabel,"https://github.com/Juri-Halveth/lernstudio/discussions"));
+  }
   const account=document.querySelector("#profile-link");
   account.textContent=t("profile");account.classList.toggle("active",view==="profile");
   const foot=document.querySelector("#foot-nav");
@@ -288,8 +294,8 @@ function libraryRow(item) {
   return row;
 }
 
-function mountAtlasFlight(section, courses, selectedId) {
-  const groups = [
+function flightGroups(courses) {
+  return [
     {id:"courses",title:t("courses"),stations:courses.map(course=>({
       id:"course/"+course.id,title:local(course.title),detail:local(course.intro),href:course.url
     }))},
@@ -303,53 +309,32 @@ function mountAtlasFlight(section, courses, selectedId) {
         .map(item=>learningStation(item,"read"))
     })))
   ];
-  const byId = new Map(groups.flatMap(group=>group.stations.map(station=>[station.id,station])));
-  const station = byId.get(selectedId);
-  openAtlasDock=station?.id;
-  const scene = el("div",{class:"atlas-scene"});
-  const flightHost = el("div",{class:"atlas-flight-host"});
-  scene.append(flightHost);
-  section.append(scene);
-  let live = true;
-  let mapState = profile.snapshot();
-  const flight = mountUniverseFlight(flightHost,{el,lang,groups,
-    marks:id=>stationMarks(profile,byId.get(id),mapState),
-    selectStation:item=>go("atlas/station/"+encodeURIComponent(item.id))
-  });
-  const unfinished = courses.filter(course=>QUEST_TRACK_IDS.includes(course.id) &&
-    profile.questProgress(course.id).answers.length < course.stages.reduce((n,stage)=>n+stage.steps.length,0));
-  const suggested = unfinished.find(course=>profile.questProgress(course.id).answers.length) || unfinished[0];
-  const target = station?.id || lastAtlasStation || (suggested && "course/"+suggested.id);
-  if (target) flight.focusStation(target);
-  let closeStation;
-  if (station) {
-    lastAtlasStation=station.id;
-    scene.classList.add("is-docked");
-    flightHost.inert=true;
-    flightHost.setAttribute("aria-hidden","true");
-    const dock=el("div",{class:"atlas-station-host"});
-    scene.append(dock);
-    closeStation=mountUniverseStation(dock,{el,lang,station,profile,onBack:()=>go("atlas")});
-  } else if (selectedId) {
-    scene.prepend(el("p",{role:"status"},t("unknown")));
-  }
-  function refreshMarks(state) {
-    mapState=state;
-    flight.refresh();
-    prepareStationMarks(profile,state).then(()=>{if(live)flight.refresh();}).catch(()=>{});
-  }
-  if (!station) refreshMarks(mapState);
-  const unsubscribe=station ? null : profile.subscribe(refreshMarks);
-  return ()=>{live=false;unsubscribe?.();closeStation?.();flight.dispose();};
 }
 
-function atlas() {
+function atlasCourses() {
   const courses = QUEST_TRACK_IDS.map(id => getQuestCampaign(id,lang));
   const observation = {id:"beobachtung",title:courseText("title",lang),outcome:courseText("intro",lang)};
-  const courseRows = [...courses,observation].map(course => ({
+  return [...courses,observation].map(course => ({
     ...course, title:{[lang]:course.title},intro:{[lang]:course.outcome},url:"#course/"+course.id,
     searchNames:(course.stages || []).flatMap(stage => [stage.title,...stage.steps.map(step=>step.title)].map(title=>({[lang]:title})))
   }));
+}
+function mountFlightRoute(stationId) {
+  const section=el("section",{class:"atlas-flight"},
+    el("h1",{class:"sr"},word(["Lernuniversum","Learning universe","كون التعلّم","Учебная вселенная"],lang)));
+  main.append(section);
+  activeFlight=mountLearningSpace(section,{el,lang,groups:flightGroups(atlasCourses()),profile,
+    trigger:document.querySelector(".atlas-search-toggle"),remembered:previousFlightLocation,announce});
+  activeFlight.syncRoute(stationId,true);
+  disposeView=()=>{
+    previousFlightLocation=activeFlight.getLocation();
+    activeFlight.dispose();
+    activeFlight=null;
+  };
+}
+
+function atlas() {
+  const courseRows=atlasCourses();
   const withFormat = (rows,format) => rows.map(item=>({item,format}));
   const kinds = {
     courses:withFormat(courseRows,"courses"), game:withFormat(exercises,"game"),
@@ -425,18 +410,11 @@ function atlas() {
   input.addEventListener("input",() => { search=input.value; limit=4; draw(); });
   explore.append(el("summary",{},t("allFormats")),
     el("div",{class:"atlas-explore-body"},el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),filters,result,fieldLinks()));
-  const [,formatRoute,stationId] = route();
-  const inFlight = !formatRoute || formatRoute==="station";
-  const section = el("section",{class:"section atlas"+(inFlight?" atlas-flight":"")},
-    formatRoute==="station" && stationId ? null : el("h1",{class:inFlight?"atlas-flight-heading":null},inFlight ?
-      word(["Lernuniversum","Learning universe","كون التعلّم","Учебная вселенная"],lang) : t("atlas")));
+  const section=el("section",{class:"section atlas"},el("h1",{},t("atlas")),
+    link(word(["Zum Lernuniversum","Explore the universe","إلى كون التعلّم","В учебную вселенную"],lang),"#atlas","text-link"),
+    explore);
   main.append(section);
-  if (inFlight) disposeView=mountAtlasFlight(section,courseRows,formatRoute==="station" ? stationId : null);
-  else section.append(link(word(["Zum Lernuniversum","Explore the universe","إلى كون التعلّم","В учебную вселенную"],lang),"#atlas","text-link"));
-  if (formatRoute!=="station") {
-    section.append(explore);
-    draw();
-  }
+  draw();
 }
 const profileGlyphs=["🪐","🦊","🦉","🐋","⭐","🍃","🌙","🤖"];
 function profilePortrait(identity) {
@@ -569,6 +547,9 @@ function profileView() {
     onImported:()=>render(false)});
   main.append(panel);
   if(state.kind==="guest")walletChoicesUpdate?.();
+  const notesHost=el("div",{class:"profile-notes-host"});
+  panel.append(notesHost);
+  const disposeNotes=mountProfileNotes(notesHost,{lang,groups:flightGroups(atlasCourses()),profile,el});
   let disposeOffline;
   if(!needsCharacter){
     const offlineHost=el("div",{});
@@ -587,17 +568,22 @@ function profileView() {
       disposeOffline=mountOffline(offlineHost,lang);
     });
   }
-  disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeCard?.();};
+  disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeNotes();disposeCard?.();};
 }
 let renderVersion = 0;
 async function render(focus=false) {
   const version = ++renderVersion;
+  const [page,id,sub]=route();
+  const inFlight=(!page || page==="atlas") && (!id || id==="station");
+  if (inFlight && activeFlight?.lang===lang && activeFlight.profileId===profile.snapshot().identity.id) {
+    activeFlight.syncRoute(id==="station" ? sub : null,focus);
+    return;
+  }
+  const originStation=activeFlight?.selectedId;
   disposeView?.();
   disposeView=null;
-  const [page,id,sub] = route();
+  document.body.classList.toggle("in-universe",inFlight);
   const fromRoom = view==="room";
-  const originStation=openAtlasDock;
-  openAtlasDock=null;
   if (page==="course" && originStation==="course/"+id) {
     history.replaceState({...history.state,returnToStation:originStation},"");
   }
@@ -621,7 +607,9 @@ async function render(focus=false) {
     sessionKey=key;
     main.replaceChildren();
   }
-  if(view==="atlas") {
+  if(inFlight) {
+    mountFlightRoute(id==="station" ? sub : null);
+  } else if(view==="atlas") {
     selectedTab=["courses","game","library","workshop"].includes(id)?id:"all";
     trackFilter=selectedTab==="library"&&library.some(x=>x.track===sub)?sub:"";
     atlas();
@@ -688,10 +676,7 @@ async function render(focus=false) {
   else {view="home";home();}
   if(focus){
     window.scrollTo(0,0);
-    const dockTitle=main.querySelector(".universe-station h1");
-    if (dockTitle) {dockTitle.tabIndex=-1;dockTitle.focus({preventScroll:true});}
-    else if (view==="atlas" && originStation && !id) main.querySelector(".uf-enter")?.focus({preventScroll:true});
-    else headingFocus();
+    if (!inFlight || !sub) headingFocus();
   }
 }
 document.querySelector("#skip").addEventListener("click",e=>{e.preventDefault();main.focus();});
@@ -707,7 +692,7 @@ profile.subscribe(state=>{
   const changed=previousKind!==state.kind || previousProfileId!==state.identity.id;
   previousKind=state.kind;
   previousProfileId=state.identity.id;
-  if(changed){round=null;toast="";if(!busy)render(false);}
+  if(changed){round=null;toast="";previousFlightLocation=null;if(!busy)render(false);}
 });
 window.addEventListener("hashchange",()=>{toast="";limit=4;render(true);});
 window.addEventListener("pageshow",e=>{if(e.persisted)render(false);});

@@ -90,95 +90,222 @@ export function stationMarks(profile, station, state = profile.snapshot()) {
 
 const copy = {
   de:{
-    journal:"Stationstagebuch", system:"Vom Lernsystem geprüft", pending:"Kein geprüfter Abschluss hinterlegt",
-    personal:"Für mich abgehakt", note:"Meine Notiz", open:"Zum Lernen", back:"Zur Flugansicht",
-    saved:"Auf diesem Gerät gespeichert.", temporary:"Für diese Sitzung gespeichert.", invalid:"Die Eingabe konnte nicht gespeichert werden."
+    system:"Vom Lernsystem geprüft", personal:"Persönlichen Haken setzen", unmark:"Persönlichen Haken entfernen",
+    note:"Meine Notiz", openNote:"Notiz öffnen", closeNote:"Notiz schließen", learn:"Lektion starten",
+    back:"Stationsaktionen schließen", records:"Nachweise und Beobachtungen", closeRecords:"Nachweise schließen",
+    saved:"Lokal gespeichert.", temporary:"Für diese Sitzung gespeichert.", invalid:"Die Eingabe konnte nicht gespeichert werden.",
+    notes:"Meine Notizen", station:"Station", text:"Notiz", empty:"Du hast noch keine Notizen gespeichert.",
+    unknown:"Station außerhalb des aktuellen Katalogs", unassigned:"Ohne Stationszuordnung",
+    archive:"Frühere Lernnotiz", question:"Frage", source:"Quelle und Datum",
+    USER_NOTE:"Eigene Notiz", LOCAL_EXERCISE:"Lokale Übung", PUBLIC_SOURCE:"Öffentliche Quelle"
   },
   en:{
-    journal:"Station journal", system:"Verified by the learning system", pending:"No verified completion yet",
-    personal:"Checked off for myself", note:"My note", open:"Open activity", back:"Return to flight",
-    saved:"Saved on this device.", temporary:"Saved for this session.", invalid:"This entry could not be saved."
+    system:"Verified by the learning system", personal:"Add personal check", unmark:"Remove personal check",
+    note:"My note", openNote:"Open note", closeNote:"Close note", learn:"Start lesson",
+    back:"Close station actions", records:"Certificates and observations", closeRecords:"Close records",
+    saved:"Saved locally.", temporary:"Saved for this session.", invalid:"This entry could not be saved.",
+    notes:"My notes", station:"Station", text:"Note", empty:"You haven’t saved any notes yet.",
+    unknown:"Station outside the current catalogue", unassigned:"No station assigned",
+    archive:"Earlier learning note", question:"Question", source:"Source and date",
+    USER_NOTE:"Personal note", LOCAL_EXERCISE:"Local exercise", PUBLIC_SOURCE:"Public source"
   },
   ar:{
-    journal:"دفتر المحطة", system:"تحقّق نظام التعلّم من الإتمام", pending:"لم يُسجَّل إتمام معتمد بعد",
-    personal:"أنهيتها حسب تقديري", note:"ملاحظتي", open:"فتح النشاط", back:"العودة إلى الطيران",
-    saved:"حُفظ على هذا الجهاز.", temporary:"حُفظ لهذه الجلسة.", invalid:"تعذّر حفظ الإدخال."
+    system:"تحقّق نظام التعلّم من الإتمام", personal:"وضع علامتي الشخصية", unmark:"إزالة علامتي الشخصية",
+    note:"ملاحظتي", openNote:"فتح الملاحظة", closeNote:"إغلاق الملاحظة", learn:"بدء الدرس",
+    back:"إغلاق أدوات المحطة", records:"الشهادات والملاحظات العلمية", closeRecords:"إغلاق السجلات",
+    saved:"حُفظ محليًا.", temporary:"حُفظ لهذه الجلسة.", invalid:"تعذّر حفظ الإدخال.",
+    notes:"ملاحظاتي", station:"المحطة", text:"الملاحظة", empty:"لم تحفظ أي ملاحظات بعد.",
+    unknown:"محطة خارج الفهرس الحالي", unassigned:"بلا محطة معيّنة",
+    archive:"ملاحظة تعليمية سابقة", question:"السؤال", source:"المصدر والتاريخ",
+    USER_NOTE:"ملاحظة شخصية", LOCAL_EXERCISE:"تمرين محلي", PUBLIC_SOURCE:"مصدر عام"
   },
   ru:{
-    journal:"Дневник станции", system:"Учебная система проверила результат", pending:"Проверенного результата пока нет",
-    personal:"Отмечено для себя", note:"Моя заметка", open:"Открыть занятие", back:"Вернуться к полёту",
-    saved:"Сохранено на этом устройстве.", temporary:"Сохранено на время сеанса.", invalid:"Не удалось сохранить запись."
+    system:"Результат проверен системой", personal:"Поставить личную отметку", unmark:"Снять личную отметку",
+    note:"Моя заметка", openNote:"Открыть заметку", closeNote:"Закрыть заметку", learn:"Начать урок",
+    back:"Закрыть инструменты станции", records:"Свидетельства и наблюдения", closeRecords:"Закрыть записи",
+    saved:"Сохранено на этом устройстве.", temporary:"Сохранено на время сеанса.", invalid:"Не удалось сохранить запись.",
+    notes:"Мои заметки", station:"Станция", text:"Заметка", empty:"Сохранённых заметок пока нет.",
+    unknown:"Станция вне текущего каталога", unassigned:"Станция не указана",
+    archive:"Прежняя учебная заметка", question:"Вопрос", source:"Источник и дата",
+    USER_NOTE:"Личная заметка", LOCAL_EXERCISE:"Локальное упражнение", PUBLIC_SOURCE:"Открытый источник"
   }
 };
 
-export function mountUniverseStation(host, {lang, station, profile, onBack, onChange, el}) {
+function setLabel(control, text) {
+  control.title = text;
+  control.setAttribute("aria-label", text);
+}
+
+export function mountUniverseStation(host, {lang, station, profile, onBack, onChange, el, focus = false}) {
   const w = copy[lang], id = station.id;
   const root = el("section", {class:"universe-station", lang, dir:lang === "ar" ? "rtl" : "ltr",
-    "aria-labelledby":"universe-station-title", "data-station-id":id});
-  const heading = el("h1", {id:"universe-station-title", tabindex:"-1"}, station.title);
-  const title = el("header", {class:"station-journal-heading"}, el("p", {}, w.journal), heading);
-  if (station.detail) title.append(el("p", {class:"station-journal-detail"}, station.detail));
-
-  const symbol = el("span", {class:"station-mark-symbol", "aria-hidden":"true"});
-  const systemText = el("span", {});
-  const system = el("p", {class:"station-system-mark", "data-station-mark":"system"}, symbol, systemText);
-  const personal = el("input", {type:"checkbox", "data-station-mark":"personal"});
-  const personalLabel = el("label", {class:"station-personal-mark"}, personal, el("span", {}, w.personal));
-  const note = el("textarea", {dir:"auto", rows:"4", maxlength:"2000", class:"station-journal-note"});
-  const noteLabel = el("label", {class:"station-note-label"}, el("span", {}, w.note), note);
-  const status = el("p", {role:"status", class:"station-journal-status"});
-  const observations = el("ul", {class:"station-journal-observations"});
-  const receipts = el("div", {class:"station-journal-receipts"});
-  const learn = el("a", {class:"station-journal-learn", href:station.href}, w.open);
-  const back = el("button", {type:"button", class:"station-journal-back", click:onBack}, w.back);
-  root.append(title, el("div", {class:"station-journal-nav"}, learn, back),
-    el("div", {class:"station-journal-marks"}, system, personalLabel), noteLabel, status, observations, receipts);
+    "aria-label":station.title, "data-station-id":id});
+  const icon = (css, text, glyph) => el("button", {type:"button", class:"station-tool " + css,
+    "aria-label":text, title:text}, el("span", {"aria-hidden":"true"}, glyph));
+  const learn = el("a", {class:"station-journal-learn", href:station.href}, w.learn);
+  const personal = el("input", {type:"checkbox", "data-station-mark":"personal", "aria-label":w.personal});
+  const personalLabel = el("label", {class:"station-tool station-personal-mark"}, personal,
+    el("span", {class:"station-check-box", "aria-hidden":"true"}));
+  const system = el("span", {"data-station-mark":"system", class:"station-system-mark", title:w.system, role:"img", "aria-label":w.system}, "✓");
+  const openNote = icon("station-note-open", w.openNote, "✎");
+  const records = icon("station-records-open", w.records, "▤");
+  const back = icon("station-journal-back", w.back, "×");
+  const tools = el("div", {class:"station-tools"}, learn, system, personalLabel, openNote, records, back);
+  const panel = el("div", {class:"station-tool-content"});
+  const status = el("p", {class:"station-journal-status", role:"status"});
+  root.append(tools, panel, status);
   host.append(root);
+  let mode = "", editor, disposed = false;
 
-  let receiptKey, disposed = false;
-  function refresh(state) {
-    const marks = stationMarks(profile, station, state);
-    system.dataset.active = String(marks.system);
-    symbol.textContent = marks.system ? "✓" : "○";
-    systemText.textContent = marks.system ? w.system : w.pending;
-    personal.checked = marks.personal;
-    const savedNote = state.checklist[id]?.note ?? "";
-    if (note.value !== savedNote) note.value = savedNote;
-
-    const observationLines = profile.describeScience(id, lang);
-    observations.hidden = observationLines.length === 0;
-    observations.replaceChildren(...observationLines.map(line => el("li", {}, line)));
-
-    const skillId = workbenchRecords.skillForEntry(id);
-    const cards = [state.skillReceipts[skillId], state.credentials[id]].filter(Boolean);
-    const key = cards.map(card => card.id).join("|");
-    if (key !== receiptKey) {
-      receiptKey = key;
-      receipts.replaceChildren(...cards.map(card => certificateCard(lang, {title:station.title, skillId}, card,
-        message => { status.textContent = message; })));
+  function setMode(next, moveFocus = true) {
+    const old = mode;
+    mode = next;
+    editor = null;
+    panel.replaceChildren();
+    status.textContent = "";
+    openNote.setAttribute("aria-expanded", String(next === "note"));
+    setLabel(openNote, next === "note" ? w.closeNote : w.openNote);
+    records.setAttribute("aria-expanded", String(next === "records"));
+    setLabel(records, next === "records" ? w.closeRecords : w.records);
+    if (next === "note") {
+      editor = el("textarea", {dir:"auto", rows:"3", maxlength:"2000", class:"station-journal-note"});
+      editor.value = profile.snapshot().checklist[id]?.note ?? "";
+      editor.addEventListener("input", () => save(() => profile.setNote(id, editor.value)));
+      const close = icon("station-note-close", w.closeNote, "×");
+      close.addEventListener("click", () => setMode(""));
+      panel.append(el("div", {class:"station-note-heading"}, el("span", {id:"station-note-name"}, w.note), close), editor);
+      editor.setAttribute("aria-labelledby","station-note-name");
+      if (moveFocus) editor.focus({preventScroll:true});
+    } else if (next === "records") {
+      showRecords(profile.snapshot());
+      if (moveFocus) panel.querySelector("button")?.focus({preventScroll:true});
+    } else if (old && moveFocus) {
+      (old === "note" ? openNote : records).focus({preventScroll:true});
     }
   }
-  function save(fn, onError) {
+
+  function showRecords(state) {
+    const skillId = workbenchRecords.skillForEntry(id);
+    const receipts = [state.skillReceipts[skillId], state.credentials[id]].filter(Boolean);
+    const lines = profile.describeScience(id, lang);
+    const close = icon("station-records-close", w.closeRecords, "×");
+    close.addEventListener("click", () => setMode(""));
+    panel.replaceChildren(el("div", {class:"station-note-heading"}, el("span", {}, w.records), close));
+    if (lines.length) panel.append(el("ul", {}, ...lines.map(line => el("li", {}, line))));
+    panel.append(...receipts.map(receipt => certificateCard(lang, {title:station.title, skillId}, receipt,
+      message => { status.textContent = message; })));
+  }
+
+  function refresh(state) {
+    const marks = stationMarks(profile, station, state);
+    system.hidden = !marks.system;
+    system.dataset.active = String(marks.system);
+    personal.checked = marks.personal;
+    const label = marks.personal ? w.unmark : w.personal;
+    setLabel(personal, label);
+    personalLabel.title = label;
+    openNote.dataset.hasNote = String(marks.note);
+    const savedNote = state.checklist[id]?.note ?? "";
+    if (editor && editor.value !== savedNote) editor.value = savedNote;
+    const hasRecord = state.credentials[id] || state.skillReceipts[workbenchRecords.skillForEntry(id)] ||
+      profile.describeScience(id, lang).length;
+    records.hidden = !hasRecord;
+    if (mode === "records") {
+      if (hasRecord) showRecords(state);
+      else setMode("", false);
+    }
+  }
+  function save(fn) {
     let state;
     try { state = fn(); } catch {
-      onError?.();
+      personal.checked = stationMarks(profile, station).personal;
       status.textContent = w.invalid;
       return;
     }
-    status.textContent = state.persistent ? w.saved : w.temporary;
+    // A personal check gives visual and native checkbox feedback in place.
+    status.textContent = state.persistent ? (mode === "note" ? w.saved : "") : w.temporary;
     onChange?.();
   }
-  personal.addEventListener("change", () => save(() => profile.setChecked(id, personal.checked),
-    () => { personal.checked = stationMarks(profile, station).personal; }));
-  note.addEventListener("input", () => save(() => profile.setNote(id, note.value)));
-  refresh(profile.snapshot());
+  personal.addEventListener("change", () => save(() => profile.setChecked(id, personal.checked)));
+  openNote.addEventListener("click", () => setMode(mode === "note" ? "" : "note"));
+  records.addEventListener("click", () => setMode(mode === "records" ? "" : "records"));
+  back.addEventListener("click", onBack);
+  root.addEventListener("keydown", event => {
+    // Keystrokes on star tools belong to their native controls, including Space
+    // on the checkbox and arrow keys in a note. The flight controls resume outside.
+    event.stopPropagation();
+    if (event.key !== "Escape" || event.isComposing) return;
+    event.preventDefault();
+    if (mode) setMode("");
+    else onBack();
+  });
+  setMode("", false);
   function checkReading(state) {
     if (readingEntries.has(id) && state.credentials[id] && !readingChecks.get(id)?.complete) {
       prepareStationMarks(profile, state).then(()=>{if (!disposed) refresh(profile.snapshot());}).catch(()=>{});
     }
   }
-  const unsubscribe = profile.subscribe(state=>{refresh(state);checkReading(state);});
-  checkReading(profile.snapshot());
-  heading.focus({preventScroll:true});
+  const state = profile.snapshot();
+  refresh(state);
+  checkReading(state);
+  const unsubscribe = profile.subscribe(current=>{refresh(current);checkReading(current);});
+  if (focus) learn.focus({preventScroll:true});
   return () => { disposed = true; unsubscribe(); root.remove(); };
+}
+
+export function mountProfileNotes(host, {lang, groups, profile, el}) {
+  const w = copy[lang];
+  const stations = new Map(groups.flatMap(group => group.stations.map(station => [station.id,
+    {title:station.title, group:group.title}])));
+  const root = el("section", {class:"profile-notes", lang, dir:lang === "ar" ? "rtl" : "ltr",
+    "aria-labelledby":"profile-notes-title"});
+  const heading = el("h2", {id:"profile-notes-title"}, w.notes);
+  const empty = el("p", {class:"profile-notes-empty"}, w.empty);
+  const body = el("tbody", {});
+  const table = el("table", {"aria-labelledby":"profile-notes-title"},
+    el("thead", {}, el("tr", {}, el("th", {scope:"col"}, w.station), el("th", {scope:"col"}, w.text))), body);
+  root.append(heading, empty, table);
+  host.append(root);
+
+  function row(id, content) {
+    const station = stations.get(id);
+    const destination = el("th", {scope:"row"});
+    if (station) destination.append(el("a", {href:"#atlas/station/" + encodeURIComponent(id)}, station.title),
+      el("small", {}, station.group));
+    else {
+      destination.append(id ? w.unknown : w.unassigned);
+      if (id) destination.append(el("small", {}, el("bdi", {dir:"auto"}, id)));
+    }
+    return el("tr", {"data-station-id":id ?? ""}, destination, el("td", {}, content));
+  }
+  function archivedNote(packet) {
+    const destination = packet.lessonId && "read/" + packet.lessonId;
+    const content = el("div", {class:"profile-archived-note"}, el("small", {}, w.archive),
+      el("strong", {dir:"auto"}, packet.title), el("p", {class:"profile-note-text",dir:"auto"}, packet.observation),
+      el("p", {}, el("strong", {}, w.question + " "), el("bdi", {dir:"auto"}, packet.question)));
+    const source = el("details", {}, el("summary", {}, w.source), el("span", {}, w[packet.source.kind]),
+      el("time", {datetime:packet.recordedAt}, packet.recordedAt));
+    if (packet.source.ref) source.append(el("p", {dir:"auto"}, packet.source.ref));
+    content.append(source);
+    return row(destination, content);
+  }
+  let checklist, owner, archiveCount;
+  function refresh(state) {
+    if (checklist === state.checklist && owner === state.identity.id && archiveCount === state.legacyCount) return;
+    checklist = state.checklist;
+    owner = state.identity.id;
+    archiveCount = state.legacyCount;
+    const rows = Object.entries(checklist).filter(([,record]) => record.note !== "")
+      .map(([id,record]) => row(id, el("p", {class:"profile-note-text", dir:"auto"}, record.note)));
+    for (const raw of profile.legacyArchive()) {
+      const packet = JSON.parse(raw);
+      if (packet.schema === "lernstudio.learning-packet.v1") rows.push(archivedNote(packet));
+    }
+    empty.hidden = rows.length > 0;
+    table.hidden = rows.length === 0;
+    body.replaceChildren(...rows);
+  }
+  refresh(profile.snapshot());
+  const unsubscribe = profile.subscribe(refresh);
+  return () => { unsubscribe(); root.remove(); };
 }

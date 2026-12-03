@@ -6,6 +6,7 @@ module.exports = Object.freeze([
   "gratis-lernen/index.html", "gratis-lernen/atlas.css", "gratis-lernen/ui.mjs", "gratis-lernen/copy.mjs",
   "gratis-lernen/course-room.mjs", "gratis-lernen/course-copy.mjs", "gratis-lernen/course-practice.mjs", "gratis-lernen/catalog/course.mjs",
   "gratis-lernen/course-chapter.mjs",
+  "gratis-lernen/universe-view.mjs", "gratis-lernen/universe-flight-space.mjs",
   "gratis-lernen/universe-flight.mjs", "gratis-lernen/universe-flight.css",
   "gratis-lernen/universe-station.mjs", "gratis-lernen/universe-station.css",
   "gratis-lernen/quest-portal.mjs", "gratis-lernen/quest-room.mjs", "gratis-lernen/quest-widgets.mjs",
