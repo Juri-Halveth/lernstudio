@@ -1,0 +1,72 @@
+/* Every experiment sits directly on the same shallow work surface. */
+.observation-bench {
+  position:relative; isolation:isolate; box-sizing:border-box; width:100%; min-width:0;
+  margin:.3rem 0 .65rem; padding:.55rem .65rem .45rem;
+  background:linear-gradient(168deg,#152c36,#0c202a 62%,#122a31);
+  border-block:1px solid #52716e; color:#f0f3e7;
+}
+.observation-model-board {
+  display:flex; flex-wrap:wrap; align-items:stretch; gap:.3rem .6rem;
+  min-height:4rem; padding-inline-end:2.35rem;
+}
+.obs-object {min-width:0; max-width:100%; display:grid; align-content:start; justify-items:start; gap:.25rem; padding:.25rem .25rem .35rem; margin:0; color:inherit; font:inherit}
+.obs-object-label {font:600 .81rem/1.2 var(--sans, sans-serif); color:#e7e8d8; overflow-wrap:anywhere}
+.obs-object-body {min-width:0;max-width:100%;display:flex; align-items:center; min-height:1.75rem; overflow-wrap:anywhere; font:600 .88rem/1.2 var(--mono,monospace)}
+.observation-bench button {cursor:pointer; touch-action:manipulation}
+.observation-bench button:focus-visible {outline:3px solid #ffe58d;outline-offset:2px;z-index:1}
+.observation-bench button:disabled {opacity:.55;cursor:default}
+.observation-model-reset {position:absolute;inset-block-start:5px;inset-inline-end:3px;width:36px;height:36px;text-align:center;border:0;background:transparent;color:#cdeddf;font:1.38rem/1 sans-serif}
+.observation-model-controls {display:flex;flex-wrap:wrap;gap:.28rem .4rem}
+.observation-model-controls>button,.obs-object[type=button] {
+  border:1px solid #567a78; border-radius:5px; background:#183842; color:#e5fff2;
+  min-height:36px; text-align:start; font:600 .83rem/1.15 var(--sans,sans-serif);
+}
+.observation-model-controls>button {padding:.37rem .65rem}
+.observation-model-controls .obs-record {color:#dcffe5;border-style:dashed;background:#184437}
+.observation-bench button:hover:not(:disabled) {border-color:#a6e7c9}
+.observation-model-output {display:block;direction:inherit;font:600 .82rem/1.3 var(--mono,monospace);color:#bfefce;margin-top:.35rem;overflow-wrap:anywhere}
+.observation-model-output:empty {display:none}
+.obs-tray {padding:.25rem .4rem}
+.obs-tokens {min-width:2rem;display:flex;align-items:center;flex-wrap:wrap;gap:3px;padding:.23rem .32rem;min-height:1.6rem;border-bottom:3px solid #738381;background:linear-gradient(#293935,#364b48);border-radius:3px 3px 8px 8px}
+.obs-token {box-sizing:border-box;display:inline-grid;place-items:center;flex:none;width:.95rem;height:.95rem;border-radius:50%;border:1px solid #937440;box-shadow:inset 0 0 0 2px #d5ab68,1px 2px 1px #1119;background:#f0cf88;color:#221c0c}
+button.obs-token {width:36px;height:36px;font-weight:800;font-size:1.15rem}
+.obs-token[aria-pressed=true] {background:#9cd8ba;box-shadow:inset 0 0 0 2px #74af94;border-color:#accdb4}
+.obs-card .obs-object-body,.obs-file .obs-object-body,.obs-seal .obs-object-body {
+  padding:.25rem .65rem;background:#efdfb9;color:#372e27;border-bottom:3px solid #b79767;border-radius:2px 6px 2px 2px;box-shadow:1px 2px 2px #081519
+}
+.obs-card .obs-object-body {font-size:1.2rem;transform:rotate(-3deg)}
+.obs-file .obs-object-body {border-inline-start:5px solid #caaa6d}
+.obs-seal .obs-object-body {border:1px dashed #aa7b34;border-inline-start:6px solid #e29b7a}
+.obs-terminal .obs-object-body,.obs-machine .obs-object-body {direction:ltr;min-width:4rem;background:#041416;color:#9be5b9;padding:.27rem .5rem;border:2px solid #516966;border-radius:4px;box-shadow:0 2px 2px #041215}
+.obs-machine .obs-object-body::before {content:"";width:.43rem;height:.43rem;flex:none;margin-inline-end:.4rem;border-radius:50%;background:#7acbba}
+.obs-drawer .obs-object-body {width:3.3rem;justify-content:center;color:#e5d5a9;background:linear-gradient(#455b60,#283c43);border:2px solid #788b8b;border-bottom-width:5px}
+.observation-bench:has(.obs-vessel) .observation-model-board {align-items:end;justify-content:center;gap:clamp(.3rem,2vw,1.3rem);padding-block:.3rem}
+.obs-vessel {position:relative;justify-items:center}
+.observation-bench .obs-object.obs-vessel[type=button] {background:transparent;border-color:transparent;padding:.26rem .35rem}
+.observation-bench .obs-vessel[type=button]:hover:not(:disabled) {background:#21444a;border-color:#94d4c7}
+.obs-vessel-body {position:relative;display:grid;align-items:end;justify-items:center;width:clamp(3.35rem,6.6vw,5.75rem);height:clamp(3.5rem,7.2vw,5.2rem);border:2px solid #b8dfdf;border-top:3px double #cbe8ea;border-radius:2px 2px 12px 12px;overflow:hidden;background:linear-gradient(100deg,#bdeded33,transparent 22%,#09192544 79%,#b4d9d922)}
+.obs-vessel-body::after {content:"";position:absolute;inset:12% 0 12% auto;width:15%;background:repeating-linear-gradient(0deg,#c5e0dc 0 1px,transparent 1px 16.66%);pointer-events:none}
+.obs-vessel:not(button) {padding-inline-end:.8rem}
+.obs-vessel:not(button) .obs-vessel-body {height:clamp(4rem,8vw,5.7rem);border-radius:8% 15% 13% 13%}
+.obs-vessel:not(button)::after {content:"";position:absolute;right:.12rem;bottom:1.55rem;width:.7rem;height:1.45rem;border:3px solid #a2c6c6;border-left:0;border-radius:0 12px 12px 0}
+.obs-water {position:absolute;bottom:0;left:0;right:0;background:linear-gradient(#78d2d7,#387c91);box-shadow:inset 0 2px #b3ebdf;transition:height .14s ease-out}
+.obs-vessel-body b {position:relative;padding:.1rem .2rem;color:#fff; background:#0b2833e6;font-size:.73rem;border-radius:2px}
+.obs-sheets .obs-object-body {height:2.1rem;align-items:stretch}
+.obs-sheet-stack {display:flex;flex-direction:column;justify-content:stretch;min-width:5rem;transform:skewX(-11deg);border:1px solid #a48f65;background:#e2d3ab;box-shadow:2px 3px #0e1618}
+.obs-sheet-stack i {flex:1;background:linear-gradient(100deg,#eee4c6,#bfa77d);border-top:1px solid #675b41}
+.obs-thermo-tube {position:relative;display:block;width:.94rem;height:3.3rem;border:2px solid #ddd7b9;background:repeating-linear-gradient(0deg,#c1c6b577 0 1px,transparent 1px 15%);border-radius:8px;overflow:hidden}
+.obs-thermo-tube i {display:block;position:absolute;bottom:0;left:0;right:0;background:#f89174}
+.obs-rule-scale {direction:ltr;padding:.7rem .35rem .15rem;color:#362714;background:repeating-linear-gradient(90deg,#6a4c34 0 1px,transparent 1px 5%) left top/100% .45rem no-repeat,#e5ce92;white-space:pre;font-size:.77rem}
+.obs-sample .obs-object-body {padding:.2rem .5rem;border:1px solid #7d9696;border-radius:25%;background:linear-gradient(#8a9e9a,#52676c);color:#07141a}
+.obs-object[aria-pressed=true] {background:#235347;border-color:#aadab3}
+.obs-stream,.obs-row-strip {display:flex;gap:2px;flex-wrap:wrap;direction:ltr}
+.obs-stream i,.obs-row-strip i {font-style:normal;padding:.12rem .25rem;color:#e5e4d6;background:#324449;border-radius:2px}
+.obs-stream i.is-read,.obs-row-strip i.is-read {background:#a6e5cb;color:#132b2c}
+@media (max-width:600px) {
+  .observation-bench {padding:.35rem .28rem}
+  .observation-model-board {gap:.22rem}
+  .obs-object {padding:.18rem}
+  .observation-model-controls>button,.obs-object[type=button] {min-height:42px}
+  .obs-token[type=button] {width:40px;height:40px}
+}
+@media (prefers-reduced-motion:reduce) {.obs-water {transition:none}}

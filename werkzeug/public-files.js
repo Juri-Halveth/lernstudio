@@ -16,7 +16,7 @@ module.exports = Object.freeze([
   "voegel-wald-web-v2.mp3", "voegel-garten-web-v2.mp3", "tresor-dashboard.png", "tresor-detail.png",
   "icon-192.png", "icon-512.png", "icon-maskable-512.png", "apple-touch-icon.png",
   "favicon-32.png", "favicon-48.png", "social-share.png", "robots.txt", "sitemap.xml",
-  "journey-ui.js", "journey.css", "learning-bay.js", "learning-packets.js",
+  "journey-ui.js", "journey.css", "learning-bay.js",
   "api/manifest.json", "api/lessons.json", "api/learning-contract.v1.json", "api/example-learning-packet.json",
   "api/space.json", "llms.txt", "connections-ui.js", "connections.css", ...contextFiles,
   "vendor/three/three.module.js", "vendor/three/three.core.js", "vendor/three/LICENSE.txt", "vendor/three/SOURCE.json"

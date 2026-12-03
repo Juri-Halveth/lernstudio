@@ -34,7 +34,7 @@ const translations = {
 
 export const arrival = {
   id:"arrival",level:"beginner",topic:"arrival",
-  title:names("Ankunft in der Lernbucht","Arrival in the learning bay","الوصول إلى خليج التعلّم","Прибытие в учебную бухту"),
+  title:names("Eine Lampe schalten, eine Figur steuern und einen Pass lesen","Switch on a lamp, guide a figure and read an access pass","تشغيل مصباح وتوجيه شخصية وقراءة بطاقة دخول","Включить лампу, провести фигурку и прочитать пропуск"),
   intro:names("Schalte eine Lampe ein, steuere eine Figur und lies ihren Zugangspass.","Light a lamp, guide a figure and read its access card.","أضئ مصباحًا ووجّه شخصية واقرأ بطاقة دخولها.","Зажги лампу, проведи фигурку и прочитай её пропуск."),
   questions:model.stations.map(station=>{
     const translation=translations[station.id];

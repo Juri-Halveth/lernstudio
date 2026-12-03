@@ -1,0 +1,50 @@
+/* The three controls also hit the corresponding Blender camera projection in the illustration. */
+.quest-tile-rack.quest-power-bench {
+  position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch;
+  container-type:inline-size;gap:0;min-height:0;padding:0;isolation:isolate;overflow:hidden;
+  background:#243137;border:1px solid #53656c;border-radius:10px;
+}
+.quest-laptop-view {position:relative;grid-column:1/-1;aspect-ratio:1040 / 500;background:#344045}
+.quest-laptop-view img {display:block;width:100%;height:auto}
+.quest-laptop-view img + img {position:absolute;inset:0;opacity:0}
+.has-charge .quest-laptop-view img + img,.quest-boot-result img + img {opacity:1}
+.quest-laptop-desktop {
+  position:absolute;display:block;left:25.4%;top:15.5%;width:45%;height:50.5%;overflow:hidden;
+  transform-origin:top left;transform:matrix(1,-.125,.073,1,0,0);opacity:0;
+  background:radial-gradient(ellipse at 68% 80%,#60a89a 0%,transparent 55%),linear-gradient(125deg,#183f50 20%,#427b88 75%,#9fb9a5);
+}
+.is-powered .quest-laptop-desktop {opacity:1}
+.quest-laptop-desktop::after {content:"";position:absolute;inset:auto 0 0;height:7%;background:#10242fbb}
+.quest-desktop-folder {position:absolute;left:7%;top:16%;width:7%;height:9%;background:#f1ce7b;border-radius:12%}
+.quest-desktop-folder::before {content:"";position:absolute;top:-18%;height:24%;width:42%;background:#f1ce7b}
+.quest-boot-result {max-width:28rem;overflow:hidden;border-radius:.5rem}
+.quest-signal-player {overflow:hidden;white-space:pre;font-family:var(--mono)}
+.quest-signal-reel {display:block;position:relative;height:1.55em;line-height:1.55em;overflow:hidden}
+.quest-signal-reel > span {position:relative;display:block;transform:translateY(calc(-100% * var(--frame-steps)))}
+@media (prefers-reduced-motion:no-preference) {
+  .quest-laptop-view img + img {transition:opacity .55s ease}
+  .quest-laptop-desktop {transition:opacity .45s ease-out}
+  .quest-soil i {animation:quest-seed-fall .6s cubic-bezier(.18,.72,.28,1) both}
+  .quest-signal-reel > span {animation:quest-read-frames var(--play-time) steps(var(--frame-steps),end) both}
+}
+@keyframes quest-seed-fall {from{opacity:0;transform:translateY(-13px) rotate(25deg)}to{opacity:1;transform:rotate(-25deg)}}
+@keyframes quest-read-frames {from{transform:translateY(0)}to{transform:translateY(calc(-100% * var(--frame-steps)))}}
+.quest-power-bench .quest-laptop-control {
+  position:static;display:flex;justify-content:center;align-items:center;margin:0;
+  min-height:44px;padding:.45rem .25rem;border:0;border-top:1px solid #55656c;border-radius:0;
+  color:#e7f2f4;background:#1a2932;font:600 clamp(.74rem,1vw,.89rem)/1.2 var(--sans);text-align:center;overflow-wrap:anywhere;
+}
+.quest-laptop-control + .quest-laptop-control {border-inline-start:1px solid #53656a}
+.quest-power-bench .quest-laptop-control:is(:hover,:focus-visible,.is-picked) {background:#29434c}
+.quest-power-bench .quest-laptop-control:focus-visible {outline:2px solid #ffdb9a;outline-offset:-3px}
+.quest-device-pin {
+  position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);width:clamp(23px,5cqw,38px);
+  height:clamp(23px,5cqw,38px);border:1.5px solid #e5f3f5;border-radius:100%;
+  box-shadow:0 0 0 1px #13242e,0 1px 5px #090e1666;background:#24363e1c;
+}
+/* Vertical positions use the image height divided by its width in container units. */
+.quest-laptop-control[data-item=charger] .quest-device-pin {left:20.33%;top:38.93cqw}
+.quest-power-bench.has-charge [data-item=charger] .quest-device-pin {left:27.05%;top:38.11cqw}
+.quest-laptop-control[data-item=sound] .quest-device-pin {left:30.79%;top:34.12cqw}
+.quest-laptop-control[data-item=power] .quest-device-pin {left:71.38%;top:29.15cqw}
+.quest-laptop-control:is(:hover,:focus-visible,.is-picked) .quest-device-pin {border-color:#9df2c7;box-shadow:0 0 0 3px #264d42af}

@@ -75,7 +75,11 @@ def archive_files(path, expected, commit):
         raise ValueError("Unrecognized source identity.")
     if commit and source != {"sourceCommit": commit, "sourceState": "COMMIT"}:
         raise ValueError("Domain edition is not the selected clean commit.")
-    check_source(files, names, source)
+    worker = PACKER["WORKER"]
+    binding = PACKER["worker_binding"](json.loads(files[PACKER["OFFLINE"]])["id"])
+    if not files[worker].startswith(binding):
+        raise ValueError("Offline worker is not bound to this edition.")
+    check_source({**files, worker: files[worker][len(binding):]}, names, source)
     payload = {name: data for name, data in files.items() if name != PACKER["MARKER"]}
     if PACKER["release_marker"](payload, source, "domain") != files[PACKER["MARKER"]]:
         raise ValueError("Public release marker does not bind this archive.")

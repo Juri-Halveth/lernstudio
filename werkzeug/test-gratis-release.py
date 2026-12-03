@@ -78,6 +78,13 @@ class Fixture:
 
 
 class ReleaseTest(unittest.TestCase):
+    def test_domain_checks_relative_deck_images_in_stylesheets(self):
+        files = {"gratis-lernen/room.css": b'body{background:url("./cabin.webp")}'}
+        with self.assertRaisesRegex(ValueError, "gratis-lernen/cabin.webp"):
+            MOD["PACKER"]["verify_local_links"](files)
+        files["gratis-lernen/cabin.webp"] = b"image fixture"
+        MOD["PACKER"]["verify_local_links"](files)
+
     def test_domain_entry_versions_assets_without_changing_offline_source(self):
         source=b'<link href="./atlas.css"><script src="./ui.mjs"></script>'
         expected=(b'<link href="./gratis-lernen/atlas.css?edition='+b"a"*40

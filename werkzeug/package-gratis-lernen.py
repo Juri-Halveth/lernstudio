@@ -14,6 +14,13 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = "gratis-lernen/release.json"
 OFFLINE = "gratis-lernen/offline-edition.json"
+WORKER = "gratis-lernen/offline-worker.js"
+
+
+def worker_binding(offline_id):
+    if not re.fullmatch(r"[a-f0-9]{64}", offline_id):
+        raise ValueError("Invalid offline edition identity")
+    return b'self.LERNSTUDIO_OFFLINE_EDITION="' + offline_id.encode("ascii") + b'";\n'
 
 
 def release_marker(files, source, layout):
@@ -54,6 +61,9 @@ def verify_local_links(files):
         elif name.endswith(".mjs"):
             links = re.findall(r"""\b(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]""",
                                content.decode("utf-8"))
+        elif name.endswith(".css"):
+            links = [match[1] for match in re.findall(r"""url\(\s*(["']?)([^"')\s]+)\1\s*\)""",
+                                                       content.decode("utf-8"), flags=re.I)]
         else:
             continue
         for link in links:
@@ -70,7 +80,9 @@ def check_offline(files, offline_bytes):
     offline = json.loads(offline_bytes)
     entries = [[name.removeprefix("gratis-lernen/"), hashlib.sha256(files[name]).hexdigest(), len(files[name])]
                for name in sorted(files) if name.startswith("gratis-lernen/") and name != "gratis-lernen/offline-worker.js"]
-    entries.insert(0, ["../expedition.js", hashlib.sha256(files["expedition.js"]).hexdigest(), len(files["expedition.js"])])
+    linked = ("expedition.js", "ath/kursanfang/leviathan-klasse.sh",
+              "ath/quest/README.md", "ath/quest/animation.sh", "ath/quest/werkstatt.sh")
+    entries[:0] = [["../" + name, hashlib.sha256(files[name]).hexdigest(), len(files[name])] for name in linked]
     if (offline.get("schema") != "gratis-lernen/offline/v1" or offline.get("assets") != entries
             or offline.get("id") != hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()):
         raise ValueError("The offline index is stale or does not bind exactly the learning assets")
@@ -91,16 +103,18 @@ def build(output):
         cwd=ROOT, text=True))
     if len(allowed) != len(set(allowed)):
         raise ValueError("Duplicate domain file in release list")
+    offline_bytes = (ROOT / "dist" / OFFLINE).read_bytes()
     files = {}
     for name in allowed:
         if not re.fullmatch(r"[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*", name) or set(name.split("/")) & {".", ".."}:
             raise ValueError(f"Invalid release name: {name}")
         source = (ROOT / name).read_bytes()
+        if name == WORKER:
+            source = worker_binding(json.loads(offline_bytes)["id"]) + source
         if source != (ROOT / "dist" / name).read_bytes():
             raise ValueError(f"Stale public build for {name}; run npm run build")
         files[name] = source
 
-    offline_bytes = (ROOT / "dist" / OFFLINE).read_bytes()
     check_offline(files, offline_bytes)
     files[OFFLINE] = offline_bytes
     revision = source_state()

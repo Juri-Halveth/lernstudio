@@ -39,7 +39,7 @@ assert.match(read("account-progress.js"),/rpc\/sync_user_progress/);
 assert.doesNotMatch(read("wallet.js"),/eth_sendTransaction|personal_sign|eth_sign|wallet_switchEthereumChain/);
 assert.doesNotMatch(read("ls-messung.js"),/fetch\(|googletagmanager|gtag\(/);
 assert(!files.some(f=>/secret|credentials|keyhashes|backend-|\.zip$/.test(f)));
-assert.deepEqual(files.filter(f=>f.endsWith(".md")).sort(),["LICENSE-HALVETH-PIRL-2.0.md","LICENSES.md","ath/ATH_BASH_START.md","ath/SOURCES.md"]);
+assert.deepEqual(files.filter(f=>f.endsWith(".md")).sort(),["LICENSE-HALVETH-PIRL-2.0.md","LICENSES.md","ath/ATH_BASH_START.md","ath/SOURCES.md","ath/kursanfang/README.md","ath/quest/README.md"]);
 const z=zahlen();assert(z.lektionen>0&&z.pfadeAnzahl>0);
 (async()=>{
   const vm=require('node:vm');

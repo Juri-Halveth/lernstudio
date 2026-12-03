@@ -1,0 +1,292 @@
+import { getQuestCampaign, getJourneyStages, makeJourneySchedule, checkQuestStep } from "./catalog/quests.mjs";
+import { library } from "./catalog/index.mjs";
+import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
+import { mountQuestChamber } from "./quest-chamber.mjs";
+import { defaultAnswer, makeQuestWidget, laptopView } from "./quest-widgets.mjs";
+import { makeDesktopWidget, desktopResult } from "./quest-desktop.mjs";
+import { makeWorkshopWidget, workshopResult, workshopAction, workshopOutput } from "./quest-workshop.mjs";
+import { QUEST_FRAME_MS } from "./quest-frames.mjs";
+import { learningFileLink } from "./offline.mjs";
+import { courseText } from "./course-copy.mjs";
+
+const words = {
+  material:["Zum Thema nachlesen","Read about this topic","اقرأ عن الموضوع","Почитать о теме"],
+  action:["Aufgabe bearbeiten","Do the exercise","حلّ التمرين","Выполнить упражнение"],
+  review:["Ergebnis ansehen","See your result","اعرض النتيجة","Посмотреть результат"],
+  log:["Gelöste Aufgaben ansehen","See completed exercises","اعرض التمارين المكتملة","Посмотреть решённые задания"],
+  tools:["Hilfe und Dateien","Help and files","المساعدة والملفات","Помощь и файлы"],
+  stage:["Etappe","Stage","المرحلة","Этап"],
+  step:["Aufgabe","Exercise","التمرين","Упражнение"],
+  selectionCheck:["Auswahl prüfen","Check my choices","تحقّق من اختياراتي","Проверить выбор"],
+  settingsCheck:["Einstellung prüfen","Check my settings","تحقّق من الإعدادات","Проверить настройки"],
+  textCheck:["Eingabe prüfen","Check my answer","تحقّق من إجابتي","Проверить ответ"],
+  run:["Befehl ausführen","Run command","نفّذ الأمر","Выполнить команду"],
+  next:["Nächste Aufgabe","Next exercise","التمرين التالي","Следующее задание"],
+  fly:["Zur nächsten Etappe fliegen","Fly to the next stage","انطلق إلى المرحلة التالية","Лететь к следующему этапу"],
+  stageDone:["Etappe abgeschlossen","Stage complete","اكتملت المرحلة","Этап пройден"],
+  continue:["Zur aktuellen Aufgabe","Return to the exercise","ارجع إلى التمرين","Вернуться к упражнению"],
+  okay:["Geschafft!","You did it!","أحسنت!","Готово!"],
+  booted:["Der Laptop läuft","The laptop is on","الحاسوب يعمل الآن","Ноутбук включён"],
+  wrongPower:["Der Bildschirm bleibt aus. Nimm die letzte Auswahl zurück und versuche es noch einmal.","The screen is still off. Undo your last choice and try again.","بقيت الشاشة مطفأة. تراجع عن آخر اختيار وحاول مجددًا.","Экран пока не включился. Отмени последний выбор и попробуй снова."],
+  wrongChoice:["Das passt noch nicht. Ändere deine Auswahl und versuche es noch einmal.","That doesn't match yet. Change your choices and try again.","لم يطابق اختيارك المطلوب بعد. عدّل اختيارك وحاول مجددًا.","Пока не совпадает. Измени выбор и попробуй ещё раз."],
+  wrongValue:["Die Werte passen noch nicht. Vergleiche sie mit den Angaben und stelle sie neu ein.","The values don’t match yet. Compare them with the instructions and adjust them.","القيم لا تطابق المطلوب بعد. قارنها بالتعليمات وعدّلها.","Значения пока не совпадают. Сверь их с условием и измени настройки."],
+  wrongCommand:["Dieser Befehl erfüllt die Aufgabe noch nicht. Du kannst ihn direkt in der Eingabezeile ändern.","That command doesn't complete the exercise yet. Edit it on the command line and try again.","لم ينفّذ هذا الأمر المطلوب بعد. عدّله في سطر الأوامر وحاول مجددًا.","Эта команда пока не выполняет задание. Исправь её прямо в строке ввода."],
+  wrongText:["Deine Eingabe passt noch nicht. Du kannst sie direkt im Textfeld ändern.","Your answer doesn't match yet. You can edit it in the same field.","الإجابة لا تطابق المطلوب بعد. يمكنك تعديلها في حقل النص نفسه.","Ответ пока не подходит. Исправь его в том же поле."],
+  saved:["Im Lernprofil gespeichert.","Saved in your learning profile.","حُفظ في ملفك التعليمي.","Сохранено в учебном профиле."],
+  volatile:["Für diese Sitzung gemerkt. Mit dem Download kannst du deine Arbeit behalten.","Kept for this session. Download your work to keep a copy.","حُفظ لهذه الجلسة. نزّل عملك للاحتفاظ بنسخة.","Сохранено на время сеанса. Скачай работу, чтобы оставить себе копию."],
+  conflict:["Dein Lernstand hat sich inzwischen geändert. Öffne deine aktuelle Aufgabe.","Your progress has changed. Open your current exercise.","تغيّر تقدّمك. افتح تمرينك الحالي.","Твой прогресс изменился. Открой текущее упражнение."],
+  completed:["Schritte abgeschlossen","steps completed","خطوات مكتملة","шагов пройдено"],
+  finish:["Lernpfad abgeschlossen","Learning path completed","اكتمل مسار التعلّم","Учебный маршрут пройден"],
+  finished:["Du hast alle Aufgaben in diesem Kurs gelöst.","You’ve completed every exercise in this course.","أكملت جميع تمارين هذه الدورة.","Ты выполнил все упражнения курса."],
+  export:["Meine Antworten herunterladen (.json)","Download my answers (.json)","نزّل إجاباتي (‎.json)","Скачать мои ответы (.json)"],
+  download:["Datei herunterladen","Download file","نزّل الملف","Скачать файл"],
+  archive:["Passende Leselektionen","Related reading","دروس للقراءة","Уроки для чтения"],
+  command:["Befehl eingeben","Enter a command","أدخل أمرًا","Введи команду"],
+  text:["Deine Eingabe","Your text","نصّك","Твой текст"],
+  increase:["Wert erhöhen","Increase value","زِد القيمة","Увеличить значение"],
+  decrease:["Wert verringern","Decrease value","خفّض القيمة","Уменьшить значение"],
+  stock:["Saatgutvorrat","Seed supply","مخزون البذور","Запас семян"],
+  span:["Abstand","Distance","المسافة","Расстояние"],
+  undo:["Letzte Auswahl zurücknehmen","Undo last selection","تراجع عن آخر اختيار","Отменить последний выбор"],
+  emptyTray:["Noch nichts gewählt","Nothing selected yet","لم تختر شيئًا بعد","Пока ничего не выбрано"],
+  native:["Auf dem eigenen Rechner","On your own computer","على حاسوبك","На своём компьютере"],
+  guide:["Anleitung öffnen","Open instructions","افتح الإرشادات","Открыть инструкцию"],
+  courseData:["Übungsdaten öffnen","Open practice files","افتح ملفات التمرين","Открыть файлы упражнений"],
+  frames:["Alle Einzelbilder ansehen","View all frames","اعرض جميع الإطارات","Посмотреть все кадры"],
+  observationCount:["24 Aufgaben","24 tasks","٢٤ مهمة","24 задания"]
+};
+const tracksWithFiles = new Set(["fusion", "bash"]);
+const languageIndex = {de:0, en:1, ar:2, ru:3};
+
+function download(doc, name, data, mime) {
+  const url = URL.createObjectURL(new Blob([data], {type:mime}));
+  const anchor = doc.createElement("a");
+  anchor.href = url;
+  anchor.download = name;
+  doc.body.append(anchor);
+  anchor.click();
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function describeAnswer(step, answer, format) {
+  if (Array.isArray(answer)) return answer.map(id => step.items.find(item => item.id === id)?.label ?? id).join(" · ");
+  if (step.kind === "dials") return step.dials.map(dial =>
+    dial.label + " " + format(answer[dial.id]) + (dial.unit ? " " + dial.unit : "")).join(" · ");
+  return String(answer);
+}
+
+export function mountQuestRoom(container, {el, button, link, lang, track, profile}) {
+  const doc = container.ownerDocument;
+  const campaign = getQuestCampaign(track, lang);
+  const journeys = getJourneyStages(track, lang);
+  const schedule = makeJourneySchedule(journeys, campaign.stages, stage => stage.steps);
+  const t = key => words[key][languageIndex[lang] ?? 0];
+  const format = new Intl.NumberFormat(lang).format;
+  const progress = () => profile.questProgress(track);
+  let index = progress().answers.length;
+  let station = index === schedule.length ? 3 : 1;
+  let phase = index === schedule.length ? "result" : "action";
+  let draft = schedule[index] ? defaultAnswer(schedule[index].step) : null;
+  let review = null;
+  let errorText = "";
+  const entry = () => schedule[index];
+  const attemptPreference = copyAttemptPreference(doc,lang,true);
+
+  const {consolePanel, lookAt, writeText, project, stageLesson, showSummary, dispose} = mountQuestChamber(container,{
+    el, button, link, lang, track, initialStation:station,
+    onArrive:id => profile.markArrival(track,id),
+    onLook:(next,focus) => { station = next; draw(focus); }
+  });
+
+  function title(text) {
+    return el("h1", {tabindex:"-1",class:"quest-title"}, text);
+  }
+  const primary = (text, next) => button(text, next, "quest-button quest-primary");
+  function openCurrent(launch) {
+    const current = entry();
+    if (!current) {showSummary(3); return;}
+    const {step, journey, stageIndex, withinStage} = current;
+    stageLesson({id:step.id, title:journey.title, index:stageIndex, stageId:journey.id,
+      station:1, launch, resume:withinStage > 0 || profile.hasArrived(track,journey.id)});
+  }
+  function resume() {
+    index = progress().answers.length;
+    review = null;
+    errorText = "";
+    draft = entry() ? defaultAnswer(entry().step) : null;
+    phase = entry() ? "action" : "result";
+    openCurrent(true);
+  }
+  function returnToExercise() {
+    lookAt(review ? 2 : 1);
+  }
+  function check(status) {
+    const {step} = entry();
+    const result = checkQuestStep(step,draft);
+    if (!result.ok) {
+      const byKind = {terminal:"wrongCommand", typing:"wrongText", dials:"wrongValue"};
+      errorText = t(step.id === "computer-boot" ? "wrongPower" : byKind[step.kind] || "wrongChoice");
+      status.textContent = errorText;
+      return;
+    }
+    const recorded = profile.recordQuestStep(track,step.id,draft,lang);
+    review = recorded ? result : {ok:false,feedback:t("conflict")};
+    errorText = "";
+    phase = "review";
+    lookAt(2);
+  }
+  function workFile(step, answer) {
+    return button(t("download") + " · " + step.fileName, () => download(doc, step.fileName, answer,
+      step.fileName.endsWith(".json") ? "application/json" : "text/plain;charset=utf-8"), "quest-button");
+  }
+  function lessonTools(step) {
+    const tools = el("details",{class:"quest-lesson-tools"},el("summary",{},t("tools")));
+    mountCopy(tools,{lang,goal:step.title,attemptPreference,getContext:() => ({
+      task:step.instruction,attempt:describeAnswer(step,draft,format)
+    })});
+    tools.querySelector(".context-copy").append(attemptPreference.label);
+    if (tracksWithFiles.has(track)) tools.append(nativeDownloads());
+    if (index > 0) tools.append(button(t("log"),() => lookAt(3),"quest-text-link"));
+    return tools;
+  }
+  function exportLog() {
+    const packet = {schema:"halveth.quest-log.v1", track, ...progress()};
+    download(doc, "quest-" + track + ".json", JSON.stringify(packet, null, 2) + "\n", "application/json");
+  }
+  function archiveLinks(stage) {
+    const items = (stage.lessonIds ?? []).map(id => library.find(item => item.id === id)).filter(Boolean);
+    return el("ul",{},items.map(item => el("li",{},link(item.title[lang] ?? item.title.de,
+      "#read/"+encodeURIComponent(item.id),"quest-text-link"))));
+  }
+  function showMaterial() {
+    const {stage,step} = entry();
+    consolePanel.append(title(stage.title),writeText(stage.brief),archiveLinks(stage),
+      primary(review ? t("review") : step.startLabel,returnToExercise));
+  }
+  function sceneContext() {
+    const {answers} = progress();
+    const noteText = answers.find(row => row.stepId === "computer-edit")?.answer;
+    return {el, button, t, format, lang, noteText, answers};
+  }
+  function showExercise() {
+    const {step} = entry();
+    const direct = track === "computer" || step.id === "fusion-label";
+    const instruction = el("p",{class:"quest-instruction"},step.instruction);
+    if (step.chargingCue) instruction.setAttribute("aria-live","polite");
+    const form = el("form",{class:"quest-action","data-kind":step.kind});
+    const status = el("p",{class:"quest-feedback","data-ok":"false",role:"status"},errorText);
+    const checkLabels = {terminal:"run",typing:"textCheck",dials:"settingsCheck"};
+    const submit = direct ? null : el("button",{type:"submit",class:"quest-button quest-primary"},
+      workshopAction(step,lang) ?? t(checkLabels[step.kind] || "selectionCheck"));
+    let mounted = false;
+    const context = {...sceneContext(),
+      onChange(value) {
+        draft = value;
+        if (step.chargingCue) {
+          instruction.textContent = value.length === 1 && value[0] === "charger" ? step.chargingCue : step.instruction;
+        }
+        if (mounted) {errorText = "";status.textContent = "";}
+        if (submit) submit.disabled = Array.isArray(value) ? value.length !== (step.required ?? step.items.length) :
+          typeof value === "string" && !value.trim();
+      },
+      onComplete:direct ? () => check(status) : undefined
+    };
+    const widget = track === "computer"
+      ? makeDesktopWidget(step,draft,context) ?? makeQuestWidget(step,draft,context)
+      : makeWorkshopWidget(step,draft,context,makeQuestWidget);
+    mounted = true;
+    if (submit && typeof draft === "string") submit.disabled = !draft.trim();
+    form.append(widget,status);
+    if (submit) form.append(submit);
+    form.addEventListener("submit",event => {
+      event.preventDefault();
+      if (submit && !submit.disabled) check(status);
+    });
+    consolePanel.append(title(step.title),instruction,form,lessonTools(step));
+  }
+  function showReview() {
+    const {step} = entry();
+    const feedback = review.ok ? writeText(review.feedback) : el("p",{},review.feedback);
+    feedback.classList.add("quest-feedback");
+    feedback.dataset.ok = String(review.ok);
+    consolePanel.append(title(t(review.ok ? (step.id === "computer-boot" ? "booted" : "okay") : "continue")),feedback);
+    if (!review.ok) {consolePanel.append(primary(t("continue"),resume)); return;}
+    const context = sceneContext();
+    const resultScene = step.id === "computer-boot" ? laptopView(el,true)
+      : track === "computer" ? desktopResult(step,draft,context) : workshopResult(step,draft,context);
+    if (resultScene) consolePanel.append(resultScene);
+    const resultText = workshopOutput(step,context,review.output);
+    if (resultText != null && resultText !== "") {
+      const output = el("pre",{class:"quest-output",dir:"auto"},String(resultText));
+      if (step.id === "bash-frames") {
+        const frames = resultText.split("\n");
+        const reel = el("span",{class:"quest-signal-reel"},frames.map(frame => el("span",{},frame)));
+        reel.style.setProperty("--frame-steps",String(frames.length - 1));
+        reel.style.setProperty("--play-time",QUEST_FRAME_MS * (frames.length - 1)+"ms");
+        consolePanel.append(el("div",{class:"quest-output quest-signal-player",dir:"ltr","aria-hidden":"true"},reel),
+          el("details",{class:"quest-lesson-tools"},el("summary",{},t("frames")),output));
+      } else consolePanel.append(output);
+    }
+    const next = schedule[index+1];
+    const stageDone = !next || next.journey !== entry().journey;
+    if (stageDone) consolePanel.append(el("p",{class:"quest-stage-complete"},t("stageDone")+" · "+entry().journey.title));
+    const actions = el("div",{class:"quest-actions"},
+      primary(next ? t(stageDone ? "fly" : "next") : t("log"),resume));
+    if (step.fileName) actions.append(workFile(step,draft));
+    consolePanel.append(actions,el("p",{class:"quest-save-state"},t(profile.snapshot().persistent ? "saved" : "volatile")));
+    const links = el("details",{class:"quest-lesson-tools"},el("summary",{},t("tools")),
+      button(t("log"),() => lookAt(3),"quest-text-link"));
+    consolePanel.append(links);
+  }
+  function nativeDownloads() {
+    const files = track === "bash" ? ["werkstatt.sh","animation.sh"] : ["animation.sh"];
+    const location = name => new URL("../ath/quest/" + name, import.meta.url).href;
+    return el("details", {class:"quest-native"}, el("summary",{},t("native")), el("div",{class:"quest-actions"},
+      files.map(name => learningFileLink(el("a", {href:location(name),download:name,class:"quest-button"}, "↓ " + name))),
+      learningFileLink(link(t("guide"), location("README.md"), "quest-text-link"))));
+  }
+  function showLog() {
+    const records = progress().answers;
+    const done = records.length === schedule.length;
+    consolePanel.append(title(t(done ? "finish" : "log")),
+      el("p",{class:"quest-progress"},format(records.length) + " / " + format(schedule.length) + " · " + t("completed")));
+    if (entry()) consolePanel.append(primary(t("continue"),returnToExercise),
+      button(t("material"),() => lookAt(0),"quest-text-link"));
+    if (done) consolePanel.append(el("p",{},t("finished")));
+    if (records.length) consolePanel.append(button(t("export"),exportLog,"quest-button" + (done ? " quest-primary" : "")));
+    if (records.length) {
+      const log = el("div",{class:"quest-log"});
+      for (const [i, record] of records.entries()) {
+        const {step} = schedule[i];
+        const entry = el("details",{class:"quest-log-entry"},el("summary",{},step.title),
+          el("pre",{dir:"auto",class:"quest-output"},describeAnswer(step, record.answer,format)));
+        if (step.fileName) entry.append(workFile(step, record.answer));
+        log.append(entry);
+      }
+      consolePanel.append(log);
+      const visited = new Set(schedule.slice(0,records.length).map(({stage}) => stage));
+      const reading = el("details",{class:"quest-native"},el("summary",{},t("archive")));
+      for (const stage of visited) {
+        if (stage.lessonIds?.length) reading.append(el("h2",{},stage.title),archiveLinks(stage));
+      }
+      if (reading.childElementCount > 1) consolePanel.append(reading);
+    }
+    if (tracksWithFiles.has(track)) consolePanel.append(nativeDownloads());
+    if (track === "bash") consolePanel.append(el("div",{class:"quest-archive-links"},
+      link(t("courseData"),"#course/files","quest-text-link"),
+      link(courseText("title",lang) + " · " + t("observationCount"),"#course/beobachtung","quest-text-link")));
+  }
+  function draw(focus = false) {
+    const current = entry();
+    const positionText = current ? t("stage")+" "+format(current.stageIndex+1)+" / "+format(journeys.length) : t("finish");
+    project(phase,positionText);
+    consolePanel.replaceChildren();
+    if (current && station === 1) consolePanel.append(el("p",{class:"quest-eyebrow"},
+      positionText+" · "+t("step")+" "+format(current.withinStage+1)+" / "+format(current.stageSize)));
+    [showMaterial,showExercise,showReview,showLog][station]();
+    if (focus) consolePanel.querySelector("h1")?.focus({preventScroll:true});
+  }
+  openCurrent(false);
+  return dispose;
+}
