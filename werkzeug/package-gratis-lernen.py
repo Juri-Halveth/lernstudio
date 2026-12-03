@@ -14,6 +14,20 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[1]
 MARKER = "gratis-lernen/release.json"
 OFFLINE = "gratis-lernen/offline-edition.json"
+WORKER = "gratis-lernen/offline-worker.js"
+
+
+def worker_binding(offline_id):
+    if not re.fullmatch(r"[a-f0-9]{64}", offline_id):
+        raise ValueError("Invalid offline edition identity")
+    return b'"use strict";\nself.LERNSTUDIO_OFFLINE_EDITION="' + offline_id.encode("ascii") + b'";\n'
+
+
+def worker_source(published, offline_id):
+    binding = worker_binding(offline_id)
+    if not published.startswith(binding):
+        raise ValueError("Offline worker is not bound to this edition.")
+    return published[len(binding):]
 
 
 def release_marker(files, source, layout):
@@ -54,6 +68,9 @@ def verify_local_links(files):
         elif name.endswith(".mjs"):
             links = re.findall(r"""\b(?:from\s+|import\s*\(\s*|import\s+)['"](\.[^'"]+)['"]""",
                                content.decode("utf-8"))
+        elif name.endswith(".css"):
+            links = [match[1] for match in re.findall(r"""url\(\s*(["']?)([^"')\s]+)\1\s*\)""",
+                                                       content.decode("utf-8"), flags=re.I)]
         else:
             continue
         for link in links:
@@ -66,14 +83,30 @@ def verify_local_links(files):
                 raise ValueError(f"Domain package is missing {target} linked from {name}")
 
 
-def check_offline(files, offline_bytes):
-    offline = json.loads(offline_bytes)
+def offline_index(files):
     entries = [[name.removeprefix("gratis-lernen/"), hashlib.sha256(files[name]).hexdigest(), len(files[name])]
                for name in sorted(files) if name.startswith("gratis-lernen/") and name != "gratis-lernen/offline-worker.js"]
-    entries.insert(0, ["../expedition.js", hashlib.sha256(files["expedition.js"]).hexdigest(), len(files["expedition.js"])])
-    if (offline.get("schema") != "gratis-lernen/offline/v1" or offline.get("assets") != entries
-            or offline.get("id") != hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()):
+    linked = ("expedition.js", "ath/kursanfang/leviathan-klasse.sh",
+              "ath/quest/README.md", "ath/quest/animation.sh", "ath/quest/werkstatt.sh")
+    entries[:0] = [["../" + name, hashlib.sha256(files[name]).hexdigest(), len(files[name])] for name in linked]
+    identity = hashlib.sha256(json.dumps(entries, separators=(",", ":")).encode()).hexdigest()
+    return {"schema": "gratis-lernen/offline/v1", "id": identity, "assets": entries}
+
+
+def check_offline(files, offline_bytes):
+    if json.loads(offline_bytes) != offline_index(files):
         raise ValueError("The offline index is stale or does not bind exactly the learning assets")
+
+
+def committed_edition(names, commit, root=ROOT):
+    # Checkout filters can change line endings. Publish the exact Git blobs and
+    # derive the cache identity from the same bytes the browser will receive.
+    files = {name: subprocess.check_output(["git", "cat-file", "blob", f"{commit}:{name}"], cwd=root)
+             for name in names}
+    index = offline_index(files)
+    files[WORKER] = worker_binding(index["id"]) + files[WORKER]
+    encoded = (json.dumps(index, separators=(",", ":")) + "\n").encode()
+    return files, encoded
 
 
 def domain_entry(source, commit):
@@ -91,19 +124,23 @@ def build(output):
         cwd=ROOT, text=True))
     if len(allowed) != len(set(allowed)):
         raise ValueError("Duplicate domain file in release list")
+    offline_bytes = (ROOT / "dist" / OFFLINE).read_bytes()
     files = {}
     for name in allowed:
         if not re.fullmatch(r"[a-zA-Z0-9._-]+(?:/[a-zA-Z0-9._-]+)*", name) or set(name.split("/")) & {".", ".."}:
             raise ValueError(f"Invalid release name: {name}")
         source = (ROOT / name).read_bytes()
+        if name == WORKER:
+            source = worker_binding(json.loads(offline_bytes)["id"]) + source
         if source != (ROOT / "dist" / name).read_bytes():
             raise ValueError(f"Stale public build for {name}; run npm run build")
         files[name] = source
 
-    offline_bytes = (ROOT / "dist" / OFFLINE).read_bytes()
     check_offline(files, offline_bytes)
-    files[OFFLINE] = offline_bytes
     revision = source_state()
+    if revision["sourceState"] == "COMMIT":
+        files, offline_bytes = committed_edition(allowed, revision["sourceCommit"])
+    files[OFFLINE] = offline_bytes
     # Keep hash-only navigation at the domain root. Modules use import.meta.url
     # for their own data; ../ath and ../big-bang resolve in both URL layouts.
     files["index.html"] = domain_entry(files["gratis-lernen/index.html"], revision["sourceCommit"])

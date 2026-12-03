@@ -20,8 +20,8 @@ export const subjects = {
 };
 export const labEntries = [
   ["botany-lab","botany","onion-v1",["Eine Zwiebelzelle vermessen","Measure an onion cell","قِس خلية بصل","Измеряем клетку лука"]],
-  ["passage","passage","passage-v1",["Passt sie durch?","Will it fit?","هل يمكنها المرور؟","Пройдёт ли она?"]],
-  ["fragenbudget","questions",null,["Welche erste Frage lohnt sich?","Which question comes first?","ما السؤال الأول الأنسب؟","Какой вопрос задать первым?"]]
+  ["passage","passage","passage-v1",["Körpermaße mit einer Toröffnung vergleichen","Compare body size with a gate opening","مقارنة أبعاد الجسم بفتحة البوابة","Сравниваем размеры тела и проёма"]],
+  ["fragenbudget","questions",null,["Möglichkeiten mit wenigen Fragen eingrenzen","Narrow down possibilities with a few questions","تضييق الاحتمالات بعدد قليل من الأسئلة","Как сузить круг вариантов несколькими вопросами"]]
 ].map(([id,tool,skillId,title])=>({id,tool,skillId,title:Object.fromEntries(locales.map((l,i)=>[l,title[i]]))}));
 const mathGames = new Set(["binary","percent","area","interval","rotation","distance","time","sets","paths","bytes","query","joker","lab-exact-percent-kernel"]);
 export function hasSubject(item, id) {
@@ -34,10 +34,12 @@ export function searchMatches(item,query,lang) {
   if(!term)return true;
   const fields=[item.id,...Object.values(item.title||{}),...Object.values(item.trackTitle||{}),...Object.values(item.intro||{})];
   for(const [id,subject] of Object.entries(subjects))if(hasSubject(item,id))fields.push(...subject.title);
-  return fields.some(field=>field.normalize("NFKC").toLocaleLowerCase(lang).includes(term));
+  for (const names of item.searchNames || []) fields.push(...Object.values(names || {}));
+  return fields.some(field=>typeof field === "string" && field.normalize("NFKC").toLocaleLowerCase(lang).includes(term));
 }
 
 const copyWords = {
+  settings:["Frage für meine KI","Question for my AI","السؤال لمساعدي الذكي","Вопрос для моего ИИ"],
   button:["Frage für meine KI kopieren","Copy question for my AI","انسخ السؤال لمساعدي الذكي","Скопировать вопрос для моего ИИ"],
   include:["Meinen sichtbaren Versuch einschließen","Include my visible attempt","أضف محاولتي الظاهرة","Добавить мою видимую попытку"],
   copied:["Frage kopiert.","Question copied.","نُسخ السؤال.","Вопрос скопирован."],
@@ -53,12 +55,18 @@ export function promptText(lang,goal,context,includeAttempt) {
   if(includeAttempt && context.attempt)lines.push(w("tried")+" · "+context.attempt);
   return [...lines,w("request")].join("\n\n");
 }
-export function mountCopy(host,{lang,goal,getContext}) {
+export function copyAttemptPreference(doc,lang,checked=false) {
+  const label=doc.createElement("label"),input=doc.createElement("input");
+  input.type="checkbox";
+  input.checked=checked;
+  label.append(input," "+word(copyWords.include,lang));
+  return {label,input,heading:word(copyWords.settings,lang)};
+}
+export function mountCopy(host,{lang,goal,getContext,attemptPreference}) {
   const d=host.ownerDocument;
   const w=k=>word(copyWords[k],lang);
   const panel=d.createElement("section");panel.className="context-copy";
-  const label=d.createElement("label"),include=d.createElement("input");include.type="checkbox";
-  label.append(include," "+w("include"));
+  const {label,input:include}=attemptPreference ?? copyAttemptPreference(d,lang);
   const button=d.createElement("button");button.type="button";button.className="button simple";button.textContent=w("button");
   const status=d.createElement("p");status.setAttribute("role","status");
   const manual=d.createElement("textarea");manual.readOnly=true;manual.hidden=true;manual.setAttribute("aria-label",w("manual"));
@@ -74,5 +82,7 @@ export function mountCopy(host,{lang,goal,getContext}) {
       manual.hidden=false;manual.value=text;status.textContent=w("manual");manual.focus();manual.select();
     }
   });
-  panel.append(button,label,status,manual);host.append(panel);
+  panel.append(button);
+  if (!attemptPreference) panel.append(label);
+  panel.append(status,manual);host.append(panel);
 }

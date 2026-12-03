@@ -1,0 +1,36 @@
+.quest-portal {
+  position:relative; isolation:isolate; display:grid; align-items:center;
+  min-height:calc(100svh - 78px);padding:clamp(28px,6vh,80px) max(6vw,22px);
+  background:#080f1c url("./quest-orbit-sky.webp") center center /cover no-repeat;
+  color:#f8f6f1;
+}
+.quest-portal::before {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:linear-gradient(90deg,rgba(8,15,28,.98),rgba(8,15,28,.86) 38%,rgba(8,15,28,.08) 80%);
+}
+.quest-portal[dir=rtl]::before {transform:scaleX(-1)}
+.course-selector {width:min(100%,36rem)}
+.course-selector h1 {margin:0 0 clamp(16px,4vh,42px);max-width:11em;font:500 clamp(2.15rem,4.5vw,4.7rem)/1.01 var(--serif);letter-spacing:-.043em;text-wrap:balance}
+.quest-portal[dir=rtl] h1 {line-height:1.28;letter-spacing:normal}
+.station-routes {border-block-start:1px solid #dce5eb60}
+.quest-route {
+  display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:44px;
+  padding:clamp(12px,2.4vh,25px) 2px;border-block-end:1px solid #dce5eb50;
+  text-decoration:none;color:inherit;
+}
+.quest-route:focus-visible {outline-offset:3px}
+.course-route-copy {display:grid;gap:4px}
+.station-name {font:620 clamp(1.09rem,1.8vw,1.55rem)/1.2 var(--sans)}
+.station-caption {color:#cedae4;font-size:clamp(.89rem,1.1vw,1.01rem);line-height:1.4}
+.station-progress {font-size:.77rem;color:#b5eddb}
+.course-route-arrow {font-size:1.45rem;color:#a9e3ed}
+.quest-route:is(:hover,:focus-visible) .station-name {text-decoration:underline;text-underline-offset:.19em}
+@media(max-width:640px) {
+  .quest-portal {min-height:calc(100svh - 68px);align-items:end;padding-block:22px max(26px,env(safe-area-inset-bottom));background-position:66% top}
+  .quest-portal::before {background:linear-gradient(0deg,#080f1c 0%,#080f1cdd 53%,#080f1c38 100%)}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  .quest-portal {min-height:0;padding-block:14px}
+  .course-selector h1 {font-size:1.7rem;margin-bottom:8px}
+  .quest-route {padding-block:7px}
+}

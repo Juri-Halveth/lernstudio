@@ -3,11 +3,12 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const http = require("node:http");
-const { chromium } = require(process.env.CODEX_NODE_PACKAGES ? path.join(process.env.CODEX_NODE_PACKAGES, "playwright") : "playwright");
-const { build } = require("./build-offline.cjs");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || (process.env.CODEX_NODE_PACKAGES ? path.join(process.env.CODEX_NODE_PACKAGES, "playwright") : "playwright"));
+const { build,additionalAssets } = require("./build-offline.cjs");
+const { watchDepartures, flightCount } = require("./quest-journey-check.cjs");
 const allowed = require("./gratis-files.js");
 const project = path.resolve(__dirname, "..");
-const mime = {".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".json":"application/json",".css":"text/css"};
+const mime = {".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".json":"application/json",".css":"text/css",".webp":"image/webp"};
 
 async function check(browser, canonical) {
   const tmp = fs.mkdtempSync(path.join(require("node:os").tmpdir(),"gratis-learning-offline-"));
@@ -15,7 +16,7 @@ async function check(browser, canonical) {
   const base = prefix + "gratis-lernen/";
   const home = canonical ? "/" : base;
   const worker = home + "offline-worker.js";
-  const published = allowed.filter(x => x.startsWith("gratis-lernen/") || x === "expedition.js");
+  const published = allowed.filter(x => x.startsWith("gratis-lernen/") || additionalAssets.includes("../"+x));
   let blocked = false, poison = false, unauthorized = [], resourceReads = [];
   const server = http.createServer((req, res) => {
     const url = new URL(req.url,"http://127.0.0.1"), rel = url.pathname.slice(prefix.length);
@@ -43,9 +44,15 @@ async function check(browser, canonical) {
     const address="http://127.0.0.1:"+server.address().port;
     context=await browser.newContext({locale:"en",reducedMotion:"reduce",viewport:{width:390,height:844}});
     let page=await context.newPage();
+    await watchDepartures(page);
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
-    await page.goto(address+home+"?lang=en#home");
+    const showSettings=async()=>{
+      const settings=page.locator("details.profile-secondary").filter({hasText:"Notebook & data"});
+      if (!await settings.evaluate(node=>node.open)) await settings.locator("summary").first().click();
+    };
+    await page.goto(address+home+"?lang=en#profile");
+    await showSettings();
     const panel=()=>page.locator(".offline-panel");
     await panel().waitFor();
     assert.deepEqual(await page.evaluate(()=>navigator.serviceWorker.getRegistrations().then(rs=>rs.map(r=>r.scope))),[]);
@@ -62,16 +69,68 @@ async function check(browser, canonical) {
     assert.equal(keys.length,first.assets.length+1+(canonical?1:0));
     assert(keys.includes(prefix+"expedition.js"));
     assert(keys.includes(base+"reading/python.json"));
+    for (const resource of additionalAssets) assert(keys.includes(prefix+resource.slice(3)));
     assert(!keys.some(k=>k.includes("profile.json")||k.includes("/accounts/")||k.includes("backup")));
 
     fs.appendFileSync(path.join(tmp,"gratis-lernen","atlas.css"),"\n/* local release test */\n");
     const second=build(tmp); assert.notEqual(first.id,second.id);
+    await page.goto(offlineURL.replace("#home","#profile"));await showSettings();
     poison=true;
     await panel().getByRole("button",{name:"Check for an update"}).click();
     await panel().getByText(/could not be verified and saved/).waitFor();
     assert.deepEqual(await page.evaluate(()=>caches.keys()),[firstName]);
     blocked=true;await context.setOffline(true);
-    await page.reload();await panel().getByText("The verified pack is available on this device.").waitFor();
+    await page.reload();await showSettings();await panel().getByText("The verified pack is available on this device.").waitFor();
+    for(const track of ["fusion","bash","computer","beobachtung"]){
+      await page.goto(offlineURL.replace("#home","#course/"+track));
+      const room=page.locator(".quest-room");
+      await room.locator("button.quest-launch").waitFor();
+      const world=room.locator(".quest-flight");
+      assert.equal(await world.getAttribute("data-visible-targets"),"1");
+      assert.equal(await room.locator("form").count(),0);
+      assert((await world.boundingBox()).height >= 320);
+      assert(keys.includes(base+"quest-flight-scene.mjs"));
+      await room.locator("button.quest-launch").click();
+      await page.locator('.quest-room[data-journey="landed"]').waitFor();
+      assert.equal(await world.getAttribute("data-shot"),"classroom");
+      if (track==="bash") {
+        const flightsBefore = await flightCount(page);
+        const route = await world.getAttribute("data-route");
+        await room.locator(".quest-editor").fill("pwd");
+        await room.locator(".quest-primary").click();
+        assert(await room.locator('.quest-feedback[data-ok="true"]').isVisible());
+        await room.locator(".quest-primary").click();
+        await page.locator('.quest-room[data-journey="landed"][data-lesson="bash-list"]').waitFor();
+        assert.equal(await flightCount(page),flightsBefore);
+        assert.equal(await world.getAttribute("data-route"),route);
+      }
+    }
+    const downloads=await page.evaluate(async urls=>Promise.all(urls.map(async url=>{
+      const response=await fetch(url);return [response.ok,(await response.text()).length];
+    })),additionalAssets.slice(1).map(resource=>address+prefix+resource.slice(3)));
+    assert(downloads.every(([ok,length])=>ok&&length>0));
+    await page.goto(offlineURL.replace("#home","#course/bash"));
+    await page.locator('.quest-room[data-journey="landed"][data-lesson="bash-list"]').waitFor();
+    assert.equal(await page.locator("button.quest-launch").count(),0);
+    await page.locator("details.quest-lesson-tools > summary").click();
+    await page.locator('.quest-native summary').click();
+    const checkDownload=async (locator,relative)=>{
+      const saved=page.waitForEvent('download');
+      await locator.click();
+      const download=await saved;
+      assert.equal(await download.failure(),null);
+      assert.equal(download.suggestedFilename(),path.basename(relative));
+      assert.deepEqual(fs.readFileSync(await download.path()),fs.readFileSync(path.join(tmp,relative)));
+    };
+    for (const name of ["werkstatt.sh","animation.sh"]) {
+      await checkDownload(page.locator('.quest-native a[download="'+name+'"]'),"ath/quest/"+name);
+    }
+    await page.locator('.quest-native a').filter({hasText:"Open instructions"}).click();
+    const guide=page.locator('.quest-native pre');
+    await guide.waitFor();
+    assert.equal(await guide.textContent(),fs.readFileSync(path.join(tmp,"ath/quest/README.md"),"utf8"));
+    await page.goto(offlineURL.replace("#home","#course/files"));
+    await checkDownload(page.locator('a[download="leviathan-klasse.sh"]'),"ath/kursanfang/leviathan-klasse.sh");
     await page.goto(offlineURL.replace("#home","#room/binary"));await page.locator("canvas").first().waitFor({state:"attached"});
     await page.goto(offlineURL.replace("#home","#room/area"));
     await page.getByRole("button",{name:"Lay one row"}).click();
@@ -97,12 +156,25 @@ async function check(browser, canonical) {
     assert.match(await page.locator(".lesson-step-count").innerText(),/^Step 2 \/ /);
     assert.equal(await page.locator(".lesson-step:visible").count(),1);
     const pythonStep=await page.locator(".python-desk").evaluate(node=>Number(node.closest(".lesson-step").dataset.step));
-    for(let i=1;i<pythonStep;i++)await page.locator(".lesson-step-nav").getByRole("button",{name:"Continue"}).click();
+    const visitPython=async()=>{
+      const current=page.locator(".lesson-step:visible");
+      for (let n=0;n<await stages.count();n++){
+        if(Number(await current.getAttribute("data-step"))===pythonStep)return;
+        const next=page.locator(".lesson-step-nav").getByRole("button",{name:"Continue"});
+        if(await next.isDisabled()){
+          // Use the answer printed in this English reading edition at its question gate.
+          await current.getByRole("button",{name:/^He shows something on the screen$|^Shop$/}).click();
+        }
+        await next.click();
+      }
+      assert.fail("Python workbench was not reachable");
+    };
+    await visitPython();
     await page.locator(".python-desk-editor").fill('print("Hallo Welt")');
     await page.locator(".python-desk-run").click();
     assert.equal(await page.locator(".python-desk-output").innerText(),"Hallo Welt\n");
     await page.goto(offlineURL.replace("#home","#read/py-0-1"));
-    for(let i=0;i<pythonStep;i++)await page.locator(".lesson-step-nav").getByRole("button",{name:"Continue"}).click();
+    await visitPython();
     assert.equal(await page.locator(".python-desk-editor").inputValue(),'print("Hallo Welt")');
     assert.equal(await page.locator(".python-desk-output").innerText(),"Hallo Welt\n");
     await page.setViewportSize({width:320,height:568});
@@ -121,7 +193,7 @@ async function check(browser, canonical) {
     assert((await page.evaluate(()=>navigator.serviceWorker.controller.scriptURL)).includes(first.id));
     await page.close();
     page=await context.newPage();
-    await page.goto(address+home+"?lang=en#home");await panel().waitFor();
+    await page.goto(address+home+"?lang=en#profile");await showSettings();await panel().waitFor();
     await page.waitForFunction(id=>navigator.serviceWorker.controller?.scriptURL.includes(id),second.id);
     const updated=await page.evaluate(()=>caches.keys());
     assert.equal(updated.length,1);assert(updated[0].endsWith(second.id));
@@ -209,7 +281,9 @@ async function check(browser, canonical) {
     assert.deepEqual(walletErrors,[]);
     await walletPage.close();
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,bytes:first.assets.reduce((n,a)=>n+a[2],0),freshConsent:true,offlineGame:true,offlineReader:true,rejectedCorruption:true,laterEdition:true}));
+    console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,bytes:first.assets.reduce((n,a)=>n+a[2],0),
+      freshConsent:true,offlineCourses:4,offlineNextLesson:"bash-list",offlineGame:true,offlineReader:true,
+      rejectedCorruption:true,laterEdition:true}));
   } finally {
     if(context)await context.close();
     if(server.listening)await new Promise(r=>server.close(r));

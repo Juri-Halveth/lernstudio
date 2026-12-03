@@ -79,3 +79,5 @@ jobs:
           GRATIS_FTPS_LOGIN: ${{ secrets.GRATIS_FTPS_LOGIN }}
           GRATIS_FTPS_PASSWORD: ${{ secrets.GRATIS_FTPS_PASSWORD }}
         run: python3 werkzeug/deploy-gratis-lernen.py activate "$RUNNER_TEMP/edition/gratis-lernen.de.zip" "$EDITION_SHA" --commit "$GITHUB_SHA" --baseline "$APACHE_BASELINE_SHA256"
+      - name: Compare the public learning files with the activated archive
+        run: python3 werkzeug/check-live-edition.py "$RUNNER_TEMP/edition/gratis-lernen.de.zip" "$GITHUB_SHA"

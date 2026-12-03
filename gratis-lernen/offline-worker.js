@@ -1,14 +1,19 @@
 "use strict";
 const script=new URL(self.location.href), canonical=script.searchParams.get("layout")==="domain";
-const id=script.searchParams.get("edition"), scope=self.registration.scope;
+// Browsers re-fetch the original registration URL, including its old edition query.
+// A published worker always installs and serves its own build's verified assets.
+const id=self.LERNSTUDIO_OFFLINE_EDITION || script.searchParams.get("edition"), scope=self.registration.scope;
 const base=new URL(canonical?"./gratis-lernen/":"./",scope).href;
 const prefix="gratis-lernen:edition:v1:"+encodeURIComponent(scope)+":",name=prefix+id;
 const manifestKey=base+"offline-edition.json";
 const limit=24*1024*1024, perFile=8*1024*1024;
 const sha=async data=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",data)),b=>b.toString(16).padStart(2,"0")).join("");
 let admitted;
+const additionalPaths=new Set(["../expedition.js","../ath/kursanfang/leviathan-klasse.sh",
+  "../ath/quest/README.md","../ath/quest/animation.sh","../ath/quest/werkstatt.sh"]);
+const additionalURLs=new Set([...additionalPaths].map(path=>new URL(path,base).href));
 function validPath(path){
-  return path==="../expedition.js"||(typeof path==="string"&&/^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/.test(path)&&!path.split("/").some(s=>s==="."||s===".."));
+  return additionalPaths.has(path)||(typeof path==="string"&&/^[A-Za-z0-9._-]+(?:\/[A-Za-z0-9._-]+)*$/.test(path)&&!path.split("/").some(s=>s==="."||s===".."));
 }
 async function bounded(response,max){
   if(!response.ok||response.type==="opaque"||!response.body)throw Error("Unavailable resource");
@@ -31,6 +36,7 @@ function type(path){
   if(path.endsWith(".html"))return "text/html; charset=utf-8";
   if(path.endsWith(".css"))return "text/css; charset=utf-8";
   if(path.endsWith(".json"))return "application/json; charset=utf-8";
+  if(path.endsWith(".webp"))return "image/webp";
   return "text/plain; charset=utf-8";
 }
 function cleanResponse(data,mime,source){
@@ -74,7 +80,9 @@ async function install(){
 self.addEventListener("install",event=>event.waitUntil(install()));
 // No skipWaiting: running tabs finish on their original edition.
 self.addEventListener("activate",event=>event.waitUntil((async()=>{
-  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==name)await caches.delete(key);
+  for(const key of await caches.keys()){
+    if(key!==name&&key.startsWith(prefix)&&/^[a-f0-9]{64}$/.test(key.slice(prefix.length)))await caches.delete(key);
+  }
 })()));
 async function staticResponse(key,request){
   const cache=await caches.open(name);
@@ -98,8 +106,8 @@ self.addEventListener("fetch",event=>{
       event.respondWith(staticResponse(base+"index.html",req));return;
     }
   }
-  if(!u.search&&u.href===new URL("../expedition.js",base).href){event.respondWith(staticResponse(u.href,req));return;}
-  if(!u.search&&u.href.startsWith(base)&&u.href!==manifestKey&&validPath(u.href.slice(base.length))&&/\.(?:mjs|css|json|txt|md|html)$/.test(u.pathname)){
+  if(!u.search&&additionalURLs.has(u.href)){event.respondWith(staticResponse(u.href,req));return;}
+  if(!u.search&&u.href.startsWith(base)&&u.href!==manifestKey&&validPath(u.href.slice(base.length))&&/\.(?:mjs|css|json|txt|md|html|webp)$/.test(u.pathname)){
     event.respondWith(staticResponse(u.href,req));
   }
 });

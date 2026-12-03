@@ -1,0 +1,180 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const { spawn } = require("node:child_process");
+const { once } = require("node:events");
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const htmlEdition = require("../gratis-lernen/reading/html.json");
+
+
+const formats = ["all", "courses", "game", "library", "workshop"];
+const courses = ["computer", "fusion", "bash"];
+const viewportByLanguage = { de: 1200, en: 375, ar: 360, ru: 390 };
+
+async function checkWidth(page, stage) {
+  const box = await page.evaluate(() => ({
+    layout: document.documentElement.clientWidth,
+    content: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)
+  }));
+  assert.ok(box.content <= box.layout + 1, `${stage}: content ${box.content}px, viewport ${box.layout}px`);
+}
+
+async function checkCatalog(browser, campus, lang, width, catalog) {
+  const context = await browser.newContext({
+    locale: lang, viewport: { width, height: 800 }, reducedMotion: "reduce"
+  });
+  const errors = [];
+  const page = await context.newPage();
+  page.on("pageerror", error => errors.push(error.message));
+  try {
+    const url = new URL(campus);
+    url.searchParams.set("lang", lang);
+    url.hash = "atlas/all";
+    await page.goto(url.href);
+    const format = page.locator("[data-atlas-format]");
+    const tracks = page.locator("[data-atlas-track]");
+    const search = page.getByRole("searchbox");
+    const results = page.locator("#atlas-results");
+    await format.waitFor();
+    assert.equal(await page.locator("html").getAttribute("lang"), lang);
+    assert.equal(await page.locator("html").evaluate(node => getComputedStyle(node).direction), lang === "ar" ? "rtl" : "ltr");
+    assert.equal(await format.inputValue(), "all");
+    assert.deepEqual(await format.locator("option").evaluateAll(options => options.map(opt => opt.value)), formats);
+    await checkWidth(page, lang + " atlas");
+
+    await format.selectOption("courses");
+    const courseMatches = await results.locator("a[href^='#course/']").evaluateAll(links => links.map(link => ({
+      href: link.getAttribute("href"),
+      label: link.textContent.trim()
+    })));
+    const mainCourses = courseMatches.filter(link => courses.some(id => link.href === "#course/" + id));
+    assert.deepEqual([...new Set(mainCourses.map(link => link.href))], courses.map(id => "#course/" + id));
+    for (const id of courses) {
+      const expected = catalog.getQuestCampaign(id, lang).title;
+      assert.ok(mainCourses.some(item => item.href === "#course/" + id && item.label.includes(expected)), expected);
+    }
+    await checkWidth(page, lang + " courses");
+
+    await format.selectOption("game");
+    const firstGame = results.locator(".result-title").first();
+    assert.match(await firstGame.getAttribute("href"), /^#room\//);
+    await format.selectOption("workshop");
+    await results.locator('a[href="#workshop/recipes"]').first().waitFor();
+    await format.selectOption("library");
+    await tracks.waitFor();
+    const editions = new Set(catalog.library.map(item => item.replacement || item.id));
+    const number = await page.evaluate(([n, locale]) => new Intl.NumberFormat(locale).format(n), [editions.size, lang]);
+    assert.ok((await results.getByRole("status").innerText()).startsWith(number + " "), lang + " edition count");
+    const replacements = catalog.library.filter(item => item.replacement);
+    for (const item of lang === "de" ? replacements : replacements.slice(-1)) {
+      await search.fill(item.id);
+      await results.locator('a[href="' + item.url + '"]').first().waitFor();
+    }
+    await search.fill("");
+    const before = await results.locator(".result-title").count();
+    await results.locator(".more").click();
+    assert.ok(await results.locator(".result-title").count() > before);
+    assert.ok(await results.locator(".result-title").nth(before).evaluate(link => link === document.activeElement));
+    const groups = await tracks.locator("optgroup").evaluateAll(elements => elements.map(group => ({
+      label: group.label,
+      values: [...group.querySelectorAll("option")].map(opt => opt.value)
+    })));
+    const expectedGroups = catalog.readingSubjects.map(group => ({
+      label: group.title[lang], values: group.tracks.map(([id]) => id)
+    }));
+    assert.deepEqual(groups, expectedGroups);
+    assert.equal(await tracks.locator("option").count(), 16);
+    for (const group of catalog.readingSubjects) {
+      for (const [id, label] of group.tracks) {
+        const option = tracks.locator('option[value="' + id + '"]');
+        assert.equal((await option.textContent()).trim(), label[lang]);
+        await tracks.selectOption(id);
+        const firstLink = results.locator("a[href^='#read/']").first();
+        await firstLink.waitFor();
+        const href = await firstLink.getAttribute("href");
+        assert.ok(catalog.library.some(item => item.track === id && item.url === href), `${lang} ${id}: ${href}`);
+      }
+    }
+    await checkWidth(page, lang + " tracks");
+
+    await format.selectOption("all");
+    const legacy = catalog.library.find(item => item.id === "html-0-magie");
+    const binary = catalog.lessons.find(item => item.id === "binary");
+    const course = catalog.getQuestCampaign("fusion", lang);
+    const workshop = { de: "75 Bash- und Git-Beispiele ausprobieren", en: "Explore 75 Bash and Git examples",
+      ar: "جرّب ٧٥ مثالًا على Bash وGit", ru: "75 примеров Bash и Git" };
+    for (const [query, href] of [
+      [course.title, "#course/fusion"],
+      [binary.title[lang], "#room/binary"],
+      [workshop[lang], "#workshop/recipes"],
+      [legacy.searchNames.at(-1)[lang], legacy.url],
+      [legacy.id, legacy.url]
+    ]) {
+      await search.fill(query);
+      await results.locator('a[href="' + href + '"]').first().waitFor();
+      assert.equal(await format.inputValue(), "all");
+    }
+    const exampleId = "html-0-1";
+    await search.fill(exampleId);
+    const exampleRow = results.locator("article").filter({ has: page.locator('a[href="#read/' + exampleId + '"]') });
+    const sample = exampleRow.locator(".atlas-sample span[lang]");
+    await sample.waitFor();
+    const source = htmlEdition.entries[exampleId].find(block => block.question);
+    const column = { de: 0, en: 1, ru: 2 }[lang];
+    const expectedQuestion = lang === "ar" ? catalog.arabicEditions[exampleId].sections.find(section => section.question).question :
+      source.question.map(part => typeof part === "number" ? htmlEdition.words[part][column] : part.code).join(" ");
+    assert.equal(await sample.textContent(), expectedQuestion);
+    assert.equal(await sample.getAttribute("lang"), lang);
+    await checkWidth(page, lang + " question");
+
+    await search.fill("js-6-luege");
+    const readingOnly = results.locator("article").filter({has:page.locator('a[href="#read/js-6-luege"]')});
+    const excerpt = readingOnly.locator(".atlas-sample span[lang]");
+    await excerpt.waitFor();
+    assert.ok((await excerpt.textContent()).trim().length > 5);
+    assert.ok((await readingOnly.locator(".atlas-sample").textContent()).includes(catalog.label("samplePassage",lang)));
+    if (await excerpt.getAttribute("lang") !== lang) {
+      assert.equal(await excerpt.getAttribute("lang"),"de");
+      assert.ok((await readingOnly.locator(".atlas-sample").textContent()).includes(catalog.label("legacyDe",lang)));
+    }
+
+    await search.fill(legacy.id);
+    const original = results.locator('a[href="' + legacy.url + '"]').first();
+    await original.click();
+    await page.waitForURL(link => link.hash === legacy.url);
+    // Editions without translated body text deliberately display the source-language heading.
+    const headings = [legacy.title[lang], legacy.title.de];
+    await page.waitForFunction(titles => [...document.querySelectorAll("main h1")].some(h => titles.includes(h.textContent.trim())), headings);
+    await checkWidth(page, lang + " reader");
+    assert.deepEqual(errors, [], lang + " page errors");
+  } finally {
+    await context.close();
+  }
+}
+
+async function main() {
+  const [catalog, quests, arabic, copy] = await Promise.all([
+    import("../gratis-lernen/catalog/index.mjs"), import("../gratis-lernen/catalog/quests.mjs"),
+    import("../gratis-lernen/arabic-archive.mjs"), import("../gratis-lernen/copy.mjs")
+  ]);
+  assert.equal(new Set(catalog.library.map(item => item.track)).size, 15);
+  const browser = await chromium.launch({ executablePath: process.env.CHROME_BIN || undefined, headless: true });
+  let server;
+  try {
+    let campus = process.env.LERNANGEBOT_BASE_URL;
+    if (!campus) {
+      server = spawn(process.execPath,[require.resolve("./serve.js")],{windowsHide:true,stdio:["ignore","pipe","inherit"]});
+      const [address] = await once(server.stdout,"data");
+      campus = new URL("/gratis-lernen/",address.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]);
+    }
+    for (const [lang, width] of Object.entries(viewportByLanguage)) {
+      await checkCatalog(browser, campus, lang, width, { ...catalog, ...quests, label:copy.label, arabicEditions: arabic.arabicEditions });
+      console.log(`OK ${lang} · ${width}px`);
+    }
+  } finally {
+    server?.kill();
+    await browser.close();
+  }
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; });

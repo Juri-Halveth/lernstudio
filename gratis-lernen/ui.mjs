@@ -1,7 +1,9 @@
-import { lessons as catalogLessons, library, sources } from "./catalog/index.mjs";
+import { lessons as catalogLessons, library, sources, readingSubjects } from "./catalog/index.mjs";
+import { readingPreview } from "./reader.mjs";
+import { courseText } from "./course-copy.mjs";
 import { practical } from "./practical.mjs";
 import { arrival } from "./arrival.mjs";
-import { readLesson } from "./reader.mjs";
+import { mountQuestReader } from "./quest-reader.mjs";
 import { renderRoom, terminalTaskIds, signalCircuitTaskId } from "./room.mjs";
 import { mountClassroom } from "./classroom.mjs";
 import { mountHeft } from "./heft.mjs";
@@ -11,11 +13,14 @@ import { avatars, drawPortrait, maxBackupBytes } from "./profile-data.mjs";
 import { createProfile } from "./profile.mjs";
 import { createWalletProviders } from "./wallet-directory.mjs";
 import { languages, label } from "./copy.mjs";
-import { paintOrrery } from "./orrery.mjs";
 import { subjects, labEntries, word, searchMatches, mountCopy } from "./campus-tools.mjs";
 import { questionDesk } from "./question-desk.mjs";
 import { mountScienceDesk } from "./science-desk.mjs";
 import { workbenchRecords } from "./workbench-records.mjs";
+
+import { QUEST_TRACK_IDS, getQuestCampaign } from "./catalog/quests.mjs";
+import { mountQuestPortal } from "./quest-portal.mjs";
+
 
 const main = document.querySelector("#content");
 const chooser = document.querySelector("#lang");
@@ -30,17 +35,15 @@ const localWorkshops = [
   {id:"wallet-lab",language:"de",title:{de:"ATH · Buchungen und Signaturen prüfen",en:"ATH · Check transfers and signatures",ar:"ATH · تحقّق من الحوالات والتوقيعات",ru:"ATH · Проверка переводов и подписей"},url:new URL("../ath/",import.meta.url).href},
 ];
 const workshops = [...localWorkshops, ...sources];
-const questionCount = lessons.reduce((count, lesson) => count + lesson.questions.length, 0);
 const libraryIds = library.map(item => item.id);
 const roomTaskIds=new Set([...terminalTaskIds,signalCircuitTaskId]);
 const validIds = new Set([...roomTaskIds, ...libraryIds, ...lessons.flatMap(item => item.questions.map(q => q.id))]);
 const setIds = new Set(libraryIds);
-const markers = ["◫","%","△","↔","⟳","⌖","[ ]","◷","∩","⋈","01","⋮"];
-const markerFor = lesson => markers[Math.max(0, lessons.indexOf(lesson)) % markers.length];
+
 let round = null;
 let view = "";
 let trackFilter = "";
-let selectedTab = "game";
+let selectedTab = "all";
 let search = "";
 let limit = 4;
 let toast = "";
@@ -113,14 +116,18 @@ function route() {
 function setChrome() {
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==="ar"?"rtl":"ltr";
-  document.title="Gratis Lernen · "+t("atlas")+" · HALVETH";
+  const atGate=view==="home" || view==="course";
+  const gateName=word(["Lernwege","Learning paths","مسارات التعلّم","Учебные маршруты"],lang);
+  const id = route()[1];
+  const courseName = view === "course" && (QUEST_TRACK_IDS.includes(id) ? getQuestCampaign(id,lang).title : id === "beobachtung" && courseText("title",lang));
+  document.title = "Gratis Lernen · " + (courseName || (atGate ? gateName : view === "profile" ? t("profile") : t("atlas"))) + " · HALVETH";
   chooser.value=lang; chooser.setAttribute("aria-label",t("language"));
   document.querySelector("#skip").textContent=t("skip");
   const nav=document.querySelector("#main-nav");
-  nav.replaceChildren(...["home","atlas"].map(id=>link(t(id),"#"+id,view===id?"active":"")));
+  nav.replaceChildren(link(gateName,"#home",atGate?"active":""),link(t("atlas"),"#atlas",view==="atlas"?"active":""));
   const forumLabel = {de:"Forum",en:"Forum",ar:"المنتدى",ru:"Форум"}[lang];
   nav.append(link(forumLabel,"https://github.com/Juri-Halveth/lernstudio/discussions"));
-  if (view==="home"||view==="atlas") nav.querySelector(".active")?.setAttribute("aria-current","page");
+  if (atGate||view==="atlas") nav.querySelector(".active")?.setAttribute("aria-current","page");
   const account=document.querySelector("#profile-link");
   account.textContent=t("profile");account.classList.toggle("active",view==="profile");
   const foot=document.querySelector("#foot-nav");
@@ -130,28 +137,9 @@ function progressOf(lesson) {
   const done=new Set(profile.snapshot().completed);
   return lesson.questions.reduce((n,q)=>n+Number(done.has(q.id)),0);
 }
-function card(lesson) {
-  const idx=lessons.indexOf(lesson);
-  const completed=progressOf(lesson);
-  const art=el("span",{class:"glyph tone-"+(idx%4),"aria-hidden":"true"},markerFor(lesson));
-  return el("a",{class:"lesson-card",href:"#room/"+encodeURIComponent(lesson.id)},
-    el("div",{class:"card-top"},art,el("span",{class:"level"},t(lesson.level))),
-    el("h3",{},local(lesson.title)),el("p",{},local(lesson.intro)),
-    el("div",{class:"card-bottom"},el("span",{},completed?number(completed)+" / "+number(lesson.questions.length)+" "+t("solved"):number(lesson.questions.length)+" "+t("questions")),arrow()));
-}
-function makeHero() {
-  const art=el("canvas",{"aria-hidden":"true",class:"planet"});
-  const section=el("section",{class:"hero"},
-    el("div",{class:"hero-text"},el("p",{class:"eyeline"},el("i",{"aria-hidden":"true"}),t("tag")),
-      el("h1",{},t("headline"),el("em",{},t("accent"))),el("p",{class:"lead"},t("intro")),
-      el("div",{class:"cta-row"},link([t("start"),el("span",{"aria-hidden":"true"},"→")],"#room/"+encodeURIComponent(lessons[0].id),"button primary"),
-        link(t("openAtlas"),"#atlas","text-link")),
-      el("p",{class:"free"},t("free"))),art);
-  paintOrrery(art);
-  return section;
-}
+
 function fieldLinks(){
-  return el("nav",{class:"world-paths","aria-label":word(["Fachräume","Subject rooms","قاعات المواد","Предметные залы"],lang)},
+  return el("nav",{class:"world-paths","aria-label":t("subjectLinks")},
     Object.entries(subjects).map(([id,s])=>link([el("small",{},word(s.location,lang)),el("strong",{},word(s.title,lang)),arrow()],"#world/"+id,"world-entrance")));
 }
 function subjectPage(name){
@@ -190,12 +178,7 @@ function openWorkbench(host,entry){
   mountCopy(host,{lang,goal:local(entry.title),getContext});
 }
 function home() {
-  const stats=[[lessons.length,"modules"],[questionCount,"questions"],[library.length,"books"],[languages.length,"langs"]];
-  main.append(makeHero(),fieldLinks(),
-    el("dl",{class:"stats"},stats.map(([n,key])=>el("div",{},el("dt",{},t(key)),el("dd",{},number(n))))),
-    el("section",{class:"section"},el("div",{class:"section-top"},el("h2",{},t("paths")),link([t("all"),arrow()],"#atlas","section-link")),
-      el("div",{class:"cards"},lessons.slice(0,3).map(card))));
-  disposeView=mountOffline(main,lang);
+  disposeView = mountQuestPortal(main,{el,lang,profile});
 }
 function startRound(lesson) {
   const remaining=new Set(profile.remainingRequirements("game/"+lesson.id));
@@ -259,52 +242,128 @@ function resolveResource(raw) {
   if(!["https:","http:"].includes(url.protocol)) return null;
   return url.href;
 }
-function libraryRow(item) {
-  const available=item.title?.[lang];
-  const url="#read/"+encodeURIComponent(item.id);
-  const details=[local(item.trackTitle)];
-  if(!available) details.push(t("legacyDe"));
-  const body=el("div",{},el("small",{},details.join(" · ")),link(local(item.title),url,"result-title"));
-  if(item.variant?.url) body.append(link(t("original"),"#read/"+encodeURIComponent(item.id)+"/portal","variant"));
-  return el("article",{class:"result-row"},body,link(arrow(),url,"go-icon"));
+const orderedReadings = readingSubjects.flatMap(group => group.tracks.flatMap(([id]) => library.filter(item => item.track === id)));
+const levels = ["beginner","intermediate","advanced","expert"];
+const sourceById = new Map(sources.map(source => [source.id,source]));
+const exerciseBySource = new Map(lessons.flatMap(item => (item.sourceIds || []).map(id => [id,item])));
+const exercises = [...levels.flatMap(level => lessons.filter(item => item.level === level)),
+  ...lessons.filter(item => !levels.includes(item.level)), ...labEntries].map(item => {
+    const sourceTitles = (item.sourceIds || []).map(id => sourceById.get(id)?.title).filter(Boolean);
+    return sourceTitles.length ? {...item,searchNames:[...(item.searchNames || []),...sourceTitles]} : item;
+  });
+
+function atlasRow(title, href, detail, description) {
+  const body = el("div",{},el("small",{},detail),link(title,href,"result-title"),description);
+  return el("article",{class:"result-row"},body,
+    el("a",{href,class:"go-icon","aria-label":title},arrow()));
 }
+
+function libraryRow(item) {
+  const sample = el("p",{class:"atlas-sample",hidden:""});
+  const language = lang;
+  const row = atlasRow(local(item.title),item.url,local(item.trackTitle),sample);
+  if (!item.title[lang]) row.querySelector("small").append(" · "+t("legacyDe"));
+  if (item.variant?.url) row.firstChild.append(link(t("original"),item.variant.url,"variant"));
+  readingPreview(item,language).then(preview => {
+    if (!preview?.text || !sample.isConnected) return;
+    if (preview.lang !== language) sample.append(el("small",{},label("legacyDe",language)+" · "));
+    const excerpt = preview.caption === "samplePassage" && preview.text.length > 180
+      ? preview.text.slice(0,180).replace(/\s+\S*$/u,"")+"…" : preview.text;
+    sample.append(el("span",{},label(preview.caption,language)+" · "),el("span",{lang:preview.lang,dir:"auto"},excerpt));
+    sample.hidden = false;
+  }).catch(() => { /* The full lesson handles retry when a reading pack is unavailable. */ });
+  return row;
+}
+
 function atlas() {
-  const input=el("input",{type:"search",value:search,placeholder:t("search"),"aria-label":t("search")});
-  const result=el("div",{id:"atlas-results"});
-  const tabs=el("div",{class:"tabs",role:"group","aria-label":t("atlas")});
-  const next=lessons.find(item=>progressOf(item)<item.questions.length) ?? lessons[0];
-  const explore=el("details",{class:"atlas-explore"});
-  explore.open=Boolean(route()[1] || search.trim());
+  const courses = QUEST_TRACK_IDS.map(id => getQuestCampaign(id,lang));
+  const observation = {id:"beobachtung",title:courseText("title",lang),outcome:courseText("intro",lang)};
+  const courseRows = [...courses,observation].map(course => ({
+    ...course, title:{[lang]:course.title},intro:{[lang]:course.outcome},url:"#course/"+course.id,
+    searchNames:(course.stages || []).flatMap(stage => [stage.title,...stage.steps.map(step=>step.title)].map(title=>({[lang]:title})))
+  }));
+  const withFormat = (rows,format) => rows.map(item=>({item,format}));
+  const kinds = {
+    courses:withFormat(courseRows,"courses"), game:withFormat(exercises,"game"),
+    library:withFormat(orderedReadings,"library"), workshop:withFormat(workshops,"workshop")
+  };
+  // Source links are alternative ways into the same activities.
+  const all = [...kinds.courses,...kinds.game,...kinds.library,...withFormat(localWorkshops,"workshop")];
+  const input = el("input",{type:"search",value:search,placeholder:t("search"),"aria-label":t("search")});
+  const result = el("div",{id:"atlas-results"});
+  const format = el("select",{"data-atlas-format":""},["all",...Object.keys(kinds)].map(key=>
+    el("option",{value:key},key==="all"?t("allFormats"):t(key))));
+  const field = el("select",{"data-atlas-track":""},el("option",{value:""},t("allFields")),
+    readingSubjects.map(group => el("optgroup",{label:local(group.title)},
+      group.tracks.map(([id,title])=>el("option",{value:id},local(title))))));
+  const fieldLabel = el("label",{},t("field"),field);
+  const filters = el("div",{class:"atlas-filters"},el("label",{},t("formats"),format),fieldLabel);
+  const explore = el("details",{class:"atlas-explore"});
+  explore.open = Boolean(route()[1] || search.trim());
+  format.value = selectedTab;
+  field.value = trackFilter;
+
   function draw() {
-    tabs.replaceChildren(...["game","library","workshop"].map(key=>{
-      const b=button(t(key),()=>{trackFilter="";selectedTab=key;limit=4;history.replaceState(null,"","#atlas/"+key);draw();tabs.querySelector("[aria-pressed=true]")?.focus({preventScroll:true});},"tab");
-      b.setAttribute("aria-pressed",String(key===selectedTab));return b;
-    }));
-    const rows=selectedTab==="game"?[...lessons,...labEntries]:selectedTab==="library"?(trackFilter?library.filter(x=>x.track===trackFilter):library):workshops;
-    const token=search.trim().normalize("NFKC").toLocaleLowerCase(lang);
-    const matches=rows.filter(item=>searchMatches(item,token,lang));
-    const show=matches.slice(0,limit);
+    fieldLabel.hidden = selectedTab !== "library";
+    const rows = selectedTab === "all" ? all : kinds[selectedTab];
+    const seenEditions = new Set();
+    const matches = rows.filter(({item}) => {
+      if ((trackFilter && item.track !== trackFilter) || !searchMatches(item,search,lang)) return false;
+      // Some old lesson IDs lead to the exact same authored replacement. Match the ID
+      // before grouping so historical links, per-track browsing and ID searches still work.
+      if (!item.replacement) return true;
+      if (seenEditions.has(item.replacement)) return false;
+      seenEditions.add(item.replacement);
+      return true;
+    });
+    const show = matches.slice(0,limit);
     result.replaceChildren(el("p",{class:"result-count",role:"status"},number(matches.length)+" "+t("results")));
-    if(trackFilter)result.prepend(button(local(library.find(x=>x.track===trackFilter)?.trackTitle)+" ×",()=>go("atlas/library"),"tab"));
-    if(!matches.length){result.append(el("p",{},t("nothing")));return;}
-    if(selectedTab==="game") result.append(el("div",{class:"cards"},show.map(item=>item.tool?link([local(item.title),arrow()],"#room/"+item.id,"lesson-card world-lab"):card(item))));
-    else if(selectedTab==="library") result.append(el("div",{class:"list"},show.map(libraryRow)));
-    else {
-      result.append(el("p",{class:"subtle"},t("availability")),el("div",{class:"list"},show.map(item=>{
-        const url=localWorkshops.includes(item) ? "#workshop/"+item.id : resolveResource(item.url);
-        const first=el("div",{},el("small",{},t("langOrig")+" · "+item.language),link(local(item.title),url,"result-title"));
-        return el("article",{class:"result-row"},first,link(arrow(),url,"go-icon"));
-      })));
-    }
-    if(matches.length>limit)result.append(button(t("more"),()=>{const old=limit;limit+=6;draw();result.querySelectorAll(".result-title")[old]?.focus({preventScroll:true});},"button simple more"));
-    for(const a of result.querySelectorAll(".go-icon")) a.setAttribute("aria-label",a.parentElement.querySelector(".result-title")?.textContent||t("atlas"));
+    if (!matches.length) { result.append(el("p",{},t("nothing"))); return; }
+    result.append(el("div",{class:"list"},show.map(({item,format}) => {
+      if (format === "library") return libraryRow(item);
+      if (format === "workshop") {
+        const url = localWorkshops.includes(item) ? "#workshop/"+item.id : resolveResource(item.url);
+        const exercise = exerciseBySource.get(item.id);
+        const title = local(exercise?.title || item.title);
+        const detail = item.kind === "curriculum" ? t("library") : t(format);
+        const source = exercise ? el("p",{},t("source")+" · "+local(item.title)) : null;
+        return atlasRow(title,url,detail+" · "+t("langOrig")+" · "+item.language,source);
+      }
+      const desc = local(item.topic === "research" ? item.questions[0]?.prompt : item.intro);
+      const details = [t(format)];
+      if (item.level) details.push(t(item.level));
+      if (item.questions?.length) {
+        const done = progressOf(item);
+        details.push(done ? number(done)+" / "+number(item.questions.length)+" "+t("solved") : number(item.questions.length)+" "+t("questions"));
+      }
+      return atlasRow(local(item.title),item.url || "#room/"+encodeURIComponent(item.id),details.join(" · "),desc ? el("p",{},desc) : null);
+    })));
+    if (matches.length > limit) result.append(button(t("more"),() => {
+      const shown = limit; limit += 6; draw();
+      result.querySelectorAll(".result-title")[shown]?.focus({preventScroll:true});
+    },"button simple more"));
   }
-  input.addEventListener("input",()=>{search=input.value;limit=4;draw();});
-  explore.append(el("summary",{},word(["Alle Lernwege entdecken","Explore all learning paths","استكشف جميع مسارات التعلّم","Все учебные пути"],lang)),
-    el("div",{class:"atlas-explore-body"},fieldLinks(),el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),tabs,result));
-  main.append(el("section",{class:"section atlas"},el("p",{class:"eyeline dark"},t("tag")),el("h1",{},t("atlas")),
-    el("p",{class:"atlas-next-label"},word(["Dein nächster Schritt","Your next step","خطوتك التالية","Твой следующий шаг"],lang)),
-    el("div",{class:"atlas-next"},card(next)),explore));
+  function selectFormat() {
+    selectedTab = format.value;
+    trackFilter = selectedTab === "library" ? field.value : "";
+    if (!trackFilter) field.value = "";
+    limit = 4;
+    history.replaceState(null,"","#atlas/"+selectedTab+(trackFilter ? "/"+encodeURIComponent(trackFilter) : ""));
+    draw();
+  }
+  format.addEventListener("change",selectFormat);
+  field.addEventListener("change",selectFormat);
+  input.addEventListener("input",() => { search=input.value; limit=4; draw(); });
+  explore.append(el("summary",{},t("allFormats")),
+    el("div",{class:"atlas-explore-body"},el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),filters,result,fieldLinks()));
+  const unfinished = courses.filter(course => profile.questProgress(course.id).answers.length <
+    course.stages.reduce((n,stage)=>n+stage.steps.length,0));
+  const next = unfinished.find(course => profile.questProgress(course.id).answers.length) || unfinished[0];
+  const section = el("section",{class:"section atlas"},el("h1",{},t("atlas")));
+  if (next && !explore.open) section.append(el("p",{class:"atlas-next-label"},word(["Dein nächster Kurs","Your next course","دورتك التالية","Твой следующий курс"],lang)),
+    el("div",{class:"atlas-next"},link([el("h2",{},next.title),el("p",{},next.outcome),arrow()],"#course/"+next.id,"lesson-card")));
+  section.append(explore);
+  main.append(section);
   draw();
 }
 const profileGlyphs=["🪐","🦊","🦉","🐋","⭐","🍃","🌙","🤖"];
@@ -414,14 +473,14 @@ function profileView() {
       if(!walletHint.isConnected)walletPanel.append(walletHint,walletList);
     };
     copy.append(status,walletTrigger,walletPanel);
-    copy.append(el("p",{},pt("local")),link(pt("guestPlay"),"#room/"+encodeURIComponent(lessons[0].id),"text-link"));
+    copy.append(el("p",{},pt("local")),link(pt("guestPlay"),"#course","text-link"));
     if(walletChooserOpen)discoverWallets();
   }else if(needsCharacter){
     copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("new")),el("p",{},pt("newIntro")),status);
   }else{
     const identity=el("div",{class:"profile-identity"},profilePortrait(state.identity),el("h2",{},state.identity.alias));
     const actions=el("div",{class:"profile-wallet-list"},
-      link(pt("enter"),"#room/"+encodeURIComponent(lessons[0].id),"profile-wallet-choice"),
+      link(pt("enter"),"#course","profile-wallet-choice"),
       button(pt("edit"),()=>{editorDisclosure.open=true;editorDisclosure.querySelector("summary")?.focus();},"button simple"),
       button(pt("change"),()=>{walletChooserOpen=false;profile.disconnect();toast="";},"button simple"));
     copy.append(el("p",{class:"eyeline"},pt("signed")),el("h1",{},pt("returning")),identity,actions,el("p",{},pt("local")),status);
@@ -434,7 +493,7 @@ function profileView() {
     if(state.kind==="wallet")panel.append(editorDisclosure);
   }
   const disposeCard=mountProfileCard(cardHost,profile,lang,{legacyIds:libraryIds,validIds,
-    onComplete:()=>needsCharacter?go("room/"+encodeURIComponent(lessons[0].id)):render(false),
+    onComplete:()=>needsCharacter?go("course"):render(false),
     onImported:()=>render(false)});
   main.append(panel);
   if(state.kind==="guest")walletChoicesUpdate?.();
@@ -464,20 +523,26 @@ function profileView() {
   }
   disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeCard?.();disposeNotebook?.();};
 }
-function render(focus=false) {
+let renderVersion = 0;
+async function render(focus=false) {
+  const version = ++renderVersion;
   disposeView?.();
   disposeView=null;
   const [page,id,sub] = route();
   const fromRoom = view==="room";
   if(view==="profile" && page!=="profile")walletChooserOpen=false;
   view=page||"home";
+  const inQuestRoom=view==="course" && (QUEST_TRACK_IDS.includes(id) || id==="beobachtung");
+  document.body.classList.toggle("in-quest-room",inQuestRoom);
+  document.body.classList.toggle("on-quest-deck", view==="home" || (view==="course" && !id) || inQuestRoom);
   setChrome();
   const entry = view==="play" ? lessons.find(item=>item.id===id) :
     view==="read" ? library.find(item=>item.id===id) :
     view==="lab" ? labEntries.find(item=>item.id===id) :
     view==="workshop" ? localWorkshops.find(item=>item.id===id) : null;
   const roomEntry=view==="room" && [...labEntries,...lessons,...library].find(item=>item.id===id);
-  const key=(entry||roomEntry) && JSON.stringify([id,lang,profile.snapshot().kind]);
+  const account=profile.snapshot();
+  const key=(entry||roomEntry) && JSON.stringify([id,lang,account.kind,account.identity.id]);
   if (!key || key!==sessionKey) {
     roomController?.();roomController=null;
     disposeDesk?.();disposeDesk=null;
@@ -486,9 +551,28 @@ function render(focus=false) {
     main.replaceChildren();
   }
   if(view==="atlas") {
-    selectedTab=["game","library","workshop"].includes(id)?id:"game";
+    selectedTab=["courses","game","library","workshop"].includes(id)?id:"all";
     trackFilter=selectedTab==="library"&&library.some(x=>x.track===sub)?sub:"";
     atlas();
+  }
+  else if(view==="course"){
+    const practice = QUEST_TRACK_IDS.includes(id);
+    if (practice || ["files","chapter","beobachtung"].includes(id)) {
+      let mount;
+      try {
+        mount = practice ? (await import("./quest-room.mjs")).mountQuestRoom
+          : (await import("./course-room.mjs")).mountCourse;
+      } catch {
+        if (version !== renderVersion) return;
+        document.body.classList.remove("in-quest-room","on-quest-deck");
+        main.replaceChildren(el("h1",{},t("courseLoadError")),
+          button(t("courseReload"),()=>window.location.reload()),link(t("profile"),"#profile","text-link"));
+        if (focus) headingFocus();
+        return;
+      }
+      if (version !== renderVersion) return;
+      disposeView = mount(main,{el,button,link,lang,track:id,section:id,profile,library});
+    } else home();
   }
   else if(view==="world")subjectPage(id);
   else if(view==="play"||view==="read"||view==="workshop"||view==="lab"){
@@ -510,7 +594,7 @@ function render(focus=false) {
       if(view==="workshop"){
         classroom.content.append(el("h1",{class:"workshop-title"},local(entry.title)),
           el("iframe",{src:entry.url,title:local(entry.title),class:"workshop-window",referrerpolicy:"no-referrer"}));
-      }else if(view==="read")readLesson(classroom.content,entry,sub,{el,button,link,t,local,lang,profile,focus});
+      }else if(view==="read")disposeDesk=mountQuestReader(classroom.content,entry,sub,{el,button,link,t,local,lang,profile,focus});
       else if(view==="lab")openWorkbench(classroom.content,entry);
       else game(classroom.content,entry);
     }else main.append(el("h1",{},t("unknown")),link(t("openAtlas"),"#atlas","button"));
@@ -538,9 +622,13 @@ chooser.addEventListener("change",()=>{
   const url=new URL(location.href);url.searchParams.set("lang",lang);history.replaceState(null,"",url);toast="";render(false);
 });
 let previousKind=profile.snapshot().kind;
+let previousProfileId=profile.snapshot().identity.id;
 profile.subscribe(state=>{
   profileEpoch++;
-  if(previousKind!==state.kind){previousKind=state.kind;round=null;toast="";if(!busy)render(false);}
+  const changed=previousKind!==state.kind || previousProfileId!==state.identity.id;
+  previousKind=state.kind;
+  previousProfileId=state.identity.id;
+  if(changed){round=null;toast="";if(!busy)render(false);}
 });
 window.addEventListener("hashchange",()=>{toast="";limit=4;render(true);});
 window.addEventListener("pageshow",e=>{if(e.persisted)render(false);});

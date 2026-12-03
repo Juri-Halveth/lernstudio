@@ -7,7 +7,7 @@ const controls = {
   ar: ["العودة إلى الغرفة", "تكبير الشاشة", "تصغير الشاشة", "شاشة الدرس"],
   ru: ["Вернуться в класс", "Увеличить экран", "Уменьшить экран", "Учебный экран"],
 };
-const missionLabel={de:"Dein Auftrag",en:"Your mission",ar:"مهمتك",ru:"Твоё задание"};
+const missionLabel={de:"Deine Aufgabe",en:"Your task",ar:"مهمتك",ru:"Твоё задание"};
 const libraryLabel={de:"Zur Bibliothek",en:"Back to library",ar:"العودة إلى المكتبة",ru:"В библиотеку"};
 
 function practiceTerminal(el, lang) {
@@ -49,8 +49,8 @@ export function mountClassroom(host, { entry, lang, title, mode, profile, el, ap
   const notebook = el("aside", {class:"lesson-notebook",tabindex:"-1"});
   if(!isWorkshop){
     const [openHeft,backToTask]={
-      de:["Zum Heft","Zur Aufgabe"],en:["Go to notebook","Back to task"],
-      ar:["إلى الدفتر","إلى المهمة"],ru:["К тетради","К заданию"]
+      de:["Notizen öffnen","Zur Aufgabe"],en:["Open notes","Back to task"],
+      ar:["افتح الملاحظات","عُد إلى المهمة"],ru:["Открыть заметки","К заданию"]
     }[lang];
     const bookLink=el("button",{type:"button",class:"mobile-desk-jump"},openHeft);
     const taskLink=el("button",{type:"button",class:"mobile-desk-jump"},backToTask);

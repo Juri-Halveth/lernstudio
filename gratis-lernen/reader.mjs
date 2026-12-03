@@ -13,7 +13,7 @@ const rows={
   edition:["Lernfassung lesen","Read learning edition","قراءة النسخة التعليمية","Читать учебную версию"],
   complete:["Lektion abschließen","Complete lesson","إكمال الدرس","Завершить урок"],
   done:["Lektion abgeschlossen","Lesson complete","اكتمل الدرس","Урок пройден"],
-  lock:["Beantworte zuerst die eingeblendeten Fragen.","Answer the questions above first.","أجب عن الأسئلة المعروضة أولًا.","Сначала ответь на вопросы выше."],
+  lock:["Löse die offenen Aufgaben in dieser Lektion.","Finish the remaining tasks in this lesson.","أكمل المهام المتبقية في هذا الدرس.","Выполни оставшиеся задания этого урока."],
   pending:["Lektion wird geladen …","Loading lesson …","جارٍ تحميل الدرس …","Загружаем урок …"],
   fail:["Die Lektion konnte nicht geladen werden.","The lesson could not be loaded.","تعذّر تحميل الدرس.","Не удалось загрузить урок."],
   retry:["Erneut versuchen","Try again","إعادة المحاولة","Повторить"],
@@ -40,7 +40,30 @@ async function load(track){
   }
   return packs.get(track);
 }
-export function readLesson(container,entry,variant,{el,button,link,t,local,lang,profile,focus}){
+function translatedPart(term, lang, id) {
+  return {de:term[0],en:term[1],ru:term[2],ar:arabicTextByLesson[id]?.[term[0]] ?? arabicText[term[0]]}[lang];
+}
+
+// Preview the same edition and wording that open in the classroom.
+export async function readingPreview(entry, lang) {
+  const adaptation = replacementFor(entry.id);
+  if (adaptation) return {text:adaptation.questions[0].prompt[lang],lang,caption:"sampleQuestion"};
+  const edition = lang === "ar" && arabicEditions[entry.id];
+  if (edition) {
+    const question = edition.sections.find(section => section.question)?.question;
+    return question ? {text:question,lang,caption:"sampleQuestion"} : {text:edition.intro,lang,caption:"samplePassage"};
+  }
+  const pack = await load(entry.track);
+  const blocks = pack.entries[entry.id] || [];
+  const question = blocks.find(block => block.question)?.question;
+  const parts = question || blocks.find(block => block.check?.length)?.check[0] || blocks.find(block => block.text?.length)?.text;
+  if (!parts) return null;
+  // Use one complete language for the excerpt when a translation is partial.
+  const language = parts.some(p => typeof p === "number" && !translatedPart(pack.words[p],lang,entry.id)) ? "de" : lang;
+  const text = parts.map(p => typeof p === "number" ? translatedPart(pack.words[p],language,entry.id) : p.code ?? p.literal ?? p).join(" ").trim();
+  return {lang:language,text,caption:question ? "sampleQuestion" : "samplePassage"};
+}
+export function readLesson(container,entry,variant,{el,button,link,t,local,lang,profile,focus,projection}){
   const L=key=>rows[key][["de","en","ar","ru"].indexOf(lang)];
   const replacement=replacementFor(entry.id);
   const original=variant==="portal"&&entry.variant;
@@ -84,26 +107,28 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       blocks=[...blocks.slice(0,position),{pythonPractice:true},...blocks.slice(position)];
     }
     const parts=(values,wrap="span")=>{
-      const node=el(wrap,{});
+      const node=el(wrap,de?{lang:"de",dir:"ltr"}:{dir:"auto"});
       values.forEach((v,i)=>{
         if(v==="\n"){node.append(el("br",{}));return;}
         if(i>0&&values[i-1]!=="\n")node.append(" ");
         if(typeof v==="object"){node.append(v.code!==undefined?el("code",{dir:"ltr"},v.code):v.literal);return;}
         const term=words[v];if(!term)return;
         const locale=de?"de":lang;
-        const value={de:term[0],en:term[1],ru:term[2],ar:arabicTextByLesson[entry.id]?.[term[0]]??arabicText[term[0]]}[locale];
+        const value=translatedPart(term,locale,entry.id);
         node.append(el("span",value?{}:{lang:"de",dir:"auto"},value||term[0]));
       });
       return node;
     };
     const skill=entry.id==="matheanfassen-1-2"?"parabola-v1":null;
     const passed=new Set();
-    const required=blocks.flatMap((b,i)=>b.question||b.pythonPractice||b.plot?.challenge||b.plot?.transfer?[i]:[]);
+    const pages=projection ? projection.pages(blocks,words) : blocks.map((block,sourceIndex)=>({block,sourceIndex}));
+    const required=pages.flatMap(({block:b},i)=>b.question||b.pythonPractice||b.plot?.challenge||b.plot?.transfer?[i]:[]);
     const readingOnly=required.length===0;
     const steps=[];
     let jumpOpen;
+    let updateNavigation=()=>{};
     let activeContext=()=>({task:local(entry.title),attempt:""});
-    let hasContext=false;
+    const contexts=new Map();
     const lessonKey="read/"+entry.id;
     function done(){
       const state=profile.snapshot();
@@ -129,12 +154,12 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     function refresh(){
       const ready=required.every(i=>passed.has(i)), earned=done();
       finish.disabled=issuing||earned||!ready;finish.textContent=earned?L(readingOnly?"readDone":"done"):L(readingOnly?"readComplete":"complete");
-      msg.textContent=earned||ready?"":blocks.some(b=>b.plot)?
-        word(["Schließe die Aufgaben an der Werkbank ab.","Complete the workbench tasks.","أكمل مهام طاولة العمل.","Выполните задания в мастерской."],lang):L("lock");
+      msg.textContent=earned||ready?"":L("lock");
       if(jumpOpen)jumpOpen.hidden=stepIndex!==steps.length-1||ready||earned;
+      updateNavigation();
     }
     refresh();
-    const h=el("h1",{tabindex:"-1"},de?entry.title.de:local(entry.title));
+    const h=el("h1",{tabindex:"-1",lang:de?"de":lang,dir:"auto"},de?entry.title.de:local(entry.title));
     root.classList.add("lesson-flow");
     root.replaceChildren(link("← "+t("library"),"#atlas/library","back"),el("p",{class:"eyeline dark"},local(entry.trackTitle)+" · "+flavour),h);
     if(!replacement&&lang!=="de"){
@@ -144,21 +169,29 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     }
     const savedChecks=new Set(profile.snapshot().checklist[lessonKey]?.checks||[]);
     const editionId=original?"portal":ar?"arabic":"standard";
+    const marker=i=>"read-view-v1-"+editionId+"-"+entry.revision+"-"+i;
+    const known=new Set([0]);
+    let frontier=0;
+    if(projection){
+      while(frontier+1<pages.length && profile.readingPageVisited(lessonKey,marker(frontier+1)))known.add(++frontier);
+    }
     const stage=el("div",{class:"lesson-stage"});
     root.append(stage);
     const stepName=block=>L(block.plot||block.pythonPractice?"explore":block.question?"decide":block.sample?"example":block.check?"note":"observed");
-    function actionContext(node,getter){
-      if(!hasContext){activeContext=getter;hasContext=true;}
+    function actionContext(step,node,getter){
+      contexts.set(step,getter);
       node.addEventListener("focusin",()=>{activeContext=getter;});
       node.addEventListener("pointerdown",()=>{activeContext=getter;});
     }
-    for(const [blockIndex,block] of blocks.entries()){
+    for(const [blockIndex,{block,sourceIndex}] of pages.entries()){
       const step=el("section",{class:"lesson-step",tabindex:"-1","data-step":String(blockIndex)});
+      step.dataset.sourceBlock=String(sourceIndex);
       step.append(el("p",{class:"lesson-step-kind"},stepName(block)));
       steps.push(step);stage.append(step);
       if(block.text)step.append(parts(block.text,"p"));
       else if(block.pythonPractice){
         const key="python/py-0-1-v1", saved=profile.getAttempt(key);
+        if(saved)known.add(blockIndex);
         if(saved?.passed)passed.add(blockIndex);
         const slot=el("div",{class:"python-slot"});step.append(slot);
         mountPythonDesk(slot,{lang,initialSource:saved?.source,initialPassed:saved?.passed,onStatus:status=>{
@@ -176,23 +209,25 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
           }
           refresh();
         }});
-        actionContext(slot,()=>({task:local(entry.title),attempt:slot.querySelector(".python-desk-editor")?.value||""}));
+        actionContext(step,slot,()=>({task:local(entry.title),attempt:slot.querySelector(".python-desk-editor")?.value||""}));
       }
       else if(block.plot){
         const slot=el("section",{class:"plot-slot"});
         step.append(slot);
         const key="plot/"+entry.id+"-"+block.plot.id+"-v1";
+        if(profile.getAttempt(key))known.add(blockIndex);
         const get=mountPlot(slot,block.plot,{lang,read:()=>profile.getAttempt(key),write:value=>profile.saveAttempt(key,value),
           onStatus:ok=>{if(ok)passed.add(blockIndex);else passed.delete(blockIndex);refresh();}});
-        actionContext(slot,get);
+        actionContext(step,slot,get);
       }
       else if(block.sample)step.append(el("div",{class:"sample"},el("small",{},L("code")),el("pre",{dir:"ltr"},el("code",{},block.sample))));
       else if(block.check){
         const list=el("div",{class:"checklist"});
         block.check.forEach((field,index)=>{
-          const itemId=editionId+"-"+blockIndex+"-"+index;
+          const itemId=editionId+"-"+sourceIndex+"-"+index;
           const check=el("input",{type:"checkbox"});
           check.checked=savedChecks.has(itemId);
+          if(check.checked)known.add(blockIndex);
           check.addEventListener("change",()=>profile.setItemChecked(lessonKey,itemId,check.checked));
           list.append(el("label",{},check,parts(field)));
         });
@@ -200,12 +235,14 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       }
       else if(block.question){
         const group=el("div",{class:"reader-quiz"}), feedback=el("div",{"aria-live":"polite"}), buttons=[];
-        const key="quiz/"+entry.id+"-"+blockIndex+(editionId==="standard"?"":"-"+editionId)+"-v1";
-        const attempt=profile.getAttempt(key)||{wrong:[],answer:null};
+        const key="quiz/"+entry.id+"-"+sourceIndex+(editionId==="standard"?"":"-"+editionId)+"-v1";
+        const saved=profile.getAttempt(key);
+        if(saved)known.add(blockIndex);
+        const attempt=saved||{wrong:[],answer:null};
         const answered=()=>attempt.answer===block.correct;
         const getter=()=>({task:parts(block.question).textContent,attempt:[...attempt.wrong,...(answered()?[attempt.answer]:[])]
           .filter(i=>block.choices[i]).map(i=>parts(block.choices[i]).textContent).join(" · ")});
-        actionContext(group,getter);
+        actionContext(step,group,getter);
         group.append(parts(block.question,"h2"));
         function paint(){
           buttons.forEach((b,i)=>{b.disabled=answered()||attempt.wrong.includes(i);b.classList.toggle("right",answered()&&i===block.correct);});
@@ -226,24 +263,50 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     }
     const counter=el("span",{class:"lesson-step-count",role:"status"});
     const previous=button(L("previous"),()=>showStep(stepIndex-1),"button simple");
-    const next=button(L("next"),()=>showStep(stepIndex+1),"button violet");
+    const next=button(L("next"),()=>{
+      if(!canAdvance())return;
+      const index=stepIndex+1;
+      if(projection && index===frontier+1){
+        profile.readingPageVisited(lessonKey,marker(index),true);
+        frontier=index;known.add(index);
+      }
+      showStep(index);
+    },"button violet");
     jumpOpen=button(L("openTask"),()=>showStep(required.find(i=>!passed.has(i))??0),"button simple");
     const nav=el("nav",{class:"lesson-step-nav","aria-label":L("step")},previous,counter,next,finish,jumpOpen);
     root.append(nav,msg);
+    const selectStation=projection?.navigation({el,nav,counter,steps,go:showStep,lang});
+    function canVisit(i){return !projection||done()||known.has(i);}
+    function canAdvance(){
+      if(stepIndex+1>=steps.length)return false;
+      if(!projection||done())return true;
+      if(required.includes(stepIndex)&&!passed.has(stepIndex))return false;
+      if(canVisit(stepIndex+1))return true;
+      return stepIndex===frontier && required.every(i=>i>stepIndex||passed.has(i));
+    }
+    updateNavigation=()=>{
+      selectStation?.(stepIndex,steps.flatMap((_,i)=>canVisit(i)?[i]:[]));
+      next.disabled=!canAdvance();
+      const locked=Boolean(projection) && required.includes(stepIndex) && !passed.has(stepIndex) && !done();
+      msg.hidden=stepIndex!==steps.length-1 && !locked;
+    };
     function showStep(index,moveFocus=true){
-      stepIndex=Math.max(0,Math.min(index,steps.length-1));
+      const target=Math.max(0,Math.min(index,steps.length-1));
+      if(!Number.isInteger(target)||!canVisit(target))return;
+      stepIndex=target;
       steps.forEach((step,i)=>{step.hidden=i!==stepIndex;});
+      const active=steps[stepIndex];
+      activeContext=contexts.get(active)??(()=>({task:active.children[1]?.textContent||local(entry.title),attempt:""}));
       counter.textContent=L("step")+" "+(stepIndex+1)+" / "+steps.length;
       previous.disabled=stepIndex===0;
       next.hidden=stepIndex===steps.length-1;
       finish.hidden=stepIndex!==steps.length-1;
       jumpOpen.hidden=stepIndex!==steps.length-1||required.every(i=>passed.has(i))||done();
-      msg.hidden=stepIndex!==steps.length-1;
+      updateNavigation();
       stage.scrollTop=0;
       if(moveFocus)steps[stepIndex]?.focus({preventScroll:true});
     }
-    refresh();showStep(stepIndex,false);
-    if(!hasContext)activeContext=()=>({task:root.querySelector("p:not(.eyeline):not([role])")?.textContent||local(entry.title),attempt:""});
+    refresh();showStep(projection?frontier:stepIndex,false);
     mountCopy(root,{lang,goal:local(entry.title),getContext:()=>activeContext()});
     if(focus)h.focus({preventScroll:true});
   }

@@ -4,7 +4,7 @@
 
 # Lernstudio – interaktiv lernen und eigene Lernwege entdecken
 
-Deutsch, English, العربية und Русский. In der begehbaren Schleuse steuerst du mit zwei Schaltern einen Lüfter, eine Lampe und das Innentor. Der Lernatlas führt zu weiteren Übungen. Als Gast kannst du sofort starten. Ein optionales Wallet-Profil wird per Signatur geöffnet. Dein Lernfortschritt liegt auf deinem Gerät.
+Deutsch, English, العربية und Русский. Im Computerraum schreibst und speicherst du deine erste Notiz. Im Bash-Kurs arbeitest du mit Befehlen und Dateien. In Fusion zählst du Pflanzen und vergleichst Versuche. Weitere Themen findest du im Lernatlas. Als Gast kannst du sofort starten. Ein optionales Wallet-Profil wird per Signatur geöffnet. Dein Lernfortschritt liegt auf deinem Gerät.
 
 [**Lernstudio direkt öffnen**](https://gratis-lernen.de/) · [Lokal starten](#lokal-starten) · [Quellcode](https://github.com/Juri-Halveth/lernstudio/tree/main)
 

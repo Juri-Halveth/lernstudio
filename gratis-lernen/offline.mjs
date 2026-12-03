@@ -13,6 +13,40 @@ const words={
 };
 const langIndex={de:0,en:1,ar:2,ru:3};
 const base=new URL("./",import.meta.url);
+
+// Navigating to ../ath can leave a Pages worker's scope. Fetch from the
+// controlled document so the installed edition can supply its verified bytes.
+export function learningFileLink(anchor){
+  const doc=anchor.ownerDocument,win=doc.defaultView;
+  let preview;
+  anchor.addEventListener("click",async event=>{
+    const worker=win.navigator.serviceWorker?.controller;
+    if(!worker||!new URL(worker.scriptURL).pathname.endsWith("/offline-worker.js")||
+        event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    try{
+      const response=await win.fetch(anchor.href,{mode:"same-origin",credentials:"omit"});
+      if(!response.ok)throw Error("Unavailable file");
+      if(!anchor.isConnected)return;
+      if(anchor.download){
+        const url=win.URL.createObjectURL(await response.blob());
+        const save=doc.createElement("a");
+        save.href=url;save.download=anchor.download;
+        doc.body.append(save);save.click();save.remove();
+        win.setTimeout(()=>win.URL.revokeObjectURL(url),2000);
+      }else{
+        const body=await response.text();
+        if(!preview){preview=doc.createElement("pre");preview.dir="auto";preview.tabIndex=-1;preview.style.whiteSpace="pre-wrap";anchor.after(preview);}
+        preview.textContent=body;preview.focus();
+      }
+    }catch{
+      if(!preview){preview=doc.createElement("p");preview.setAttribute("role","status");anchor.after(preview);}
+      preview.textContent=words.failed[langIndex[doc.documentElement.lang]??0];
+    }
+  });
+  return anchor;
+}
+
 export function mountOffline(host,lang){
   const d=host.ownerDocument,w=d.defaultView,l=k=>words[k][langIndex[lang]??0];
   const supported=w.isSecureContext&&w.navigator.serviceWorker&&w.caches&&w.crypto?.subtle;

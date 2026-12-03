@@ -1,0 +1,46 @@
+name: Alte ALL-INKL-Lerneditionen aufräumen
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: Alte, bytegenau archivierte Lerneditionen prüfen oder bereinigen
+        type: choice
+        required: true
+        default: plan
+        options:
+          - plan
+          - prune
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: lernstudio-domain
+  cancel-in-progress: false
+jobs:
+  maintenance:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: gratis-lernen.de
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Test release, rollback and extra-file boundaries
+        run: python3 werkzeug/test_prune_domain_editions.py
+      - name: Verify published recovery artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          python3 werkzeug/prune_domain_editions.py prepare "$RUNNER_TEMP/edition-recovery"
+      - name: Bind the active release and verify the release directories
+        env:
+          ACTION: ${{ inputs.action }}
+          GRATIS_FTPS_HOST: ${{ vars.GRATIS_FTPS_HOST }}
+          GRATIS_FTPS_DIRECTORY: ${{ vars.GRATIS_FTPS_DIRECTORY }}
+          GRATIS_FTPS_ACCOUNT_SCOPE: ${{ vars.GRATIS_FTPS_ACCOUNT_SCOPE }}
+          APACHE_BASELINE_SHA256: ${{ vars.APACHE_BASELINE_SHA256 }}
+          GRATIS_FTPS_LOGIN: ${{ secrets.GRATIS_FTPS_LOGIN }}
+          GRATIS_FTPS_PASSWORD: ${{ secrets.GRATIS_FTPS_PASSWORD }}
+        run: python3 -u werkzeug/prune_domain_editions.py "$ACTION" "$RUNNER_TEMP/edition-recovery"

@@ -1,0 +1,89 @@
+.qw-workshop,.qw-environment {min-width:0}
+.qw-environment {margin-block:8px 12px}
+.qw-garden,.qw-files,.qw-poster,.qw-rule.quest-scene {box-sizing:border-box;overflow:hidden;border:1px solid #536a64;border-radius:12px;background:#142b25;color:#eff8eb;line-height:1.35}
+.qw-garden,.qw-files,.qw-poster {padding:10px 12px}
+.qw-compare,.qw-crowds,.qw-shelf,.qw-growth {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qw-specimen,.qw-growth-day,.qw-crowd {display:grid;align-content:start;justify-items:center;min-width:0;gap:3px;text-align:center}
+.qw-specimen>span,.qw-crowd>span,.qw-growth-day>span {font-size:.77rem}
+.qw-apparatus {display:flex;align-items:end;justify-content:center;gap:4px;width:100%;max-width:234px;height:83px;margin:0 0 3px;border-bottom:5px solid #97714c;background:linear-gradient(to top,#926a41 0,#bb9565 3px,transparent 4px)}
+.qw-tool {position:relative;display:grid;place-items:end center;width:48px;height:75px;flex-shrink:0;box-sizing:border-box;padding:0 0 5px}
+.qw-tool-action {border:1px solid #788d71;border-radius:6px;color:#e3f3d9;background:#ffffff0b;cursor:pointer}
+.qw-tool-action:hover {background:#ffffff18}
+.qw-tool-action:disabled {opacity:.67}
+.qw-dose {position:absolute;inset:1px 0 auto;font:700 .65rem/1.3 var(--mono,monospace);text-align:center}
+.qw-lamp {display:block;position:relative;height:50px;width:5px;background:#a0a999;box-shadow:inset -2px 0 0 #536459}
+.qw-lamp::before {content:"";position:absolute;left:-9px;top:3px;width:24px;height:12px;border:1px solid #dece91;border-bottom:3px solid #ffe6a3;border-radius:80% 80% 25% 25%;background:linear-gradient(115deg,#cdac68,#876637)}
+.qw-lamp::after {content:"";position:absolute;top:17px;left:-13px;width:28px;height:29px;clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);background:linear-gradient(#ffdf904a,transparent)}
+.qw-cylinder {display:block;position:relative;width:24px;height:46px;box-sizing:border-box;overflow:hidden;border:2px solid #b1dbd7;border-top:0;border-radius:1px 1px 6px 6px;background:#203737}
+.qw-cylinder::after {content:"";position:absolute;inset:0 auto 0 2px;width:7px;background:repeating-linear-gradient(to top,#e2f5ee 0 1px,transparent 1px 9px)}
+.qw-liquid {display:block;position:absolute;inset:auto 0 0;background:#58b7d1;border-top:2px solid #b2f3ff;box-sizing:border-box}
+.qw-smallplant {display:grid;justify-items:center;align-content:end;width:40px;height:50px;margin-bottom:3px}
+.qw-pot {width:38px;height:21px;display:block;border-top:4px solid #f5ac79;background:linear-gradient(100deg,#a84f39,#cc7c50 52%,#925038);clip-path:polygon(0 0,100% 0,86% 100%,15% 100%)}
+.qw-stem {position:relative;display:block;border-radius:3px 3px 0 0;width:4px;height:25px;background:#9bd08c}
+.qw-stem[hidden] {display:none}
+.qw-stem::before,.qw-stem::after {content:"";position:absolute;top:3px;width:13px;height:7px;border-radius:80% 6%;background:#a2d575;right:2px;transform:rotate(24deg);transform-origin:right}
+.qw-stem::after {top:0;right:auto;left:2px;background:#61b47b;transform:scaleX(-1) rotate(24deg);transform-origin:center}
+.qw-hours {display:flex;align-items:center;gap:2px;padding:2px 0}
+.qw-hours i {display:block;width:6px;height:7px;background:#35433e;border:1px solid #718276;border-radius:2px}
+.qw-hours i.lit {background:#f3c65d;border-color:#ffe29e}
+.qw-rule.quest-scene {display:grid;white-space:normal;padding:11px 12px 9px;margin:0;font:inherit}
+.qw-cutting {position:relative;height:28px;display:block}
+.qw-cutting i {position:absolute;left:25%;width:60%;height:7px;top:13px;border-radius:3px;background:linear-gradient(#c0e0a1 0%,#6b9b54 68%,#5f803f 100%)}
+.qw-cutting i::before,.qw-cutting i::after {content:"";position:absolute;top:-7px;left:30%;width:14px;height:8px;border-radius:90% 10%;background:#97c466;transform:rotate(-12deg)}
+.qw-cutting i::after {left:68%;top:6px;transform:rotate(30deg);background:#78a95e}
+.qw-growth,.qw-shelf {grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.qw-growth-day+.qw-growth-day {border-inline-start:1px solid #3b574d}
+.qw-plot,.qw-slot-stem {position:relative;display:block;width:min(64px,95%);height:84px;border-bottom:3px solid #bd8860;background:repeating-linear-gradient(to top,transparent 0 19px,#52675a 19px 20px)}
+.qw-plot .qw-stem,.qw-slot-stem .qw-stem {position:absolute;bottom:0;left:calc(50% - 2px)}
+.qw-reference {position:absolute;left:6%;right:6%;border-top:2px dashed #ffd17a}
+.qw-growth-day>span:last-child {color:#bce6a9}
+.qw-growth-day>span:nth-last-child(2) {color:#ffdc95}
+.qw-slot,.qw-files button.qw-entry,.qw-files button.qw-field {font:inherit;cursor:pointer;color:inherit}
+.qw-slot {display:grid;justify-items:center;min-width:0;border:1px solid #587765;border-radius:7px;background:#1a342c;padding:5px}
+.qw-slot[aria-pressed=true],.qw-field[aria-pressed=true] {outline:2px solid #a9ddd1;outline-offset:-2px}
+.qw-slot-stem {height:47px}
+.qw-trace,.qw-file-info {display:block;overflow-wrap:anywhere;white-space:pre-wrap;max-width:100%;margin-block:5px 0;font:500 .84rem/1.35 var(--mono,monospace)}
+.qw-people {display:grid;grid-template-columns:repeat(10,1fr);gap:3px;width:min(100%,118px);margin:2px 0}
+.qw-people i {position:relative;display:block;height:6px;background:#829188;border-radius:3px 3px 0 0;margin-top:3px}
+.qw-people i::before {content:"";display:block;width:4px;height:4px;border-radius:50%;background:inherit;position:absolute;top:-4px;left:calc(50% - 2px)}
+.qw-people i.joins {background:#ffcf74}
+.qw-people i.joins::after {content:"";display:block;background:inherit;width:3px;height:6px;position:absolute;top:-2px;left:0;transform:rotate(-30deg)}
+.qw-poster {max-width:28rem;margin-inline:auto;border:4px solid #946b49;border-radius:4px;color:#332c27;background:linear-gradient(130deg,#fff3cb,#efdfb3);box-shadow:0 3px 0 #593f30}
+.qw-poster strong {display:block;text-align:center;font-size:1.04rem;letter-spacing:.015em}
+.qw-poster ol {margin:4px 0 0;padding-inline-start:1.8rem}
+.qw-poster li {border-bottom:1px solid #af9a72;padding:2px 0;min-height:1.3em;overflow-wrap:anywhere}
+.qw-files {background:#12232e;border-color:#4b6a79}
+.qw-fs-title {display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;flex-wrap:wrap}
+.qw-fs-title strong {font-size:.93rem}
+.qw-fs-title span {font-size:.78rem;color:#c3d6e0}
+.qw-path {display:block;color:#a6e2d8;font:600 .85rem/1.4 var(--mono,monospace);margin-top:5px;overflow-wrap:anywhere}
+.qw-file-strip {display:flex;align-items:stretch;flex-wrap:wrap;gap:4px 7px;margin:5px 0}
+.qw-entry,.qw-field {display:flex;align-items:center;gap:6px;max-width:100%;border:1px solid #385764;border-radius:6px;padding:5px 8px;background:#1e3442;color:#edf6fb}
+.qw-entry bdi,.qw-field bdi {overflow-wrap:anywhere}
+.qw-entry {font-size:.83rem;min-height:28px}
+.qw-empty {color:#bfd1da;font-size:.86rem}
+.qw-folder-icon,.qw-page-icon {display:block;position:relative;flex:0 0 auto;background:#e8bc68;border-radius:2px;width:18px;height:12px;margin:4px 0 0}
+.qw-folder-icon::before {content:"";position:absolute;inset:-3px auto auto 0;border-radius:2px 2px 0 0;width:9px;height:4px;background:inherit}
+.qw-page-icon {width:13px;height:16px;margin-block:0;background:linear-gradient(135deg,#c8e8f7 0 72%,#9fb5bb 73% 100%)}
+.qw-page-icon::before {content:"";position:absolute;inset:4px 3px;background:repeating-linear-gradient(to bottom,#4b6874 0 1px,transparent 1px 3px)}
+.qw-file-info:empty {display:none}
+.qw-file-info {background:#0e1e28;color:#d4ede9;padding:5px 7px;border-inline-start:2px solid #779da9;max-height:6rem;overflow:auto}
+.qw-signal-card {display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;border-top:1px solid #49606a;padding-top:6px;margin-top:6px}
+.qw-signal-card>strong {font-size:.83rem}
+.qw-signal-card .qw-trace {flex-basis:100%}
+.qw-field {font-size:.82rem;min-height:27px}
+.qw-field code {color:#b4dcef}
+.qw-pulses {display:inline-flex;align-items:center;height:15px;direction:ltr}
+.qw-pulses i {background:#8ad9ce;width:4px;height:2px}
+.qw-pulses i.high {height:10px;border-inline:1px solid #548f87}
+.qw-workshop button:focus-visible {outline:3px solid #ffdc80;outline-offset:2px}
+@media(max-width:420px) {
+  .qw-garden,.qw-files {padding:7px}
+  .qw-apparatus {gap:0}
+  .qw-tool {width:39px}
+  .qw-smallplant {width:30px}
+  .qw-smallplant .qw-pot {width:30px}
+  .qw-hours {gap:1px}
+  .qw-growth-day>span,.qw-crowd>span {font-size:.71rem}
+  .qw-growth-day>strong,.qw-crowd>strong {font-size:.88rem}
+}

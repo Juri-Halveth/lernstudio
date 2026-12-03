@@ -1,0 +1,225 @@
+import assert from "node:assert/strict";
+import { execFileSync, spawn } from "node:child_process";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { createRequire } from "node:module";
+import { once } from "node:events";
+import { courseText } from "../gratis-lernen/course-copy.mjs";
+import { COURSE_STAGES } from "../gratis-lernen/catalog/course.mjs";
+import { getJourneyStages } from "../gratis-lernen/catalog/quests.mjs";
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const {staged,landed,checkFutureAbsent,watchDepartures,flightCount,checkNext} = require("./quest-journey-check.cjs");
+// Drive the visible instruments with the operations in each transfer prompt.
+const repeat=(part,count)=>Array(count).fill(part);
+const experiments={
+  "stage-01-b":["token-0","token-1","token-2","token-3"],
+  "stage-02-a":["remove","remove","remove","add"],
+  "stage-02-b":repeat("move",3),
+  "stage-03-a":repeat("deal",3),
+  "stage-03-b":[...repeat("a",7),...repeat("b",7)],
+  "stage-04-a":repeat("cut",3), "stage-04-b":["cut","cut","units"],
+  "stage-05-a":repeat("open",3), "stage-05-b":["saveA","saveB","readB"],
+  "stage-06-a":["lower","upper"], "stage-06-b":["E"],
+  "stage-07-a":["1","2","3"], "stage-07-b":["C"],
+  "stage-08-a":repeat("read",5), "stage-08-b":repeat("run",3),
+  "stage-09-a":["copy","measure"], "stage-09-b":["cmp","author"],
+  "stage-10-a":["31|PUBLIC","31|CLASS"], "stage-10-b":["verify","name","approve"],
+  "stage-11-a":["update","S"], "stage-11-b":["write","activate","restart","restore"],
+  "stage-12-a":repeat("scan",24), "stage-12-b":["check","control","change","restart","restore"]
+};
+const root = new URL("../", import.meta.url);
+const temporary = await mkdtemp(join(tmpdir(), "halveth-course-browser-"));
+const server = spawn(process.execPath, ["werkzeug/serve.js"], {cwd:root,windowsHide:true,stdio:["ignore","pipe","inherit"]});
+let browser;
+try {
+  const [message] = await once(server.stdout,"data");
+  const base = new URL("/gratis-lernen/", message.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]);
+  browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined, headless:true});
+  const lessons = COURSE_STAGES.flatMap(stage => stage.lessons);
+  const bash = process.env.BASH_BIN || "bash";
+  const state = join(temporary,"original.state").replaceAll("\\","/");
+  const note = join(temporary,"note.json").replaceAll("\\","/");
+  const original = ["ath/kursanfang/leviathan-klasse.sh","--state",state,"--no-animation","--no-color"];
+  execFileSync(bash, original, {cwd:root,input:"printf 'Hallo!\\n'\nq\n"});
+  execFileSync(bash, [...original,"--export",note], {cwd:root});
+  for (const [lang,width,scheme] of [["de",1280,"light"],["en",400,"dark"],["ar",360,"light"],["ru",380,"dark"]]) {
+    const context = await browser.newContext({viewport:{width,height:820},colorScheme:scheme,reducedMotion:"reduce"});
+    try {
+      const page = await context.newPage();
+      await watchDepartures(page);
+      const errors = [];
+      page.on("pageerror",err=>errors.push(err.message));
+      await page.goto(base + "?lang=" + lang + "#course/beobachtung");
+      const room = page.locator('.quest-room[data-track="beobachtung"]');
+      const panel = room.locator(".quest-console"), heading = panel.locator("h1");
+      const action = panel.locator(".quest-primary");
+      const titles = lessons.map(lesson=>courseText(lesson.id,lang));
+      const stages = getJourneyStages("beobachtung",lang);
+      const stageIds = COURSE_STAGES.flatMap(chapter =>
+        chapter.lessons.map(() => stages.find(stage => stage.chapters.includes(chapter.id)).id));
+      const launch = await staged(room,stages[0].title,titles.slice(1),lang);
+      assert.equal(await page.locator("html").getAttribute("dir"),lang==="ar"?"rtl":"ltr");
+      await launch.click();
+      await landed(room);
+      assert.equal(await flightCount(page),1);
+      assert.equal(await room.locator(".quest-station-link").count(),0);
+      await heading.focus();
+      await page.keyboard.press("ArrowLeft");
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await room.getAttribute("data-view"),"0");
+
+      async function manipulate(lesson) {
+        const bench=panel.locator('.observation-bench[data-model="'+lesson.id+'"]');
+        const state=bench.locator(".observation-model-board, .observation-model-output");
+        const snapshot=()=>state.evaluateAll(nodes=>nodes.map(node=>node.innerHTML));
+        const initial=await snapshot();
+        const reset=bench.locator(".observation-model-reset");
+        assert.equal(await reset.isDisabled(),true,lesson.id);
+        const first=bench.locator("button[data-part]:not(:disabled)").first();
+        await first.focus();
+        await page.keyboard.press("Enter");
+        assert.equal(await reset.isEnabled(),true,lesson.id);
+        assert.notDeepEqual(await snapshot(),initial,lesson.id);
+        assert.equal(await bench.evaluate(node => node.scrollWidth<=node.clientWidth+1),true,lesson.id+" layout "+lang);
+        if(process.env.QUEST_MODEL_SCREENSHOTS && lesson.id==="stage-03-b" && await room.getAttribute("data-view")==="2") {
+          await page.screenshot({path:join(process.env.QUEST_MODEL_SCREENSHOTS,"beobachtung-messbecher-"+lang+".png")});
+        }
+        await reset.click();
+        assert.deepEqual(await snapshot(),initial,lesson.id);
+      }
+
+      async function completeLesson(lesson,wrongAttempt=false) {
+        await landed(room);
+        assert.equal(await room.getAttribute("data-view"),"0");
+        assert.equal(await heading.textContent(),courseText(lesson.id,lang));
+        await checkFutureAbsent(room,titles.slice(lessons.indexOf(lesson)+1));
+        assert.equal(await panel.locator("input").count(),0);
+        await manipulate(lesson);
+        await action.click();
+        assert.equal(await room.getAttribute("data-view"),"1");
+        assert.equal(await room.locator('.quest-station-link[data-station="2"]').count(),0);
+        assert.equal(await panel.locator("samp").count(),0);
+        assert.equal(await panel.locator(".quest-scene").textContent(),lesson.operation);
+        assert.equal(await panel.getByLabel(lesson.prediction[lang],{exact:true}).isVisible(),true);
+        await panel.locator(".quest-editor").fill("A");
+        await page.keyboard.press("Enter");
+        assert.equal(await room.getAttribute("data-view"),"2");
+        assert.equal(await panel.locator("samp").textContent(),lesson.output);
+        assert.equal(await panel.locator(".quest-editor").count(),0);
+        await action.click();
+        assert.equal(await panel.locator("samp").count(),0);
+        const input = panel.locator(".quest-editor");
+        await manipulate(lesson);
+        assert.equal(await input.inputValue(),"");
+        if(lesson.id==="stage-01-b") {
+          const bench=panel.locator(".observation-bench");
+          await bench.locator('[data-part="token-0"]').click();
+          await bench.locator(".obs-record").click();
+          assert.equal(await input.inputValue(),"1 B");
+          await action.click();
+          assert.equal(await input.getAttribute("aria-invalid"),"true");
+          await bench.locator(".observation-model-reset").click();
+        }
+        if (wrongAttempt) {
+          await input.fill("wrong");
+          await page.keyboard.press("Enter");
+          assert.equal(await input.getAttribute("aria-invalid"),"true");
+          assert.equal(await panel.locator(".quest-feedback").textContent(),lesson.transfer.hint[lang]);
+          await room.locator("details.quest-lesson-tools > summary").click();
+          assert.equal(await room.locator(".context-copy button").isVisible(),true);
+        }
+        const recipe=experiments[lesson.id];
+        if(recipe) {
+          const bench=panel.locator(".observation-bench");
+          for(const part of recipe) await bench.locator('button[data-part="'+part+'"]').press("Enter");
+          await bench.locator(".obs-record").click();
+          assert.equal(await input.inputValue(),lesson.transfer.expected,lesson.id);
+        } else {
+          assert.equal(lesson.id,"stage-01-a");
+          await input.fill(lesson.transfer.expected);
+        }
+        await page.keyboard.press("Enter");
+        assert.equal(await room.getAttribute("data-view"),"3");
+        assert.equal(await room.getAttribute("data-phase"),"solved");
+        assert.equal(await room.getAttribute("data-journey"),"landed");
+        await checkFutureAbsent(room,titles.slice(lessons.indexOf(lesson)+1));
+        assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+      }
+
+      await completeLesson(lessons[0],true);
+      await page.reload();
+      await landed(room);
+      assert.equal(await flightCount(page),0);
+      if (lang==="de") {
+        await action.click();
+        await room.locator("details.quest-lesson-tools > summary").click();
+        await room.getByRole("button",{name:"Gespeicherte Antworten ansehen",exact:true}).click();
+        assert.equal(await room.getAttribute("data-view"),"3");
+        assert.equal(await heading.textContent(),"Gelöste Aufgaben");
+        assert.equal(await panel.locator("ol li:visible").count(),1);
+        await action.click();
+        assert.equal(await room.getAttribute("data-view"),"1");
+        assert.equal(await heading.textContent(),courseText(lessons[1].id,"de"));
+        await room.locator("details.quest-lesson-tools > summary").click();
+        await room.getByRole("button",{name:"Gespeicherte Antworten ansehen",exact:true}).click();
+        await panel.locator('a[href="#course/files"]').click();
+        const fileInput = page.locator('.course-panel input[type="file"]');
+        await fileInput.setInputFiles(note);
+        await page.locator('.course-panel a[href="#course/chapter"]').click();
+        await page.getByText("Auf dem Tisch liegen drei Plättchen.",{exact:false}).waitFor();
+        await page.locator(".course-panel input").fill("5");
+        await page.keyboard.press("Enter");
+        await page.reload();
+        await page.getByText("Auf A liegen fünf Plättchen.",{exact:false}).waitFor();
+        await page.goto(base+"?lang=de#course/files");
+        const downloading=page.waitForEvent("download");
+        await page.locator(".course-panel button").click();
+        const file=await downloading;
+        const packet=JSON.parse(await readFile(await file.path(),"utf8"));
+        assert.deepEqual(packet.answers,[{lessonId:lessons[0].id,answer:lessons[0].transfer.expected}]);
+        const clean=await browser.newContext();
+        try {
+          const second=await clean.newPage();
+          await watchDepartures(second);
+          await second.goto(base+"?lang=de#course/files");
+          await second.locator('input[type="file"]').setInputFiles(await file.path());
+          await second.getByText(/Übungsstand eingelesen/).waitFor();
+          await second.locator(".course-nav a").click();
+          const restored = second.locator(".quest-room");
+          await landed(restored);
+          assert.equal(await flightCount(second),0);
+          assert.equal(await restored.locator("h1").textContent(),titles[1]);
+        } finally { await clean.close(); }
+        await page.goto(base+"?lang=de#course/beobachtung");
+        await landed(room);
+        assert.equal(await flightCount(page),0);
+      }
+      for (let i=1;i<lessons.length;i++) {
+        await completeLesson(lessons[i]);
+        if (lessons[i+1]) await checkNext(room,action,titles[i+1],stageIds[i]===stageIds[i+1]);
+        else await action.click();
+      }
+      await page.locator('.quest-room[data-journey="summary"]').waitFor();
+      assert.equal(await room.getAttribute("data-phase"),"result");
+      await heading.focus();
+      await page.keyboard.press("ArrowRight");
+      assert.equal(await room.getAttribute("data-view"),"3");
+      await panel.locator("summary").click();
+      assert.equal(await panel.locator("ol li").count(),lessons.length);
+      await panel.locator('a[href="#course/files"]').click();
+      const exporting=page.waitForEvent("download");
+      await page.locator(".course-panel button").click();
+      const data=JSON.parse(await readFile(await (await exporting).path(),"utf8"));
+      assert.deepEqual(data.answers,lessons.map(lesson=>({lessonId:lesson.id,answer:lesson.transfer.expected})));
+      assert.deepEqual(errors,[]);
+      assert.equal(await flightCount(page),stages.length-1);
+      console.log(lang,width,scheme,lessons.length+" projected lessons passed",stages.length+" distinct stages");
+    } finally { await context.close(); }
+  }
+} finally {
+  await browser?.close();
+  server.kill();
+  await rm(temporary,{recursive:true,force:true});
+}

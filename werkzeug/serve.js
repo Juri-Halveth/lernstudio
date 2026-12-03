@@ -13,7 +13,7 @@ const server = http.createServer((req, res) => {
   if (!allowed.has(file) || !["GET", "HEAD"].includes(req.method)) { res.writeHead(404); res.end("Nicht gefunden"); return; }
   const target = path.join(root, file);
   if (!fs.existsSync(target)) { res.writeHead(404); res.end("Nicht gefunden"); return; }
-  res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
+  res.writeHead(200, { "Content-Type": path.extname(file)===".webp" ? "image/webp" : types[path.extname(file)] || "application/octet-stream", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" });
   if (req.method === "HEAD") res.end(); else fs.createReadStream(target).pipe(res);
 });
-server.listen(0, "127.0.0.1", () => console.log("Local: http://127.0.0.1:" + server.address().port));
+server.listen(Number(process.argv[2] ?? 0), "127.0.0.1", () => console.log("Local: http://127.0.0.1:" + server.address().port));

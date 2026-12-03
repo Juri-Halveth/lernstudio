@@ -4,7 +4,7 @@
 
 **Concise project guide · EN / RU**
 
-Free lessons in German, English, Arabic and Russian. In the airlock, two switches select a fan, lamp or door. Guests can start immediately. An optional wallet signature opens a local learning profile.
+Free lessons in German, English, Arabic and Russian. In the computer room you write and save a note. In the Bash course you work with commands and files. In Fusion you count plants and compare experiments. Guests can start immediately. An optional wallet signature opens a local learning profile.
 
 [**Open Lernstudio directly**](https://gratis-lernen.de/) · [Original technical documentation](README.md) · [Source code](https://github.com/Juri-Halveth/lernstudio/tree/main)
 

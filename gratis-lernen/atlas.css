@@ -256,6 +256,30 @@ hr{border:0;border-top:1px solid var(--line);margin:30px 0 24px}
 .atlas-explore>summary::after{content:"+";float:inline-end;font-size:1.35rem;line-height:1}
 .atlas-explore[open]>summary::after{content:"−"}
 .atlas-explore-body{padding:0 1.2rem 1.3rem}
+.atlas-filters{display:flex;flex-wrap:wrap;gap:.65rem 1.25rem;margin:1rem 0}
+.atlas-filters label{display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;min-inline-size:0;max-inline-size:100%;font-size:.875rem;font-weight:650}
+.atlas-filters label[hidden]{display:none}
+.atlas-filters select{max-inline-size:100%;min-block-size:2.5rem;padding:.3rem .6rem;color:inherit;background:var(--sheet);border:1px solid var(--line);border-radius:.5rem;font:inherit}
+@media(max-width:650px){.atlas-filters{display:grid;grid-template-columns:minmax(0,1fr)}.atlas-filters select{inline-size:100%;min-inline-size:0}.atlas .search input{min-inline-size:0}}
+.atlas .result-row>div{min-width:0;overflow-wrap:anywhere}
+.atlas .result-row p{margin:.35rem 0;color:var(--muted);line-height:1.55}
+.atlas .result-title{display:block}
+.atlas .atlas-sample>span:first-child{font-weight:600}
 .atlas-explore-body .world-paths{margin-top:.7rem}
+.course-page {max-width:48rem;margin:clamp(1rem,5vh,3rem) auto;color:var(--ink)}
+.course-panel {background:var(--sheet);border:1px solid var(--line);border-radius:1.2rem;padding:clamp(1rem,4vw,2.4rem);overflow-wrap:anywhere}
+.course-panel h1 {font:600 clamp(1.7rem,4.2vw,2.8rem)/1.12 var(--serif);margin:.35rem 0 1.15rem}
+.course-panel p {line-height:1.5}
+.course-position,.course-nav,.course-status {font-size:.92rem;color:var(--muted)}
+.course-desk form,.course-panel form {display:grid;gap:.8rem;margin-block:1rem}
+.course-field {display:grid;gap:.45rem;font-weight:600;margin-block:.6rem;min-width:0}
+.course-field input {font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--muted);border-radius:.5rem;padding:.65rem;min-width:0;width:100%}
+.course-field input:focus-visible,.course-panel :is(button,a):focus-visible {outline:3px solid var(--violet);outline-offset:3px}
+.course-field input[type=file] {font-size:.85rem}
+.course-panel .button {justify-self:start;max-width:100%;white-space:normal}
+.course-command,.course-output samp {display:block;background:#211e2c;color:#f5eefb;border-radius:.5rem;padding:.7rem 1rem;margin:.5rem 0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:start}
+.course-output samp {background:var(--paper);color:var(--ink);border-inline-start:3px solid var(--violet)}
+.course-nav {margin-block:1rem}
+.course-desk .text-link {margin-inline-start:.85rem}
 @media(max-width:650px){.atlas-next .lesson-card{min-height:0}.atlas-explore>summary{padding:.8rem 1rem}.atlas-explore-body{padding:0 1rem 1rem}}
 

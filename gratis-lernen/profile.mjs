@@ -1,9 +1,37 @@
 import { checkedBackupBytes, checkedIdentity, decryptBackup, encryptBackup, makePortrait, newIdentity } from "./profile-data.mjs";
+import { COURSE_ID, COURSE_VERSION, COURSE_STAGES, checkCourseAnswer } from "./catalog/course.mjs";
+import { validateCoursePractice } from "./course-practice.mjs";
+import { QUEST_TRACK_IDS, getQuestCampaign, getJourneyStages, checkQuestStep } from "./catalog/quests.mjs";
+
+const arrivalIds = new Set([...QUEST_TRACK_IDS, "beobachtung"].flatMap(track =>
+  getJourneyStages(track).map(stage => track + "/" + stage.id)));
+const questSteps = new Map();
+function stepsFor(track, lang) {
+  const key = track + "/" + lang;
+  if (!questSteps.has(key)) {
+    const steps = getQuestCampaign(track, lang).stages.flatMap(stage => stage.steps);
+    questSteps.set(key, steps);
+  }
+  return questSteps.get(key);
+}
+const questKey = (track, id) => "quest|v1/" + track + "/" + id;
+function validQuestRecord(key, value) {
+  const [, track, id, extra] = key.split("/");
+  if (!key.startsWith("v1/") || extra !== undefined || !QUEST_TRACK_IDS.includes(track) ||
+      !value || Object.keys(value).sort().join() !== "answer,lang" ||
+      !["de","en","ar","ru"].includes(value.lang)) return false;
+  const step = stepsFor(track,value.lang).find(item => item.id === id);
+  if (!step) return false;
+  try { return checkQuestStep(step, value.answer).ok === true; } catch { return false; }
+}
+const courseKey = COURSE_ID + "/" + COURSE_VERSION + "/";
+const courseLessons = COURSE_STAGES.flatMap(stage => stage.lessons);
 const base = "gratis-lernen:progress:v1:";
 const schema = "gratis-lernen/progress/v1";
 const guest = "guest";
 const legacyBases = ["lernstudio_guest:lernstudio_open_v1", "lernstudio_open_v1"];
 const validId = value => typeof value === "string" && value.length <= 320 && /^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.:/-]{0,159}$/u.test(value);
+const readingMarker = /^read-view-v1-(?:standard|arabic|portal)-[a-f0-9]{40}-\d{1,3}$/u;
 const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 const utf8 = text => new TextEncoder().encode(text);
 const error = code => Object.assign(new Error(code), { code });
@@ -103,6 +131,10 @@ function validNotebookValue(key, value, workbench) {
   if (!validId(id) || extra !== undefined) return false;
   if (kind === "item") return validId(item) && typeof value === "boolean";
   if (item !== undefined) return false;
+  if (kind === "arrival") return value === true && arrivalIds.has(id);
+  if (kind === "quest") return validQuestRecord(id, value);
+  if (kind === "course") return id.startsWith(courseKey) && typeof value === "string" &&
+    courseLessons.some(lesson => lesson.id === id.slice(courseKey.length)) && checkCourseAnswer(id.slice(courseKey.length), value);
   if (kind === "check") return typeof value === "boolean";
   if (kind === "note") return validNote(value);
   if (kind === "earned") return value === true;
@@ -132,6 +164,13 @@ function checkedNotebook(data, requirements, completed, workbench) {
     if (!key.startsWith("credential|")) continue;
     const required = requirements.get(key.slice(11));
     if (!required || required.some(id => !records.has("earned|" + id))) throw notebookError();
+  }
+  for (const track of QUEST_TRACK_IDS) {
+    let gap = false;
+    for (const step of stepsFor(track,"de")) {
+      if (!records.has(questKey(track,step.id))) gap = true;
+      else if (gap) throw notebookError();
+    }
   }
   return records;
 }
@@ -269,7 +308,9 @@ export function createProfile(options = {}) {
 
   function indexField(key, value) {
     const [kind, id, item] = key.split("|");
-    if (kind === "earned") return;
+    if (["earned","course","quest","arrival"].includes(kind)) return;
+    // Navigation uses the portable boolean-item format, outside the learner's checklist.
+    if (kind === "item" && readingMarker.test(item)) return;
     if (kind === "attempt") {
       if (!attemptKeys.has(id)) { attemptKeys.add(id); attemptSnapshot = undefined; }
       return;
@@ -351,6 +392,48 @@ export function createProfile(options = {}) {
   function remainingRequirements(id) {
     if (!requirements.has(id)) throw notebookError();
     return requirements.get(id).filter(mark => !notebook.has("earned|" + mark));
+  }
+  function coursePractice() {
+    const answers = [];
+    for (const lesson of courseLessons) {
+      const answer = latestField("course|" + courseKey + lesson.id);
+      if (answer === null) break;
+      answers.push({lessonId: lesson.id, answer});
+    }
+    return {schema: "halveth.course.practice.v1", courseId: COURSE_ID, courseVersion: COURSE_VERSION, answers};
+  }
+  function hasArrived(track, stageId) {
+    return latestField("arrival|" + track + "/" + stageId) === true;
+  }
+  function markArrival(track, stageId) {
+    if (disposed || !arrivalIds.has(track + "/" + stageId)) throw notebookError();
+    if (!hasArrived(track, stageId)) writeNotebook("arrival|" + track + "/" + stageId, true);
+  }
+  function questProgress(track) {
+    if (!QUEST_TRACK_IDS.includes(track)) throw notebookError();
+    const answers = [];
+    for (const step of stepsFor(track,"de")) {
+      const record = latestField(questKey(track, step.id));
+      if (!record) break;
+      answers.push({stepId:step.id, ...structuredClone(record)});
+    }
+    return {answers};
+  }
+  function recordQuestStep(track, id, answer, lang) {
+    if (disposed || !QUEST_TRACK_IDS.includes(track)) return false;
+    const key = questKey(track,id);
+    if (stepsFor(track,"de")[questProgress(track).answers.length]?.id !== id ||
+        !validQuestRecord(key.slice(6),{answer,lang})) return false;
+    writeNotebook(key,{answer,lang});
+    notify();
+    return true;
+  }
+  function mergeCoursePractice(packet) {
+    if (disposed) throw notebookError();
+    const answers = validateCoursePractice(packet);
+    const present = coursePractice().answers.length;
+    for (const {lessonId, answer} of answers.slice(present)) writeNotebook("course|" + courseKey + lessonId, answer);
+    return notify();
   }
   // Read just the requested field when another tab may have written since the last storage event.
   function latestField(key) {
@@ -750,7 +833,15 @@ export function createProfile(options = {}) {
   events?.addEventListener("storage", onStorage);
   return {
     snapshot, complete: id => save([id], true), connect, disconnect, exportProgress, importProgress, legacyCompleted,
+    coursePractice, mergeCoursePractice, questProgress, recordQuestStep, hasArrived, markArrival,
     remainingRequirements, getAttempt, saveAttempt, earnSkill, earnSkillOnce,
+    readingPageVisited(id, marker, record = false) {
+      if (disposed || !id.startsWith("read/") || !requirements.has(id) || !readingMarker.test(marker)) throw notebookError();
+      const key = "item|" + id + "|" + marker;
+      if (latestField(key) === true) return true;
+      if (record) writeNotebook(key, true);
+      return record;
+    },
     entryForAttempt: key => workbench?.entryForAttempt(key),
     describeScience: (entry, lang) => workbench?.describeScience(entry, notebook.get("attempt|" + entry + "-v1"), lang) ?? [],
     lessonProgress(id) {

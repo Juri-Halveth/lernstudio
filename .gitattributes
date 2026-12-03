@@ -3,3 +3,4 @@ vendor/three/LICENSE.txt text eol=lf
 api/**/*.json text eol=lf
 api/*.json text eol=lf
 llms.txt text eol=lf
+gratis-lernen/quest-frames.mjs text eol=lf

@@ -28,15 +28,16 @@ jobs:
           python3 werkzeug/deploy-gratis-lernen.py check artifacts/gratis-lernen.de.zip "$sha" --commit "$GITHUB_SHA"
       - run: python3 werkzeug/test_pi_release_status.py
   eltern-browser:
-    name: Parents progress import in Chromium
+    name: Learning paths and progress in Chromium
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       contents: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
+          fetch-depth: 0 # the offline upgrade starts from a pinned previous release
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24
@@ -60,10 +61,21 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
         run: node werkzeug/browser-gratis-offline.cjs
+      - name: Upgrade a previously installed edition with the original worker URL
+        env:
+          NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
+        run: node werkzeug/browser-offline-upgrade.cjs
       - name: Operate the signal circuit in all four languages
         env:
           NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
         run: node werkzeug/browser-signalstation.cjs
+      - name: Use the catalogue and operate the lesson objects in Chromium
+        env:
+          NODE_PATH: ${{ runner.temp }}/lernstudio-browser/node_modules
+        run: |
+          node werkzeug/browser-lernangebot.cjs
+          node werkzeug/browser-quests.cjs
+          node werkzeug/browser-beobachtungskurs.mjs
   contracts:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
