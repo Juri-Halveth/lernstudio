@@ -19,6 +19,75 @@ async function checkWidth(page, stage) {
   assert.ok(box.content <= box.layout + 1, `${stage}: content ${box.content}px, viewport ${box.layout}px`);
 }
 
+async function checkBreakEven(page, url, lang) {
+  url.hash = "read/mktg-9-3";
+  await page.goto(url.href);
+  const lab = page.locator('[data-model="break-even"]');
+  const current = lab.locator(".reading-lab-moment:not([hidden])");
+  await lab.locator(".reading-lab-start").click();
+  await current.locator(".reading-lab-check").click();
+  assert(await current.locator(".reading-lab-result-button").isDisabled());
+  for (const [parameter, target] of [["price",9],["units",4]]) {
+    const slider = current.locator('[data-parameter="' + parameter + '"]');
+    await slider.press("Home");
+    const min = Number(await slider.inputValue());
+    for (let value = min; value < target; value++) await slider.press("ArrowUp");
+    assert.equal(Number(await slider.inputValue()),target);
+  }
+  const zero = await current.locator(".reading-lab-model-output").innerText();
+  await current.locator(".reading-lab-check").click();
+  await current.locator(".reading-lab-result-button").click();
+  await current.locator(".reading-lab-apply").click();
+  const trace = current.locator(".reading-transfer-trace output");
+  assert.deepEqual(await trace.allTextContents(),[zero]);
+  // Four notebooks at one additional euro each raise the result by €4.
+  const predicted = zero.replace(new Intl.NumberFormat(lang).format(0),new Intl.NumberFormat(lang).format(4));
+  assert.notEqual(predicted,zero);
+  await current.getByRole("button",{name:zero,exact:true}).click();
+  assert((await current.locator(".reading-lab-feedback").innerText()).trim());
+  assert.deepEqual(await trace.allTextContents(),[zero]);
+  await current.getByRole("button",{name:predicted,exact:true}).click();
+  assert.deepEqual(await trace.allTextContents(),[zero,predicted]);
+  await current.locator(".reading-lab-reopen-round").click();
+  assert.equal(await lab.getAttribute("data-checkpoint"),"0");
+  await current.locator(".reading-lab-start").click();
+  assert.equal(await current.locator('[data-parameter="price"]').inputValue(),"7");
+  assert.equal(await current.locator('[data-parameter="units"]').inputValue(),"2");
+  await checkWidth(page,lang + " model practice");
+}
+
+async function checkMasterQuiz(page, url) {
+  const lesson = "js-master-quiz";
+  const edition = require("../gratis-lernen/reading/js.json");
+  const questions = Object.entries(edition.entries[lesson]).filter(([,block]) => block.question);
+  url.hash = "read/" + lesson;
+  await page.goto(url.href);
+  const lab = page.locator('.reading-lab[data-lesson="' + lesson + '"]');
+  const current = lab.locator(".reading-lab-moment:not([hidden])");
+  const savedQuiz = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) =>
+    key.startsWith("gratis-lernen:progress:")).sort(([a],[b]) => a.localeCompare(b)));
+  let firstProfile;
+  for (const [round,[source,question]] of questions.slice(0,2).entries()) {
+    await current.locator(".reading-lab-start").click();
+    assert.equal(await lab.getAttribute("data-source-index"),source);
+    assert.equal(await lab.locator("h2").innerText(),edition.words[question.question[0]][0]);
+    for (const index of [(question.correct+1)%question.choices.length,question.correct]) {
+      const option = current.locator('[data-answer="' + index + '"]');
+      if (!await option.isVisible()) await current.locator('[data-preview="' + index + '"]').click();
+      await option.press("Enter");
+      assert.equal(await current.locator(".reading-lab-result-button").isEnabled(),index===question.correct);
+    }
+    if (round===0) {
+      firstProfile=await savedQuiz();
+      assert.ok(firstProfile.length);
+      await current.locator(".reading-lab-result-button").click();
+      await current.locator(".reading-lab-apply").click();
+      await current.locator(".reading-lab-reopen-round").click();
+    }
+  }
+  assert.deepEqual(await savedQuiz(),firstProfile,"A rehearsal must preserve the initial attempt and all credits");
+}
+
 async function checkCatalog(browser, campus, lang, width, catalog) {
   const context = await browser.newContext({
     locale: lang, viewport: { width, height: 800 }, reducedMotion: "reduce"
@@ -158,6 +227,8 @@ async function checkCatalog(browser, campus, lang, width, catalog) {
     const headings = [legacy.title[lang], legacy.title.de];
     await page.waitForFunction(titles => [...document.querySelectorAll("main h1")].some(h => titles.includes(h.textContent.trim())), headings);
     await checkWidth(page, lang + " reader");
+    await checkBreakEven(page, url, lang);
+    if (lang==="de") await checkMasterQuiz(page,url);
     assert.deepEqual(errors, [], lang + " page errors");
   } finally {
     await context.close();

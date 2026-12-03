@@ -27,8 +27,8 @@ function isReadableChallenge(data) {
     new Set(data.questions.map(q => q.id)).size === data.questions.length;
 }
 
-export function mountCourse(container, {el, button, link, lang, profile, section, library, returnToStation}) {
-  if (section !== "files" && section !== "chapter") return mountObservationRoom(container,{el,button,link,lang,profile,library,returnToStation});
+export function mountCourse(container, {el, button, link, lang, profile, section, library, returnToStation, replayId}) {
+  if (section !== "files" && section !== "chapter") return mountObservationRoom(container,{el,button,link,lang,profile,library,returnToStation,replayId});
   const files = section === "files";
   const t = key => courseText(key, lang);
   const status = el("p", {role:"status", class:"course-status"});

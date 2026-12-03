@@ -329,8 +329,10 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     refresh();showStep(projection?frontier:stepIndex,false);
     if (projection) {
       const labLang = de ? "de" : lang;
-      const task = makeReadingTask(entry,blocks,values=>parts(values).textContent,labLang);
-      if (task) {
+      const taskForRound=round=>makeReadingTask(entry,blocks,values=>parts(values).textContent,labLang,round);
+      const firstTask=taskForRound(0);
+      if (firstTask) {
+        let lab,round=0;
         const showSource=()=>{
           if (transferHome) transferHome.append(transferControl);
           lab.restore();
@@ -338,15 +340,31 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
           showStep(stepIndex);
         };
         const enableLab=()=>{lab.enter();root.classList.add("reading-lab-active");lab.heading.focus({preventScroll:true});};
-        const lab = mountReadingLab(root,task,labLang,{
-          el,profile,leave:showSource,practice:guide,transferControl,
-          plotTarget:i=>steps[pages.findIndex(item=>item.sourceIndex===i && item.block.plot)].querySelector(".plot-slot"),
+        function practicePlot(i) {
+          if (!round) return steps[pages.findIndex(item=>item.sourceIndex===i && item.block.plot)].querySelector(".plot-slot");
+          // A second investigation may change any controls without changing the saved plot or score.
+          const slot=el("section",{class:"plot-slot"});
+          let attempt;
+          mountPlot(slot,blocks[i].plot,{lang:labLang,read:()=>attempt,write:value=>{attempt=value;},onStatus:()=>{}});
+          return slot;
+        }
+        function rehearse(){
+          lab.restore();
+          lab.section.remove();
+          round++;
+          lab=mountRound(taskForRound(round));
+          enableLab();
+        }
+        const mountRound=task=>mountReadingLab(root,task,labLang,{
+          el,profile,leave:showSource,practice:guide,transferControl,rehearse,round,
+          plotTarget:practicePlot,
           quizKey:i=>"quiz/"+entry.id+"-"+i+(editionId==="standard"?"":"-"+editionId)+"-v1",
           accepted:(sourceIndex,index)=>{
             const pageIndex=pages.findIndex(item=>item.sourceIndex===sourceIndex && item.block.question);
             steps[pageIndex]?.querySelectorAll(".reader-quiz .choice")[index]?.click();
           }
         });
+        lab=mountRound(firstTask);
         labContext=()=>{
           const moment=lab.section.querySelector(".reading-lab-moment:not([hidden])");
           const values=[...moment.querySelectorAll("textarea,input,[data-picked=true],.reading-lab-model-output,.reading-lab-evidence")]
@@ -355,7 +373,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
           const code=moment.querySelector("pre code")?.textContent;
           return {task:lab.heading.textContent+(code?"\n"+code:""),attempt:values.filter(Boolean).join(" · ")};
         };
-        const reopen=button(lab.again,enableLab,"reading-lab-reopen");
+        const reopen=button(lab.again,rehearse,"reading-lab-reopen");
         stage.before(reopen);
         if (!frontier && !done() && !stepIndex) {lab.enter();root.classList.add("reading-lab-active");}
         else if (transferHome) transferHome.append(transferControl);

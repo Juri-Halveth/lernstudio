@@ -52,7 +52,8 @@ jobs:
       name: gratis-lernen.de
       url: https://gratis-lernen.de/
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The FTPS read-back of a full edition can take 29 minutes before the public comparison starts.
+    timeout-minutes: 60
     permissions:
       actions: read
       contents: read

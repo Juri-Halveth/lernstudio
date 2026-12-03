@@ -1,8 +1,12 @@
+import { questCue } from "./quest-cues.mjs";
+
 const languages = {de:0, en:1, ar:2, ru:3};
 const labels = {
   day:["Tag","Day","اليوم","День"],
   measure:["Gemessen","Measured","القياس","Измерено"],
   model:["Deine Vorhersage","Your prediction","توقّعك","Твой прогноз"],
+  nextGroup:["Nächste Gruppe","Next group","المجموعة التالية","Следующая группа"],
+  dailyGain:["Tag 0 passt. Finde jetzt den Zuwachs, mit dem dein Stängel auch die beiden anderen Messlinien trifft.","Day 0 matches. Find the daily gain that brings your stem to the other two marks.","تطابق طول اليوم 0. ابحث الآن عن الزيادة اليومية التي توصل الساق إلى علامتَي القياس الأخريين.","День 0 совпал. Подбери прирост, при котором стебель достигнет двух остальных отметок."],
   people:["Menschen am Stand","People at the stand","أشخاص عند المنصّة","Люди у стенда"],
   take:["machen mit","take part","يشاركون","участвуют"],
   groups:["von","of","من","из"],
@@ -71,8 +75,8 @@ function garden(step,value,{el,format,lang},changeEditor,adjust) {
   }
   if (step.id === "fusion-function") {
     const chart = node("qw-garden qw-growth");
-    for (let day=0;day<3;day++) {
-      const observed=6+2*day, predicted=value.start+value.gain*day;
+    for (const [day,observed] of step.measuredHeights.entries()) {
+      const predicted=value.start+value.gain*day;
       const stem = leaf();
       stem.style.height = predicted*4+"px";
       if (!predicted) stem.hidden = true;
@@ -153,6 +157,7 @@ export function makeWorkshopWidget(step,draft,context,makeControls) {
   const scene=el("div",{class:"qw-environment"});
   const parent=el("div",{class:"qw-workshop","data-workshop":step.id});
   let controls, changedFocus, focusFallback;
+  const secondMove=step.id==="fusion-function" ? el("p",{class:"qw-growth-guide",role:"status"}) : null;
   const adjust=field=>{
     const index=step.dials.findIndex(dial=>dial.id===field);
     const input=controls?.querySelectorAll('input[type="range"]')[index];
@@ -173,6 +178,12 @@ export function makeWorkshopWidget(step,draft,context,makeControls) {
   const draw=value=>{
     const rendered=isBash?codePreview(step,value,context,changeEditor):garden(step,value,context,changeEditor,adjust);
     if(rendered) scene.replaceChildren(rendered);
+    if (secondMove && controls) {
+      const startMatches=value.start===step.measuredHeights[0];
+      controls.querySelectorAll(".quest-dial")[1].hidden=!startMatches;
+      const cue=startMatches?copy(labels.dailyGain,context.lang):"";
+      if(secondMove.textContent!==cue) secondMove.textContent=cue;
+    }
     if(changedFocus) {
       const replacement=Array.from(scene.querySelectorAll("button:enabled")).find(b=>(b.getAttribute("aria-label") ?? b.querySelector("code")?.textContent)===changedFocus);
       (replacement ?? focusFallback)?.focus({preventScroll:true});
@@ -193,11 +204,38 @@ export function makeWorkshopWidget(step,draft,context,makeControls) {
     }
   }
   if(scene.childElementCount) parent.append(scene);
+  if(secondMove) parent.append(secondMove);
   parent.append(controls);return parent;
 }
 
 export function workshopResult(step,draft,context) {
-  if(["fusion-layout","fusion-function","fusion-control","fusion-rate"].includes(step.id))
+  const {el,format,lang}=context;
+  const txt=key=>copy(labels[key],lang);
+  if(step.id==="fusion-function") {
+    const {heights,day}=questCue(step.id,lang).probe;
+    const chart=el("div",{class:"qw-transfer qw-garden qw-growth"});
+    for(let i=0;i<=day;i++) {
+      const height=heights[i];
+      const plot=el("div",{class:"qw-plot","aria-hidden":"true"});
+      if(height!==undefined) {
+        const stem=el("i",{class:"qw-stem"});
+        stem.style.height=height*4+"px";plot.append(stem);
+      } else plot.append(el("b",{class:"qw-mystery"},"?"));
+      chart.append(el("div",{class:"qw-growth-day"},el("strong",{},txt("day")+" "+format(i)),
+        plot,el("span",{},height===undefined?txt("model")+" · ?":txt("measure")+" · "+format(height)+" mm")));
+    }
+    return chart;
+  }
+  if(step.id==="fusion-rate") {
+    const {observed,joined,next}=questCue(step.id,lang).probe;
+    const group=(title,count,known)=>el("div",{class:"qw-crowd"},el("strong",{},title),
+      el("div",{class:"qw-people qw-groups-of-four","aria-hidden":"true"},Array.from({length:count},(_,i)=>
+        el("i",{class:known && i%4===0?"joins":""}))),
+      el("span",{},(known?format(joined):"?")+" "+txt("groups")+" "+format(count)));
+    return el("div",{class:"qw-transfer qw-garden qw-crowds"},
+      group(txt("people"),observed,true),group(txt("nextGroup"),next,false));
+  }
+  if(["fusion-layout","fusion-control"].includes(step.id))
     return garden(step,draft,context,()=>{});
   return null;
 }

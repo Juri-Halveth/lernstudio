@@ -54,13 +54,48 @@ export function lessonSound(doc) {
 
   function fadeWind() {
     if (!voice) return;
-    const {gain, source} = voice;
+    const {gain, source, rotors} = voice;
     voice = null;
     const now = ctx.currentTime;
     if (gain.gain.cancelAndHoldAtTime) gain.gain.cancelAndHoldAtTime(now);
     else gain.gain.cancelScheduledValues(now);
     gain.gain.setTargetAtTime(0, now, .045);
     source.stop(now + .20);
+    for (const rotor of rotors) rotor.stop(now + .20);
+  }
+
+  function shapeApproach(tone, gain, now, elapsed, duration) {
+    const rotorLevel = ctx.createGain();
+    rotorLevel.gain.value = .085;
+    rotorLevel.connect(tone);
+    // Two nearby blade tones beat gently under the stereo air sample.
+    const rotors = ["triangle", "sawtooth"].map((shape, index) => {
+      const rotor = ctx.createOscillator();
+      rotor.type = shape;
+      rotor.detune.value = index * 29;
+      rotor.connect(rotorLevel);
+      return rotor;
+    });
+    const smooth = value => {
+      const t = Math.max(0, Math.min(1, value));
+      return t * t * (3 - 2 * t);
+    };
+    const remaining = duration - elapsed;
+    const steps = Math.ceil(remaining / .06);
+    gain.gain.setValueAtTime(0, now);
+    for (let i = 0; i <= steps; i++) {
+      const ahead = remaining * i / steps;
+      const phase = (elapsed + ahead) / duration;
+      const boost = .17 + .83 * smooth(phase / .14);
+      const cruise = 1 - .30 * smooth((phase - .33) / .31);
+      const glide = 1 - smooth((phase - .62) / .38);
+      const power = boost * cruise * glide;
+      const time = now + ahead;
+      tone.frequency.linearRampToValueAtTime(560 + 3100 * power, time);
+      for (const rotor of rotors) rotor.frequency.linearRampToValueAtTime(68 + 79 * power, time);
+      if (i) gain.gain.linearRampToValueAtTime(.72 * power * smooth(ahead / .065), time);
+    }
+    return {rotors, rotorLevel};
   }
 
   function playWind() {
@@ -78,20 +113,31 @@ export function lessonSound(doc) {
     source.playbackRate.value = outgoing ? 1.24 : .93;
     tone.type = "lowpass";
     tone.Q.value = .56;
-    const from = outgoing ? 560 : 2350, to = outgoing ? 2600 : 680;
-    tone.frequency.setValueAtTime(from * (to/from) ** (elapsed / wind.duration), now);
-    tone.frequency.exponentialRampToValueAtTime(to, now + remaining);
-    gain.gain.setValueAtTime(0, now);
-    const attack = Math.min(.25, remaining / 3);
-    const release = Math.min(.22, remaining / 3);
-    gain.gain.linearRampToValueAtTime(outgoing ? .60 : .48, now + attack);
-    gain.gain.setTargetAtTime(0, now + remaining - release, release / 3);
+    let rotors = [], rotorLevel;
+    if (wind.direction === "approach") {
+      ({rotors, rotorLevel} = shapeApproach(tone, gain, now, elapsed, wind.duration));
+    } else {
+      const from = outgoing ? 560 : 2350, to = outgoing ? 2600 : 680;
+      tone.frequency.setValueAtTime(from * (to/from) ** (elapsed / wind.duration), now);
+      tone.frequency.exponentialRampToValueAtTime(to, now + remaining);
+      gain.gain.setValueAtTime(0, now);
+      const attack = Math.min(.25, remaining / 3);
+      const release = Math.min(.22, remaining / 3);
+      gain.gain.linearRampToValueAtTime(outgoing ? .60 : .48, now + attack);
+      gain.gain.setTargetAtTime(0, now + remaining - release, release / 3);
+    }
     source.connect(tone).connect(gain).connect(bus);
     source.onended = () => {
       if (voice?.source === source) voice = null;
       source.disconnect(); tone.disconnect(); gain.disconnect();
+      for (const rotor of rotors) rotor.disconnect();
+      rotorLevel?.disconnect();
     };
-    voice = {source, gain};
+    voice = {source, gain, rotors};
+    for (const rotor of rotors) {
+      rotor.start(now);
+      rotor.stop(now + remaining);
+    }
     source.start(now, (elapsed * source.playbackRate.value) % buffer.duration);
     source.stop(now + remaining + .05);
   }

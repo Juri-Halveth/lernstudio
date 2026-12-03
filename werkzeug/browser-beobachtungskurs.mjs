@@ -96,7 +96,7 @@ try {
         assert.equal(await panel.locator(".checkpoint-trail li").nth(index).getAttribute("aria-current"),"step");
       }
 
-      async function completeLesson(lesson,wrongAttempt=false) {
+      async function completeLesson(lesson,wrongAttempt=false,rehearsing=false) {
         await landed(room);
         assert.equal(await room.getAttribute("data-view"),"0");
         assert.equal(await heading.textContent(),courseText(lesson.id,lang));
@@ -143,12 +143,14 @@ try {
           await bench.locator(".observation-model-reset").click();
         }
         if (wrongAttempt) {
+          if (!await input.isVisible()) await panel.locator(".observation-manual summary").click();
           await input.fill("wrong");
           await page.keyboard.press("Enter");
           assert.equal(await input.getAttribute("aria-invalid"),"true");
           assert.equal(await panel.locator(".quest-feedback").textContent(),lesson.transfer.hint[lang]);
           await room.locator("details.quest-lesson-tools > summary").click();
           assert.equal(await room.locator(".context-copy button").isVisible(),true);
+          if (experiments[lesson.id]) await panel.locator(".observation-manual summary").click();
         }
         const recipe=experiments[lesson.id];
         if(recipe) {
@@ -163,7 +165,8 @@ try {
         assert.equal(await room.getAttribute("data-view"),"3");
         assert.equal(await room.getAttribute("data-phase"),"solved");
         await expectCheckpoint(3);
-        assert.equal(await panel.locator(".observation-earned samp").textContent(),lesson.transfer.expected);
+        const answer = rehearsing ? ".quest-output" : ".observation-earned samp";
+        assert.equal(await panel.locator(answer).textContent(),lesson.transfer.expected);
         assert.equal(await room.getAttribute("data-journey"),"landed");
         await checkFutureAbsent(room,titles.slice(lessons.indexOf(lesson)+1));
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
@@ -235,6 +238,16 @@ try {
       assert.equal(await room.getAttribute("data-view"),"3");
       await panel.locator("summary").click();
       assert.equal(await panel.locator("ol li").count(),lessons.length);
+      if (lang==="de") {
+        const last=lessons.at(-1);
+        const answers=await panel.locator("ol li bdi").allTextContents();
+        await panel.locator("ol li").last().locator(".quest-replay").click();
+        await completeLesson(last,true,true);
+        await action.click();
+        await page.locator('.quest-room[data-journey="summary"]').waitFor();
+        await panel.locator("summary").click();
+        assert.deepEqual(await panel.locator("ol li bdi").allTextContents(),answers);
+      }
       await panel.locator('a[href="#course/files"]').click();
       const exporting=page.waitForEvent("download");
       await page.locator(".course-panel button").click();

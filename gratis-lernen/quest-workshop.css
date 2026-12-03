@@ -1,4 +1,8 @@
 .qw-workshop,.qw-environment {min-width:0}
+.qw-workshop .quest-dial[hidden],.qw-workshop .qw-growth-guide:empty {display:none}
+.qw-workshop .qw-growth-guide {margin:.3rem 0 .6rem;color:#c2f0cf}
+.qw-transfer .qw-people.qw-groups-of-four {grid-template-columns:repeat(4,12px);width:auto;gap:4px}
+.qw-transfer .qw-mystery {display:grid;place-items:center;height:100%;color:#ffe2ae;font-size:1.75rem}
 .qw-environment {margin-block:8px 12px}
 .qw-garden,.qw-poster,.qw-rule.quest-scene {box-sizing:border-box;overflow:hidden;border:1px solid #536a64;border-radius:12px;background:#142b25;color:#eff8eb;line-height:1.35}
 .qw-garden,.qw-poster {padding:10px 12px}

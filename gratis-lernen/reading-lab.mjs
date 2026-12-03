@@ -1,5 +1,5 @@
 import { readingPractice } from "./catalog/praxis-lesen.mjs";
-import { readingModel, mountModelView } from "./reading-models.mjs";
+import { readingModel, mountModelView, modelPrediction } from "./reading-models.mjs";
 import { checkpointTrail, setCheckpoint, sentences } from "./lesson-checkpoints.mjs";
 import { replacementFor } from "./catalog/index.mjs";
 
@@ -29,6 +29,12 @@ const copy = {
   onDevice:["Wähle dein Gerät und probiere es dort aus.","Choose your device and try it there.","اختر جهازك وجرّب عليه.","Выбери своё устройство и попробуй на нём."],
   sourceTask:["Prüfe deine Beobachtung am Beispiel im Lerntext.","Check your observation against the example in the lesson text.","قارن ملاحظتك بالمثال في نص الدرس.","Сверь наблюдение с примером в тексте урока."],
   again:["Übung wieder öffnen","Reopen the exercise","افتح التمرين مجددًا","Вернуться к упражнению"],
+  rehearse:["Noch einmal üben","Practise again","تدرّب مرة أخرى","Потренироваться ещё раз"],
+  nextCase:["Nächstes Rätsel aus dieser Lektion","Next puzzle from this lesson","اللغز التالي من هذا الدرس","Следующая задача из этого урока"],
+  variation:["Ändere in Gedanken nur «{parameter}» von {from} auf {to}. Was zeigt «{output}» danach?", "Imagine changing only “{parameter}” from {from} to {to}. What will “{output}” show?", "تخيّل تغيير «{parameter}» وحده من {from} إلى {to}. ماذا سيعرض «{output}» بعد ذلك؟", "Мысленно измени только «{parameter}» с {from} на {to}. Что теперь покажет «{output}»?"],
+  before:["Vorher","Before","قبل","До"],
+  after:["Danach","After","بعد","После"],
+  remaining:["Alle anderen Einstellungen bleiben gleich.","All the other settings stay the same.","تبقى الإعدادات الأخرى كما هي.","Все остальные настройки остаются прежними."],
   check:["Vorhersage prüfen","Check prediction","تحقّق من التوقّع","Проверить прогноз"],
   retry:["Prüfe deine Annahme noch einmal.","Reconsider your prediction.","راجع توقّعك مرة أخرى.","Проверь своё предположение ещё раз."],
   right:["Das stimmt.","That matches.","صحيح.","Верно."],
@@ -90,7 +96,7 @@ function precedingSituation(blocks,questionIndex,resolveText,lang) {
   return choice;
 }
 
-export function makeReadingTask(entry,blocks,resolveText,lang) {
+export function makeReadingTask(entry,blocks,resolveText,lang,round=0) {
   const spec = (sourceIndex, kind, scoring, fields) => ({lesson:entry.id,sourceIndex,kind,scoring,...fields});
   const model = readingModel(entry,lang);
   if (blocks.length && model) {
@@ -118,13 +124,15 @@ export function makeReadingTask(entry,blocks,resolveText,lang) {
       if (match) return spec(i,"markup","observation",{tag:match[1].toLowerCase(),text:match[2],prompt:word("fragment",lang)});
     }
   }
-  for (const [i,block] of blocks.entries()) {
-    if (block.question && block.choices?.length>1 && Number.isInteger(block.correct) && block.choices[block.correct]) {
-      const situation=precedingSituation(blocks,i,resolveText,lang);
-      const why=situation?.text ?? readingPractice(entry,lang,"desktop",replacementFor(entry.id),blocks)?.why;
-      return spec(i,"decision","source-key",{prompt:resolveText(block.question),choices:block.choices.map(resolveText),
-        correct:block.correct,feedback:resolveText(block.explanation ?? []),why,contextIndex:situation?.sourceIndex});
-    }
+  const questions=Array.from(blocks.entries()).filter(([,block])=>
+    block.question && block.choices?.length>1 && Number.isInteger(block.correct) && block.choices[block.correct]);
+  if (questions.length) {
+    const [i,block]=questions[round%questions.length];
+    const situation=precedingSituation(blocks,i,resolveText,lang);
+    const why=situation?.text ?? readingPractice(entry,lang,"desktop",replacementFor(entry.id),blocks)?.why;
+    return spec(i,"decision","source-key",{prompt:resolveText(block.question),choices:block.choices.map(resolveText),
+      correct:block.correct,feedback:resolveText(block.explanation ?? []),why,contextIndex:situation?.sourceIndex,
+      moreCases:questions.length>1});
   }
   const i = blocks.findIndex(b=>b.text?.length || b.check?.length || b.sample);
   if (i < 0) return;
@@ -133,7 +141,7 @@ export function makeReadingTask(entry,blocks,resolveText,lang) {
   return spec(i,"fieldwork","self-report",{prompt:guide.steps[0],follow:guide.steps[1],why:guide.why});
 }
 
-export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepted,plotTarget,practice,transferControl}) {
+export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepted,plotTarget,practice,transferControl,rehearse,round=0}) {
   const section = el("section",{class:"reading-lab",lang,"data-kind":task.kind,
     "data-source-index":String(task.sourceIndex),"data-lesson":task.lesson});
   const w = key => word(key,lang);
@@ -164,6 +172,7 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
   const summary=el("p",{class:"reading-lab-summary"});
   let observation=()=>"", resultText="";
   let enter=()=>{}, restore=()=>{};
+  let openTransfer;
 
   function display(next,focus=true) {
     stages.forEach((stage,i)=>{
@@ -177,6 +186,7 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
       values.hidden=!values.textContent;
       summary.textContent=brief(resultText,lang);
     }
+    if (next===3) openTransfer?.();
     if (focus) heading.focus({preventScroll:true});
   }
   function report(kind,message) {
@@ -228,6 +238,34 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
       report(result.correct?"correct":"retry",(result.correct?w("right"):w("retry"))+" "+model.explanation);
     };
     observation=()=>model.outputLabel+" · "+model.evaluate(values).display;
+    openTransfer=()=>{
+      const puzzle=modelPrediction(model,values,round);
+      if (!puzzle) return;
+      const format=new Intl.NumberFormat(lang);
+      const {parameter,from,to,baseline,after,choices}=puzzle;
+      heading.textContent=w("variation").replace("{parameter}",parameter.label)
+        .replace("{from}",format.format(from)).replace("{to}",format.format(to)).replace("{output}",model.outputLabel);
+      const trace=el("div",{class:"reading-transfer-trace",dir:"auto"});
+      const readout=el("output",{class:"reading-lab-evidence",dir:"auto"},baseline);
+      trace.append(el("small",{},w("before")),readout);
+      const setup=el("ul",{class:"reading-transfer-setup"},model.parameters.map(p=>
+        el("li",{},p.label," · ",el("bdi",{},format.format(values[p.id])))));
+      const rack=el("div",{class:"reading-lab-choices"});
+      const feedback=el("p",{class:"reading-lab-feedback",role:"status"});
+      for (const value of choices) {
+        const answer=control(value,()=>{
+          if (value!==after) {
+            feedback.textContent=w("remaining")+" "+brief(model.explanation,lang);return;
+          }
+          feedback.textContent=model.explanation;
+          trace.append(el("small",{},w("after")),el("output",{class:"reading-lab-evidence",dir:"auto"},after));
+          rack.hidden=true; feedback.tabIndex=-1;feedback.focus({preventScroll:true});
+        },"reading-lab-choice");
+        rack.append(answer);
+      }
+      realWorld.prepend(setup,trace,rack,feedback);
+      openTransfer=null;
+    };
     section.dataset.model=model.key;
     bench.append(scene,controls,el("div",{class:"reading-lab-result"},model.outputLabel,output),
       control(w("setting"),check,"button violet reading-lab-check"));
@@ -239,11 +277,11 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
     const review=task.choices.some(label=>label.length>65) || task.choices.join(" ").length>115;
     const picks=el("div",{class:"reading-response-picks",role:"group","aria-label":w("decisionStart")});
     function preview(index) {
-      for (const [i,choice] of [...rack.children].entries()) choice.hidden=review && i!==index;
-      for (const [i,pick] of [...picks.children].entries()) pick.setAttribute("aria-pressed",String(i===index));
+      for (const choice of rack.children) choice.hidden=review && Number(choice.dataset.answer)!==index;
+      for (const pick of picks.children) pick.setAttribute("aria-pressed",String(Number(pick.dataset.preview)===index));
     }
     observation=()=>task.choices[task.correct];
-    const saved = profile.getAttempt(quizKey(task.sourceIndex));
+    const saved = round===0 ? profile.getAttempt(quizKey(task.sourceIndex)) : null;
     const show = () => {
       solved = true;
       for (const b of rack.querySelectorAll("button")) {
@@ -254,18 +292,21 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
       picks.hidden=true;
       report("correct",task.feedback || w("right"));
     };
-    for (const [index,label] of task.choices.entries()) {
+    const order=task.choices.map((_,position)=>(round+position)%task.choices.length);
+    for (const [position,index] of order.entries()) {
+      const label=task.choices[index];
       const choose=control(label,()=>{
         if (solved) return;
         // The original quiz handles its own validated attempt and earned progress.
-        accepted(task.sourceIndex,index);
+        if (round===0) accepted(task.sourceIndex,index);
         if (index===task.correct) show();
         else {choose.disabled=true;report("retry",w("retry"));}
       },"reading-lab-choice");
       choose.dataset.answer=String(index); choose.disabled=saved?.wrong?.includes(index) ?? false;
       if (review) {
-        const n=new Intl.NumberFormat(lang).format(index+1);
+        const n=new Intl.NumberFormat(lang).format(position+1);
         const pick=control(n,()=>preview(index),"reading-response-preview");
+        pick.dataset.preview=String(index);
         pick.setAttribute("aria-label",w("answer")+" "+n);
         if (choose.disabled) pick.classList.add("attempted");
         choose.addEventListener("click",()=>{if(!solved)pick.classList.add("attempted");});
@@ -274,7 +315,7 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
       }
       rack.append(choose);
     }
-    if (review) {bench.append(picks);preview(Math.max(0,task.choices.findIndex((_,i)=>!saved?.wrong?.includes(i))));}
+    if (review) {bench.append(picks);preview(order.find(i=>!saved?.wrong?.includes(i))??task.correct);}
     bench.append(rack);
     if (saved?.answer === task.correct) show();
   } else if (task.kind === "plot") {
@@ -336,9 +377,10 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
   bench.append(status,advance);
   result.append(values,summary,control(w("apply"),()=>display(3),"button reading-lab-apply"));
   const transfer=brief(practice?.steps?.[0] || w(practice?.devices?.length ? "onDevice" : "sourceTask"),lang);
-  realWorld.append(el("p",{dir:"auto"},transfer));
+  if (task.kind!=="model") realWorld.append(el("p",{dir:"auto"},transfer));
   const finish=control(w("sourceNext"),leave,"button reading-lab-to-source");
   realWorld.append(finish);
+  if (rehearse) realWorld.append(control(w(task.moreCases?"nextCase":"rehearse"),rehearse,"reading-lab-reopen-round"));
   const bindWorkspace=enter;
   enter=()=>{
     bindWorkspace();

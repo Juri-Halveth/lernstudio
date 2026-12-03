@@ -188,28 +188,36 @@ function openWorkbench(host,entry){
     passage:["Passt der Körper durch die Öffnung? Prüfe seine Maße am Tor.","Will the object fit through the opening? Compare its dimensions at the gate.","هل يمر الجسم عبر الفتحة؟ قارن أبعاده عند البوابة.","Пройдёт ли тело через проём? Сравни размеры у ворот."],
     questions:["Die Lampe leuchtet, wenn die Schalter A und B verschieden stehen. Welche Messung verrät dir ihren Zustand?","The lamp lights up when switches A and B differ. Which measurement tells you its state?","يضيء المصباح حين يختلف وضع المفتاحين A وB. أي قياس يكشف حالته؟","Лампа горит, когда положения A и B различаются. Какое измерение покажет её состояние?"]
   };
-  box.append(el("p",{},w(cues[entry.tool])),button(w(launches[entry.tool]),open,"button violet lab-open"));
+  box.append(el("p",{},w(cues[entry.tool])),button(w(launches[entry.tool]),()=>open(false),"button violet lab-open"));
   setCheckpoint(shell,0);
-  function open(){
+  function open(rehearsal){
+    disposeDesk?.();disposeDesk=null;
     box.replaceChildren();
     setCheckpoint(shell,1);
-    const key="lab/"+entry.tool+"-v1", read=()=>profile.getAttempt(key),write=value=>profile.saveAttempt(key,value);
+    const key="lab/"+entry.tool+"-v1";
+    const read=()=>rehearsal ? undefined : profile.getAttempt(key);
+    const write=value=>{if(!rehearsal)profile.saveAttempt(key,value);};
     const desk=el("div",{});box.append(desk);
     const receiptStatus=el("p",{role:"status"});let issuing=false;
     let context={task:local(entry.title),attempt:""};
     let getContext=()=>context;
     if(entry.tool==="questions") getContext=questionDesk(desk,{lang,el,read,write,onCheckpoint:i=>setCheckpoint(shell,i)});
     else {
+      const replay=button(w(["Versuch von vorn durchführen","Repeat the experiment","أعد التجربة من البداية","Повторить опыт сначала"]),()=>open(true),"button simple science-practise");
+      replay.hidden=true;
       disposeDesk=mountScienceDesk(desk,{id:entry.tool,lang,read,write,onStatus:async status=>{
         context=status;
         setCheckpoint(shell,status.passed?3:status.page===1?2:1);
-        if(status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
+        replay.hidden=!status.passed;
+        if(!rehearsal && status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
           issuing=true;
           try{await profile.earnSkillOnce(entry.skillId);receiptStatus.replaceChildren();}
           catch{receiptStatus.replaceChildren(button(w(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"]),()=>render(true),"tab"));}
           finally{issuing=false;}
         }
       }});
+      box.append(replay);
+      if(rehearsal)box.append(button(w(["Zur gespeicherten Lösung","Return to saved result","العودة إلى النتيجة المحفوظة","К сохранённому результату"]),()=>open(false),"text-link"));
     }
     const tools=el("details",{},el("summary",{},w(["Werkzeuge","Tools","أدوات","Инструменты"])));
     mountCopy(tools,{lang,goal:local(entry.title),getContext});
@@ -691,7 +699,7 @@ async function render(focus=false) {
         return;
       }
       if (version !== renderVersion) return;
-      disposeView = mount(main,{el,button,link,lang,track:id,section:id,profile,library,
+      disposeView = mount(main,{el,button,link,lang,track:id,section:id,replayId:sub,profile,library,
         returnToStation:history.state?.returnToStation==="course/"+id ? "course/"+id : null});
     } else home();
   }

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {createLearningShell} from "./linux-shell.mjs";
 import {bash} from "./catalog/quest-bash.mjs";
 import {QUEST_FRAMES} from "./quest-frames.mjs";
+import {questCue} from "./quest-cues.mjs";
 
 const steps = bash.stages.flatMap(stage => stage.steps);
 const home = "/werkstatt";
@@ -124,6 +125,26 @@ test("every Bash lesson reconstructs from the accepted answers preceding it", ()
   const incomplete=createLearningShell({answers:answers.slice(3)});
   assert.equal(incomplete.read(signal+"/signal.json"),null);
   assert.deepEqual(incomplete.history,[]);
+});
+
+test("each transfer card changes a single input and its expected answer matches the saved script", () => {
+  for (const id of ["bash-python-run","bash-node-run"]) {
+    const index=steps.findIndex(step=>step.id===id);
+    const answers=steps.slice(0,index).map(step=>({stepId:step.id,answer:answerFor(step)}));
+    for (const lang of ["de","en","ar","ru"]) {
+      const {probe,correct,other,retry}=questCue(id,lang);
+      const sh=createLearningShell({answers,lang});
+      const before=JSON.parse(sh.read("signal.json"));
+      assert.deepEqual(Object.keys(before).filter(key=>before[key]!==probe.card[key]),[probe.key]);
+      assert.equal(other,sh.run(answerFor(steps[index])).output);
+      assert(sh.save("signal.json",JSON.stringify(probe.card)));
+      const result=sh.run(answerFor(steps[index]));
+      assert(result.ok);
+      assert.equal(result.output,correct);
+      assert.notEqual(correct,other);
+      assert(retry);
+    }
+  }
 });
 
 test("script output depends on the current signed-off exercise source and JSON data", () => {

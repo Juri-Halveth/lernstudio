@@ -1,8 +1,10 @@
+import { questCue } from "./quest-cues.mjs";
+
 // The terminal and Files display the same practice filesystem. Browsing in Files
 // has its own location, just like a file manager beside a shell on a desktop.
 const locales = {de:0,en:1,ar:2,ru:3};
 const labels = {
-  system:["Lernlinux","Learning Linux","لينكس التعليمي","Учебный Linux"],
+  system:["Linux-Desktop","Linux desktop","سطح مكتب لينكس","Рабочий стол Linux"],
   brand:["Simulierter Linux-Desktop","Simulated Linux desktop","سطح مكتب لينكس التدريبي","Модель рабочего стола Linux"],
   session:["Lokale Sitzung","Local session","جلسة محلية","Локальный сеанс"],
   task:["Aufgabe","Exercise","التمرين","Задание"],
@@ -31,7 +33,8 @@ const labels = {
   terminalDrive:["Terminal-Ordner","Terminal directory","مجلد الطرفية","Папка терминала"],
   switchFolder:["Zum Terminal-Ordner","Go to the terminal folder","إلى مجلد الطرفية","К папке терминала"],
   returnFiles:["Ordnerauswahl anzeigen","Show folder choices","اعرض خيارات المجلد","Показать выбор папок"],
-  previous:["Ausgabe zur Aufgabe","Exercise output","نتيجة أمر التمرين","Вывод для задания"],
+  previous:["Antwort des Terminals","Terminal’s answer","إجابة الطرفية","Ответ терминала"],
+  nextCard:["Neue Signalkarte","New signal card","بطاقة الإشارة الجديدة","Новая карточка сигнала"],
   missingFolder:["Der Ordner fehlt. Lege ihn im Terminal wieder an.","The folder is missing. Create it again in the terminal.","المجلد غير موجود. أعد إنشاؤه في الطرفية.","Папка отсутствует. Создай её снова в терминале."],
   entry:["Bereit","Ready","جاهز","Готово"]
 };
@@ -54,6 +57,7 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
   tip?.classList.add("quest-instruction","lx-tip");
   if(tip && phase===3){tip.classList.add("quest-feedback");tip.dataset.ok="true";tip.setAttribute("role","status");}
   const checkingFiles = phase===2 && folderTasks.has(step.id);
+  const cue = phase === 2 ? questCue(step.id, lang) : null;
   const isEditorTask=step.kind==="typing";
   const mainApp = isEditorTask ? "editor" : "terminal";
   const editorPath=isEditorTask ? session.locationFor(step.id)+"/"+step.fileName : null;
@@ -72,6 +76,7 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
     else if(state.step!==step.id && session.cwd!==state.lastCwd)state.folder=session.cwd;
     const target=checkingFiles || (phase===3 && folderTasks.has(step.id)) ? "files" : mainApp;
     state.active=target;state.hidden.delete(target);state.file=null;
+    if(step.id==="bash-location" && phase===1)state.hidden.add("files");
     if(state.zoom)state.zoom=target;
     state.phase=phase;state.step=step.id;
   } else if (state.active==="editor" && !isEditorTask) state.active="terminal";
@@ -85,6 +90,17 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
   const top=el("div",{class:"lx-panel"},el("div",{class:"lx-brand",title:t("brand")},icon("system"),t("system")),
     el("span",{class:"lx-session"},icon("local"),t("session")));
   const desk=el("div",{class:"linux-workstation","data-phase":phase,"aria-label":t("brand")},el("div",{class:"lx-wallpaper","aria-hidden":"true"}),top,task,space,dock);
+  const hardwareButton = () => button([icon("computer"),el("span",{},t("outside"))],onHardware,"lx-dock-app lx-hardware",{"aria-label":t("outside")});
+  if(phase===0 && step.id==="bash-location") {
+    // The first window appears only after the learner opens its actual desktop shortcut.
+    desk.dataset.startup="true";
+    const launcher=button([icon("terminal"),el("span",{class:"lx-launcher-name"},t("terminal"))],onEnter,
+      "lx-desktop-launcher",{"data-lesson-object":step.id,"aria-label":t("openTerminal")});
+    space.append(launcher);
+    if(onHardware)dock.append(hardwareButton());
+    else dock.hidden=true;
+    return desk;
+  }
   const panels=new Map(), handles=new Map(), zoomButtons=new Map();
   function activate(app) {
     state.active=app;state.hidden.delete(app);
@@ -94,7 +110,8 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
   function appButton(app) {
     const b=button([icon(app),el("span",{},t(app))],()=>{
       activate(app);
-      panels.get(app).focus({preventScroll:true});
+      const panel=panels.get(app);
+      (panel.querySelector("[data-lesson-object]") ?? (app==="terminal" ? field : panel)).focus({preventScroll:true});
     },"lx-dock-app",{"aria-label":t(app)});
     handles.set(app,b);dock.append(b);
   }
@@ -153,9 +170,15 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
   const graded=phase===1 && !isEditorTask;
   const field=el("input",{class:"lx-command-input "+(graded?"quest-editor":"lx-side-input"),type:"text",dir:"ltr",autocomplete:"off",autocapitalize:"off",
     autocorrect:"off",spellcheck:"false",enterkeyhint:"go",placeholder:t("command"),"aria-label":t("command")});
+  const firstCommand=graded && step.id==="bash-location";
+  if(graded){
+    field.dataset.lessonFocus="true";
+    if(tip){tip.id="lx-command-instruction";field.setAttribute("aria-describedby",tip.id);}
+  }
   field.value=graded && typeof draft==="string"?draft:"";
   let historyIndex=-1,unsent="";
-  const run=el("button",{type:graded?"submit":"button",class:"lx-run "+(graded?"quest-primary":"lx-side-run"),title:t("run"),"aria-label":t("run")},"↵");
+  const run=el("button",{type:graded?"submit":"button",class:"lx-run "+(graded?"quest-primary":"lx-side-run"),title:t("run"),"aria-label":t("run")+" (Enter)"},
+    firstCommand?el("span",{class:"lx-enter-word",lang:"en"},"Enter"):null,el("span",{"aria-hidden":"true"},"↵"));
   const announced=el("span",{class:"lx-assistive",role:"status","aria-atomic":"true"});
   const line=el("div",{class:"lx-input-line"+(graded?" quest-command-line":"")},marker(),field,run);
   const form=el(graded?"form":"div",{class:"lx-terminal-form"},prompt,line);
@@ -192,14 +215,18 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
   });
   if(graded)form.addEventListener("submit",event=>{event.preventDefault();execute();});
   else run.addEventListener("click",execute);
-  terminalBody.append(form,announced);
+  if(phase===0 && !isEditorTask){
+    const start=button(t("command"),onEnter,"lx-activate-input",{"data-lesson-object":step.id});
+    terminalBody.append(prompt,el("div",{class:"lx-input-line"},marker(),start));
+  } else terminalBody.append(form,announced);
   if(graded)terminalBody.append(stat);
   windowFor("terminal",terminalBody,"Bash");
   const fileBody=el("div",{class:"lx-file-body"});
   windowFor("files",fileBody);
   if(isEditorTask) {
     const source=editor || el("pre",{class:"lx-saved-file",dir:"ltr"}, state.reference?.file ?? session.read(editorPath) ?? "");
-    windowFor("editor",el("div",{class:"lx-editor-body"},source),step.fileName);
+    const open=phase===0?button(t("openEditor"),onEnter,"lx-activate-input",{"data-lesson-object":step.id}):null;
+    windowFor("editor",el("div",{class:"lx-editor-body"},source,open),step.fileName);
   }
   function choose(value,path) {
     // The following checkpoint can be drawn synchronously in reduced-motion mode.
@@ -208,7 +235,11 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
     if(path)state.folder=path;
     const accepted=onReview?.(value);
     if(accepted===false) {
-      state.folder=previous;stat.textContent=t("retry");
+      state.folder=previous;
+      stat.textContent=cue?.retry ?? t("retry");
+      if (cue?.probe?.card) {
+        taskBody.querySelector('[data-key="'+cue.probe.key+'"]')?.setAttribute("data-field-hint","");
+      }
     }
   }
   function referenceLine() {
@@ -224,6 +255,7 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
     const path=el("div",{class:"lx-pathbar"},icon("folder"));
     if(checkingFiles && (step.id==="bash-location" || step.id==="bash-enter" || step.id==="bash-mkdir")) {
       const currentValue=step.id==="bash-mkdir"?dir.split("/").pop()+"/":dir;
+      if(step.id==="bash-location")path.append(el("span",{class:"lx-current-label"},t("current")));
       path.append(button(dir,()=>choose(currentValue,dir),"lx-path lx-selectpath"+pickClass,{dir:"ltr","aria-label":currentValue}));
       if(step.id==="bash-enter" && dir!=="/werkstatt")
         path.append(button("/werkstatt",()=>choose("/werkstatt","/werkstatt"),"lx-root-choice"+pickClass,{dir:"ltr"}));
@@ -261,19 +293,21 @@ export function linuxWorkstation({el,lang,step,session,phase,heading,instruction
     }
     taskBody.append(group,stat);
   };
-  if(phase===0) {
-    const start=button([icon(step.kind==="typing"?"editor":"terminal"),t(step.kind==="typing"?"openEditor":"openTerminal"),el("span",{"aria-hidden":"true"},"→")],
-      onEnter,"lx-start",{"data-lesson-object":step.id});
-    taskBody.append(start);
-  }
   if(phase===2 && !checkingFiles){
-    if(state.reference.output && !isEditorTask && !evidence)taskBody.append(referenceLine());
+    if(cue.probe?.card) {
+      const {card,selector,file}=cue.probe;
+      taskBody.append(el("section",{class:"lx-transfer-card","aria-label":t("nextCard")},
+        el("strong",{},t("nextCard")),
+        el("code",{dir:"ltr"},file+" · "+selector),
+        el("dl",{dir:"ltr"},Object.entries(card).map(([key,value])=>
+          el("div",{"data-key":key},el("dt",{},key),el("dd",{},JSON.stringify(value)))))));
+    } else if(state.reference.output && !isEditorTask && !evidence)taskBody.append(referenceLine());
     receiptChoices();
     if(evidence)terminalBody.append(evidence);
   }
   if(phase===3 && transfer){taskBody.append(...(Array.isArray(transfer)?transfer:[transfer]));}
   for(const app of panels.keys())appButton(app);
-  if(onHardware)dock.append(button([icon("computer"),el("span",{},t("outside"))],onHardware,"lx-dock-app lx-hardware"));
+  if(onHardware)dock.append(hardwareButton());
   if(tools)dock.append(tools);
   syncApps();
   // Initially detached while the chamber replaces its active view.

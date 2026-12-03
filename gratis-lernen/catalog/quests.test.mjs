@@ -77,7 +77,6 @@ test('each teaching stage has a distinct repeatable route through the clear open
       assert(!families.has(plan.family), 'A taught stage repeated a flight: '+plan.family);
       families.add(plan.family);
       assert.deepEqual(plan,createFlightPlan(track,{id:stage.id,index}));
-      assert(plan.duration>=6000 && plan.duration<=8000);
       for(const aspect of [360/820,4/3,21/9]){
         let crossed=false;
         for(let i=0;i<=200;i++){
@@ -93,12 +92,54 @@ test('each teaching stage has a distinct repeatable route through the clear open
         }
         assert(crossed);
         assert.deepEqual(cameraAt(1,aspect,plan),cameraAt(1,aspect));
-        for(const [t] of plan.shots.slice(1,-1)){
-          const dt=.00001, at=cameraAt(t,aspect,plan).eye;
-          const before=cameraAt(t-dt,aspect,plan).eye, after=cameraAt(t+dt,aspect,plan).eye;
-          const change=Math.hypot(...at.map((v,i)=>(after[i]-2*v+before[i])/dt));
-          assert(change<.75,'Camera velocity changes abruptly on '+plan.key);
+        // Path knots are geometric positions. Sample actual elapsed time so a
+        // change to the speed curve cannot move an abrupt join outside the test.
+        const dt=plan.duration/1000; // milliseconds between samples
+        let lastEye=cameraAt(0,aspect,plan).eye, lastVelocity;
+        for(let i=1;i<=1000;i++){
+          const eye=cameraAt(i/1000,aspect,plan).eye;
+          const velocity=eye.map((coord,j)=>(coord-lastEye[j])*1000/dt); // metres per second
+          if(lastVelocity){
+            const change=Math.hypot(...velocity.map((v,j)=>v-lastVelocity[j]));
+            assert(change<4,'Camera velocity jumps within '+dt+' ms on '+plan.key);
+          }
+          lastEye=eye;
+          lastVelocity=velocity;
         }
+      }
+    }
+  }
+});
+
+test('every approach launches promptly and glides to rest at the desk', () => {
+  const distance = (a,b) => Math.hypot(...a.map((v,i)=>v-b[i]));
+  for (const track of [...QUEST_TRACK_IDS,'beobachtung']) {
+    for (const [index,stage] of getJourneyStages(track).entries()) {
+      const plan=createFlightPlan(track,{id:stage.id,index});
+      assert(plan.duration>=3500 && plan.duration<=5000,plan.key+' should land within five seconds');
+      for (const aspect of [360/820,4/3,21/9]) {
+        const poseAt = ms => cameraAt(ms/plan.duration,aspect,plan);
+        const start = poseAt(0), afterLaunch = poseAt(450);
+        assert(distance(start.eye,afterLaunch.eye)>3,plan.key+' should cover several metres during launch');
+
+        // Walk towards touchdown in equal periods of wall-clock time, across all route lengths.
+        const tail=[450,300,150,0].map(remaining=>poseAt(plan.duration-remaining));
+        const travel=tail.slice(1).map((pose,i)=>distance(tail[i].eye,pose.eye));
+        assert(travel[0]>travel[1] && travel[1]>travel[2] && travel[2]>0,
+          plan.key+' should keep moving and slow across the last three 150 ms windows');
+        assert(travel[2]<.25,plan.key+' should settle within a quarter metre in its last 150 ms');
+        const docked=tail.at(-1);
+        let previous=distance(tail[0].eye,docked.eye);
+        for(let remaining=435;remaining>=0;remaining-=15){
+          const current=distance(poseAt(plan.duration-remaining).eye,docked.eye);
+          assert(current<=previous+1e-8,plan.key+' overshoots or oscillates during settling');
+          previous=current;
+        }
+        const lastFrame=poseAt(plan.duration-1000/60);
+        assert(distance(lastFrame.eye,docked.eye)<.003,plan.key+' is still moving at touchdown');
+        assert(distance(lastFrame.target,docked.target)<.01,plan.key+' gaze jumps at touchdown');
+        assert(Math.abs(lastFrame.fov-docked.fov)<.02 && Math.abs(lastFrame.roll-docked.roll)<.0002,
+          plan.key+' lens or horizon snaps on the last frame');
       }
     }
   }
