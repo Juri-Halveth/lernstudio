@@ -1,0 +1,110 @@
+.universe-station {
+  --station-text: #eaf3ff;
+  --station-tint: #0d1a2c;
+  --station-line: #5b7390;
+  display: grid;
+  gap: .3rem;
+  inline-size: max-content;
+  max-inline-size: min(100%, 23rem);
+  min-inline-size: 0;
+  color: var(--station-text);
+  font: 500 .9rem/1.35 var(--sans, system-ui, sans-serif);
+  overflow-wrap: anywhere;
+  color-scheme: dark;
+}
+.station-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  gap: .12rem;
+  padding: .2rem;
+  border: 1px solid var(--station-line);
+  border-radius: .75rem;
+  background: var(--station-tint);
+}
+.station-journal-learn, .station-tool {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 2.75rem;
+  max-inline-size: 100%;
+  border: 0;
+  border-radius: .47rem;
+  background: transparent;
+  color: var(--station-text);
+  font: inherit;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.station-tool { min-inline-size: 2.75rem; padding: 0; font-size: 1.45rem; }
+.station-journal-learn { padding: .45rem .7rem; font-weight: 700; background: #d7edff; color: #0d1a2c; text-align: center; }
+.station-journal-learn:hover { background: white; text-decoration: underline; }
+.station-tool:hover, .station-tool[aria-expanded=true] { background: #273d56; }
+.universe-station :focus-visible, .station-personal-mark:has(input:focus-visible) {
+  outline: 2px solid #ffcf77;
+  outline-offset: -2px;
+}
+.station-personal-mark input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.station-check-box { width: 1.08rem; height: 1.08rem; border: 1.5px solid #afbed2; border-radius: .2rem; pointer-events: none; }
+.station-personal-mark input:checked + .station-check-box {
+  display: grid;
+  place-content: center;
+  border-color: #ff8ad7;
+  color: #ff8ad7;
+  font: 800 1rem/1 system-ui, sans-serif;
+}
+.station-personal-mark input:checked + .station-check-box::after { content: "✓"; }
+.station-system-mark { color: #86ffb7; font: 800 1.2rem/1 system-ui, sans-serif; padding-inline: .25rem; }
+.station-note-open[data-has-note=true]::after {
+  content: "";
+  position: absolute;
+  inset-block-start: .45rem;
+  inset-inline-end: .45rem;
+  width: .3rem;
+  height: .3rem;
+  border-radius: 50%;
+  background: #a7d6ff;
+}
+.universe-station [hidden], .station-tool-content:empty, .station-journal-status:empty { display: none; }
+.station-tool-content, .station-journal-status {
+  min-inline-size: 0;
+  padding: .5rem .65rem;
+  border: 1px solid var(--station-line);
+  border-radius: .65rem;
+  background: var(--station-tint);
+}
+.station-tool-content { max-block-size: min(46dvh, 18rem); overflow: auto; overscroll-behavior: contain; }
+.station-note-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; font-weight: 650; }
+.station-journal-note {
+  display: block;
+  inline-size: 100%;
+  resize: vertical;
+  min-inline-size: 0;
+  max-block-size: 25dvh;
+  padding: .45rem;
+  border: 1px solid #7d94ad;
+  border-radius: .35rem;
+  background: #071321;
+  color: var(--station-text);
+  font: inherit;
+  line-height: 1.45;
+}
+.station-journal-status { margin: 0; padding-block: .3rem; font-size: .82rem; }
+.station-tool-content .heft-certificate { border-block-start: 1px solid var(--station-line); padding-block-start: .4rem; }
+.station-tool-content .heft-certificate :is(h3,p) { margin: .35rem 0; }
+.station-tool-content .heft-certificate .cta-row { display: flex; flex-wrap: wrap; gap: .35rem; }
+.station-tool-content .heft-certificate .button { min-block-size: 2.75rem; max-width: 100%; padding: .35rem .55rem; background: #20344c; color: var(--station-text); border: 1px solid #7d94ad; white-space: normal; }
+.profile-notes { min-inline-size: 0; }
+.profile-notes table { border-collapse: collapse; table-layout: fixed; inline-size: 100%; }
+.profile-notes :is(th,td) { text-align: start; vertical-align: top; padding: .55rem .45rem; border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
+.profile-notes th:first-child { width: 38%; }
+.profile-notes tbody th { font-weight: 550; }
+.profile-notes th small, .profile-archived-note > small { display: block; font-size: .82em; font-weight: 400; }
+.profile-notes th a { text-decoration: underline; }
+.profile-notes td p { margin: 0; }
+.profile-note-text, .profile-archived-note bdi { white-space: pre-wrap; }
+.profile-archived-note > * + * { margin-block-start: .35rem; }
+.profile-archived-note details time { display: block; direction: ltr; text-align: start; unicode-bidi: isolate; }

@@ -4,6 +4,27 @@ import { readFile } from 'node:fs/promises';
 import { library } from './index.mjs';
 import { QUEST_TRACK_IDS, getJourneyStages, getQuestCampaign, makeJourneySchedule, checkQuestStep } from './quests.mjs';
 import { COURSE_STAGES } from './course.mjs';
+import { computerPractice } from './praxis-computer.mjs';
+import { otherPractice } from './praxis-weitere.mjs';
+
+test('every interactive task has an actionable local practice in each course language', () => {
+  for (const lang of ['de','en','ar','ru']) {
+    const questIds = QUEST_TRACK_IDS.flatMap(track => getQuestCampaign(track,lang).stages.flatMap(stage => stage.steps.map(step => step.id)));
+    const ids = [...questIds,...COURSE_STAGES.flatMap(stage => stage.lessons.map(step => step.id))];
+    for (const id of ids) {
+      const guide = computerPractice(id,lang) ?? otherPractice(id,lang);
+      assert.ok(guide?.why.trim(),id+' '+lang);
+      if (guide.devices) assert.equal(guide.steps.length,0);
+      for (const device of guide.devices ?? [null]) {
+        const {steps} = computerPractice(id,lang,device) ?? guide;
+        assert.equal(steps.length,2,id+' '+lang+' '+device);
+        assert.ok(steps.every(instruction => instruction.trim()),id);
+        assert.notEqual(steps[0],steps[1]);
+      }
+    }
+    assert.deepEqual(computerPractice('computer-scale',lang).devices,['windows','mac','linux','android','iphone']);
+  }
+});
 import { QUEST_FRAMES } from '../quest-frames.mjs';
 import { cameraAt, createFlightPlan, flightShot } from '../quest-flight-scene.mjs';
 
@@ -32,6 +53,20 @@ test('the flight follows a continuous curved approach from space into the classr
   }
   const shots = Array.from({length:101},(_,i)=>flightShot(i/100));
   assert.deepEqual([...new Set(shots)],['exterior','orbit','approach','threshold','classroom']);
+});
+
+test('four landed checkpoints approach the same target without replaying the flight', () => {
+  for (const aspect of [360/820, 1200/880]) {
+    for (const direction of [-1, 0, 1]) {
+      const poses = [0, 1, 2, 3].map(step => cameraAt(1, aspect, undefined, direction, step));
+      const distances = poses.map(({eye, target}) => Math.hypot(...eye.map((value, i) => value - target[i])));
+      for (let i=1; i<poses.length; i++) {
+        assert.deepEqual(poses[i].target, poses[0].target);
+        assert(distances[i] < distances[i-1] && distances[i] > 0);
+      }
+      assert.deepEqual(cameraAt(.6, aspect, undefined, direction, 3), cameraAt(.6, aspect, undefined, direction, 0));
+    }
+  }
 });
 
 test('each teaching stage has a distinct repeatable route through the clear opening', () => {

@@ -90,14 +90,24 @@ try {
         assert.deepEqual(await snapshot(),initial,lesson.id);
       }
 
+      async function expectCheckpoint(index) {
+        assert.equal(await panel.getAttribute("data-checkpoint"),String(index));
+        assert.equal(await panel.locator(".checkpoint-trail li").count(),4);
+        assert.equal(await panel.locator(".checkpoint-trail li").nth(index).getAttribute("aria-current"),"step");
+      }
+
       async function completeLesson(lesson,wrongAttempt=false) {
         await landed(room);
         assert.equal(await room.getAttribute("data-view"),"0");
         assert.equal(await heading.textContent(),courseText(lesson.id,lang));
         await checkFutureAbsent(room,titles.slice(lessons.indexOf(lesson)+1));
         assert.equal(await panel.locator("input").count(),0);
+        await expectCheckpoint(0);
+        assert.equal(await action.isDisabled(),true,lesson.id);
         await manipulate(lesson);
+        assert.equal(await action.isEnabled(),true,lesson.id);
         await action.click();
+        await expectCheckpoint(1);
         assert.equal(await room.getAttribute("data-view"),"1");
         assert.equal(await room.locator('.quest-station-link[data-station="2"]').count(),0);
         assert.equal(await panel.locator("samp").count(),0);
@@ -105,21 +115,31 @@ try {
         assert.equal(await panel.getByLabel(lesson.prediction[lang],{exact:true}).isVisible(),true);
         await panel.locator(".quest-editor").fill("A");
         await page.keyboard.press("Enter");
-        assert.equal(await room.getAttribute("data-view"),"2");
+        assert.equal(await room.getAttribute("data-view"),"1");
+        await expectCheckpoint(1);
         assert.equal(await panel.locator("samp").textContent(),lesson.output);
         assert.equal(await panel.locator(".quest-editor").count(),0);
         await action.click();
+        await expectCheckpoint(2);
         assert.equal(await panel.locator("samp").count(),0);
         const input = panel.locator(".quest-editor");
-        await manipulate(lesson);
+        if (experiments[lesson.id]) {
+          assert.equal(await input.isVisible(),false,lesson.id);
+          await manipulate(lesson);
+        }
         assert.equal(await input.inputValue(),"");
         if(lesson.id==="stage-01-b") {
           const bench=panel.locator(".observation-bench");
           await bench.locator('[data-part="token-0"]').click();
           await bench.locator(".obs-record").click();
           assert.equal(await input.inputValue(),"1 B");
-          await action.click();
+          await expectCheckpoint(2);
+          assert.equal(await panel.locator(".quest-feedback").textContent(),lesson.transfer.hint[lang]);
+          await panel.locator(".observation-manual summary").click();
+          await input.fill("wrong");
+          await input.press("Enter");
           assert.equal(await input.getAttribute("aria-invalid"),"true");
+          await panel.locator(".observation-manual summary").click();
           await bench.locator(".observation-model-reset").click();
         }
         if (wrongAttempt) {
@@ -135,14 +155,15 @@ try {
           const bench=panel.locator(".observation-bench");
           for(const part of recipe) await bench.locator('button[data-part="'+part+'"]').press("Enter");
           await bench.locator(".obs-record").click();
-          assert.equal(await input.inputValue(),lesson.transfer.expected,lesson.id);
         } else {
           assert.equal(lesson.id,"stage-01-a");
           await input.fill(lesson.transfer.expected);
+          await page.keyboard.press("Enter");
         }
-        await page.keyboard.press("Enter");
         assert.equal(await room.getAttribute("data-view"),"3");
         assert.equal(await room.getAttribute("data-phase"),"solved");
+        await expectCheckpoint(3);
+        assert.equal(await panel.locator(".observation-earned samp").textContent(),lesson.transfer.expected);
         assert.equal(await room.getAttribute("data-journey"),"landed");
         await checkFutureAbsent(room,titles.slice(lessons.indexOf(lesson)+1));
         assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
@@ -153,6 +174,7 @@ try {
       await landed(room);
       assert.equal(await flightCount(page),0);
       if (lang==="de") {
+        await panel.locator(".observation-bench button[data-part]:not(:disabled)").first().click();
         await action.click();
         await room.locator("details.quest-lesson-tools > summary").click();
         await room.getByRole("button",{name:"Gespeicherte Antworten ansehen",exact:true}).click();
@@ -168,11 +190,16 @@ try {
         const fileInput = page.locator('.course-panel input[type="file"]');
         await fileInput.setInputFiles(note);
         await page.locator('.course-panel a[href="#course/chapter"]').click();
-        await page.getByText("Auf dem Tisch liegen drei Plättchen.",{exact:false}).waitFor();
+        const starter=page.locator(".starter-room");
+        await starter.getByText("Drei Plättchen liegen auf dem Tisch.",{exact:false}).waitFor();
+        await starter.locator(".starter-advance").click();
+        await starter.getByRole("button",{name:"Ein Plättchen dazulegen"}).click({clickCount:1});
+        await starter.getByRole("button",{name:"Ein Plättchen dazulegen"}).click();
+        await starter.getByRole("button",{name:"Antwort eingeben"}).click();
         await page.locator(".course-panel input").fill("5");
         await page.keyboard.press("Enter");
         await page.reload();
-        await page.getByText("Auf A liegen fünf Plättchen.",{exact:false}).waitFor();
+        await page.getByText("Auf A liegen fünf Plättchen,",{exact:false}).waitFor();
         await page.goto(base+"?lang=de#course/files");
         const downloading=page.waitForEvent("download");
         await page.locator(".course-panel button").click();

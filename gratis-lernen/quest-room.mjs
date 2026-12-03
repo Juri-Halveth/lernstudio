@@ -4,12 +4,46 @@ import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
 import { mountQuestChamber } from "./quest-chamber.mjs";
 import { defaultAnswer, makeQuestWidget, laptopView } from "./quest-widgets.mjs";
 import { makeDesktopWidget, desktopResult } from "./quest-desktop.mjs";
-import { makeWorkshopWidget, workshopResult, workshopAction, workshopOutput } from "./quest-workshop.mjs";
+import { makeWorkshopWidget, workshopResult, workshopAction } from "./quest-workshop.mjs";
 import { QUEST_FRAME_MS } from "./quest-frames.mjs";
 import { learningFileLink } from "./offline.mjs";
 import { courseText } from "./course-copy.mjs";
+import { checkpointTrail, setCheckpoint } from "./lesson-checkpoints.mjs";
+import { questCue } from "./quest-cues.mjs";
+import { computerPractice } from "./catalog/praxis-computer.mjs";
+import { otherPractice } from "./catalog/praxis-weitere.mjs";
+import { lessonPractice, makePracticeDialog } from "./lesson-practice.mjs";
+
+import { createLearningShell } from "./linux-shell.mjs";
+import { linuxWorkstation } from "./linux-workstation.mjs";
+import { mountComputerExterior } from "./computer-exterior.mjs";
 
 const words = {
+  terminalIntro:["Das Terminal ist ein Fenster für Befehle. Mit pwd zeigt es dir, in welchem Ordner du arbeitest.","The terminal is a window for typing commands. Use pwd to see which folder you are working in.","الطرفية نافذة تكتب فيها الأوامر. يعرض لك الأمر pwd المجلّد الذي تعمل فيه.","Терминал — это окно для ввода команд. Команда pwd показывает, в какой папке ты работаешь."],
+  listingIntro:["pwd hat dir den Ort gezeigt. Mit ls findest du heraus, was in diesem Ordner liegt.","pwd showed you where you are. Use ls to see what is inside that folder.","أظهر لك pwd موقعك. استخدم ls لترى ما بداخل هذا المجلد.","pwd показала, где ты находишься. Команда ls покажет содержимое этой папки."],
+  nextListing:["Du bist in /werkstatt. Als Nächstes siehst du nach, welche Ordner hier liegen.","You are in /werkstatt. Next, see which folders are inside.","أنت الآن في ‎/werkstatt. في الخطوة التالية سترى المجلدات الموجودة فيه.","Ты в /werkstatt. Дальше посмотришь, какие папки в ней лежат."],
+  listingResult:["Im Dateifenster ist projekt geöffnet. Die nächste Aufgabe startet dort im Terminal.","Files now shows projekt. Your next terminal exercise starts there.","يعرض مدير الملفات الآن المجلد projekt. سيبدأ تمرين الطرفية التالي فيه.","В файловом менеджере открыта папка projekt. Следующее задание в терминале начнётся в ней."],
+  fileSaveFailed:["Die Übungsdatei konnte in diesem Ordner nicht gespeichert werden.","The practice file could not be saved in this folder.","تعذّر حفظ ملف التدريب في هذا المجلد.","Не удалось сохранить учебный файл в этой папке."],
+  shellLocation:["Zurück zum Übungsordner mit","Return to the practice folder with","ارجع إلى مجلّد التمرين بالأمر","Вернись в учебную папку командой"],
+  shellTry:["Die Ausgabe steht im Terminal. Probiere jetzt den Befehl aus der Aufgabe.","Your output is in the terminal. Now try the command in the exercise.","ظهر الناتج في الطرفية. جرّب الآن أمر التمرين.","Результат появился в терминале. Теперь попробуй команду из задания."],
+  terminalOpen:["Terminal öffnen","Open the terminal","افتح الطرفية","Открыть терминал"],
+  inspectComputer:["Rechner und Tastatur ansehen","Explore the computer and keyboard","استكشف الحاسوب ولوحة المفاتيح","Осмотреть компьютер и клавиатуру"],
+  deviceOpen:["Laptop benutzen","Use the laptop","استخدم الحاسوب","Открыть ноутбук"],
+  fileOpen:["Datei öffnen","Open the file","افتح الملف","Открыть файл"],
+  "computer-move":["Dateimanager öffnen","Open the file manager","افتح مدير الملفات","Открыть файловый менеджер"],
+  "computer-edit":["Notiz öffnen","Open the note","افتح الملاحظة","Открыть заметку"],
+  "computer-open":["Ordner ansehen","Explore the folder","استعرض المجلد","Осмотреть папку"],
+  "computer-scale":["Anzeige einstellen","Open display settings","افتح إعدادات الشاشة","Открыть настройки экрана"],
+  "computer-backup":["USB-Laufwerk ansehen","Inspect the USB drive","تفقّد وحدة USB","Осмотреть USB-накопитель"],
+  "fusion-label":["Töpfe markieren","Mark the pots","ضع علامات على الأصص","Пометить горшки"],
+  "fusion-share":["Samen verteilen","Share out the seeds","وزّع البذور","Разложить семена"],
+  "fusion-control":["Pflanzen vergleichen","Compare the plants","قارِن بين النبتتين","Сравнить растения"],
+  "fusion-measure":["Lineal anlegen","Place the ruler","ضع المسطرة","Приложить линейку"],
+  "fusion-function":["Wachstum untersuchen","Explore the growth","ادرس النمو","Изучить рост"],
+  "fusion-index":["Messreihe öffnen","Open the measurements","افتح القياسات","Открыть измерения"],
+  "fusion-layout":["Schild gestalten","Design the sign","صمّم اللافتة","Оформить вывеску"],
+  "fusion-rate":["Gäste zählen","Count the visitors","عُدّ الزوار","Посчитать гостей"],
+  retryResult:["Schau noch einmal auf das Ergebnis.","Look at the result again.","ألقِ نظرة أخرى على النتيجة.","Ещё раз посмотри на результат."],
   material:["Zum Thema nachlesen","Read about this topic","اقرأ عن الموضوع","Почитать о теме"],
   action:["Aufgabe bearbeiten","Do the exercise","حلّ التمرين","Выполнить упражнение"],
   review:["Ergebnis ansehen","See your result","اعرض النتيجة","Посмотреть результат"],
@@ -76,7 +110,7 @@ function describeAnswer(step, answer, format) {
   return String(answer);
 }
 
-export function mountQuestRoom(container, {el, button, link, lang, track, profile}) {
+export function mountQuestRoom(container, {el, button, link, lang, track, profile, returnToStation}) {
   const doc = container.ownerDocument;
   const campaign = getQuestCampaign(track, lang);
   const journeys = getJourneyStages(track, lang);
@@ -84,9 +118,15 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   const t = key => words[key][languageIndex[lang] ?? 0];
   const format = new Intl.NumberFormat(lang).format;
   const progress = () => profile.questProgress(track);
+  const shell = track === "bash" ? createLearningShell({answers:progress().answers,lang}) : null;
+  let exteriorView;
+  const bootState={};
+  let inspectionState;
   let index = progress().answers.length;
-  let station = index === schedule.length ? 3 : 1;
-  let phase = index === schedule.length ? "result" : "action";
+  let station = index === schedule.length ? 3 : 0;
+  let auxiliary = null;
+  let credited = false;
+
   let draft = schedule[index] ? defaultAnswer(schedule[index].step) : null;
   let review = null;
   let errorText = "";
@@ -94,7 +134,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   const attemptPreference = copyAttemptPreference(doc,lang,true);
 
   const {consolePanel, lookAt, writeText, project, stageLesson, showSummary, dispose} = mountQuestChamber(container,{
-    el, button, link, lang, track, initialStation:station,
+    el, button, link, lang, track, returnToStation, initialStation:station,
     onArrive:id => profile.markArrival(track,id),
     onLook:(next,focus) => { station = next; draw(focus); }
   });
@@ -108,18 +148,20 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     if (!current) {showSummary(3); return;}
     const {step, journey, stageIndex, withinStage} = current;
     stageLesson({id:step.id, title:journey.title, index:stageIndex, stageId:journey.id,
-      station:1, launch, resume:withinStage > 0 || profile.hasArrived(track,journey.id)});
+      station:0, launch, resume:withinStage > 0 || profile.hasArrived(track,journey.id)});
   }
   function resume() {
     index = progress().answers.length;
     review = null;
     errorText = "";
     draft = entry() ? defaultAnswer(entry().step) : null;
-    phase = entry() ? "action" : "result";
+    auxiliary = null;
+    credited = false;
     openCurrent(true);
   }
   function returnToExercise() {
-    lookAt(review ? 2 : 1);
+    auxiliary = null;
+    lookAt(credited ? 3 : review?.ok ? 2 : station);
   }
   function check(status) {
     const {step} = entry();
@@ -128,12 +170,15 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       const byKind = {terminal:"wrongCommand", typing:"wrongText", dials:"wrongValue"};
       errorText = t(step.id === "computer-boot" ? "wrongPower" : byKind[step.kind] || "wrongChoice");
       status.textContent = errorText;
+      const instruction=consolePanel.querySelector(".quest-instruction");
+      if (instruction) instruction.hidden=true;
       return;
     }
-    const recorded = profile.recordQuestStep(track,step.id,draft,lang);
-    review = recorded ? result : {ok:false,feedback:t("conflict")};
+    if (shell && step.kind==="typing" && !shell.save(shell.locationFor(step.id)+"/"+step.fileName,draft)) {
+      status.textContent=t("fileSaveFailed");return;
+    }
+    review = result;
     errorText = "";
-    phase = "review";
     lookAt(2);
   }
   function workFile(step, answer) {
@@ -146,8 +191,9 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       task:step.instruction,attempt:describeAnswer(step,draft,format)
     })});
     tools.querySelector(".context-copy").append(attemptPreference.label);
+    if (track==="computer") tools.append(button(t("inspectComputer"),()=>openExterior(false),"quest-text-link"));
     if (tracksWithFiles.has(track)) tools.append(nativeDownloads());
-    if (index > 0) tools.append(button(t("log"),() => lookAt(3),"quest-text-link"));
+    if (index > 0) tools.append(button(t("log"),() => {auxiliary="log";draw(true);},"quest-text-link"));
     return tools;
   }
   function exportLog() {
@@ -159,20 +205,53 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     return el("ul",{},items.map(item => el("li",{},link(item.title[lang] ?? item.title.de,
       "#read/"+encodeURIComponent(item.id),"quest-text-link"))));
   }
+  function guideFor(step,device) {
+    return computerPractice(step.id,lang,device) ?? otherPractice(step.id,lang);
+  }
+  function showEncounter() {
+    const {step}=entry();
+    const id=step.id;
+    const guide=guideFor(step);
+    const open=button(t(words[id] ? id : "deviceOpen"),()=>lookAt(1),"quest-object-open");
+    open.setAttribute("data-lesson-object",id);
+    const prop=el("span",{class:"quest-prop","aria-hidden":"true",dir:"ltr"});
+    if (track==="computer") {
+      const laptop=laptopView(el,id!=="computer-boot");
+      const glyph={"computer-edit":"¶","computer-scale":"☀","computer-backup":"USB"}[id];
+      if (glyph) laptop.querySelector(".quest-laptop-desktop").replaceChildren(el("i",{class:"quest-screen-glyph"},glyph));
+      prop.append(laptop);
+    } else if (["fusion-label","fusion-share","fusion-control"].includes(id)) {
+      const pots=id==="fusion-control" ? ["A","B"] : ["A","B","C"];
+      if (id==="fusion-share") prop.append(el("span",{class:"quest-seed-store"},Array.from({length:6},()=>el("i"))));
+      prop.append(el("span",{class:"quest-prop-garden"},pots.map(n=>el("i",{},n))));
+    } else if (id==="fusion-measure") {
+      prop.append(el("span",{class:"quest-ruler-prop"},el("i",{class:"quest-ruler-stem"}),el("b",{},"mm")));
+    } else if (id==="fusion-layout") {
+      prop.append(el("span",{class:"quest-sign-prop"},Array.from({length:3},()=>el("i"))));
+    } else if (id==="fusion-rate") {
+      prop.append(el("span",{class:"quest-visitors-prop"},Array.from({length:20},(_,i)=>el("i",{class:i<5?"joining":""}))));
+    } else {
+      prop.append(el("span",{class:"quest-prop-chart"},[0,1,2].map(n=>el("i",{},String((n+3)*2)))));
+    }
+    open.prepend(prop);
+    consolePanel.append(title(step.title),open);
+    if (guide?.why) consolePanel.append(el("p",{class:"quest-purpose"},guide.why));
+  }
   function showMaterial() {
     const {stage,step} = entry();
     consolePanel.append(title(stage.title),writeText(stage.brief),archiveLinks(stage),
-      primary(review ? t("review") : step.startLabel,returnToExercise));
+      primary(t("continue"),returnToExercise));
   }
   function sceneContext() {
     const {answers} = progress();
     const noteText = answers.find(row => row.stepId === "computer-edit")?.answer;
-    return {el, button, t, format, lang, noteText, answers};
+    return {el, button, t, format, lang, noteText, answers, shell};
   }
-  function showExercise() {
+  function exerciseForm() {
     const {step} = entry();
     const direct = track === "computer" || step.id === "fusion-label";
-    const instruction = el("p",{class:"quest-instruction"},step.instruction);
+    const cue=questCue(step.id,lang).instruction;
+    const instruction = el("p",{class:"quest-instruction"},cue);
     if (step.chargingCue) instruction.setAttribute("aria-live","polite");
     const form = el("form",{class:"quest-action","data-kind":step.kind});
     const status = el("p",{class:"quest-feedback","data-ok":"false",role:"status"},errorText);
@@ -184,9 +263,9 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       onChange(value) {
         draft = value;
         if (step.chargingCue) {
-          instruction.textContent = value.length === 1 && value[0] === "charger" ? step.chargingCue : step.instruction;
+          instruction.textContent = value.length === 1 && value[0] === "charger" ? step.chargingCue : cue;
         }
-        if (mounted) {errorText = "";status.textContent = "";}
+        if (mounted) {errorText = "";status.textContent = "";instruction.hidden=false;}
         if (submit) submit.disabled = Array.isArray(value) ? value.length !== (step.required ?? step.items.length) :
           typeof value === "string" && !value.trim();
       },
@@ -203,41 +282,144 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
       event.preventDefault();
       if (submit && !submit.disabled) check(status);
     });
-    consolePanel.append(title(step.title),instruction,form,lessonTools(step));
+    return {instruction,form};
+  }
+  function showExercise() {
+    const {step}=entry();
+    const {instruction,form}=exerciseForm();
+    consolePanel.append(title(step.startLabel),instruction,form,lessonTools(step));
   }
   function showReview() {
     const {step} = entry();
-    const feedback = review.ok ? writeText(review.feedback) : el("p",{},review.feedback);
-    feedback.classList.add("quest-feedback");
-    feedback.dataset.ok = String(review.ok);
-    consolePanel.append(title(t(review.ok ? (step.id === "computer-boot" ? "booted" : "okay") : "continue")),feedback);
-    if (!review.ok) {consolePanel.append(primary(t("continue"),resume)); return;}
+    const cue=questCue(step.id,lang);
+    consolePanel.append(title(cue.question));
     const context = sceneContext();
     const resultScene = step.id === "computer-boot" ? laptopView(el,true)
       : track === "computer" ? desktopResult(step,draft,context) : workshopResult(step,draft,context);
-    if (resultScene) consolePanel.append(resultScene);
-    const resultText = workshopOutput(step,context,review.output);
-    if (resultText != null && resultText !== "") {
-      const output = el("pre",{class:"quest-output",dir:"auto"},String(resultText));
-      if (step.id === "bash-frames") {
-        const frames = resultText.split("\n");
-        const reel = el("span",{class:"quest-signal-reel"},frames.map(frame => el("span",{},frame)));
-        reel.style.setProperty("--frame-steps",String(frames.length - 1));
-        reel.style.setProperty("--play-time",QUEST_FRAME_MS * (frames.length - 1)+"ms");
-        consolePanel.append(el("div",{class:"quest-output quest-signal-player",dir:"ltr","aria-hidden":"true"},reel),
-          el("details",{class:"quest-lesson-tools"},el("summary",{},t("frames")),output));
-      } else consolePanel.append(output);
+    if (resultScene) {
+      // The completed instrument is evidence in this checkpoint.
+      for (const control of resultScene.querySelectorAll("button,input,textarea")) control.disabled=true;
+      consolePanel.append(resultScene);
     }
+    if (!resultScene) consolePanel.append(el("pre",{class:"quest-output",dir:"auto"},describeAnswer(step,draft,format)));
+    const choices=el("div",{class:"quest-result-options"});
+    const status=el("p",{class:"quest-feedback",role:"status"});
+    for (const value of reviewChoices(cue)) {
+      choices.append(button(value,()=>{
+        if (value!==cue.correct) status.textContent=t("retryResult");
+        else acceptReading();
+      },"quest-button quest-result-pick"));
+    }
+    consolePanel.append(choices,status);
+  }
+  function reviewChoices(cue) {
+    return index%2 ? [cue.correct,cue.other] : [cue.other,cue.correct];
+  }
+  function acceptReading() {
+    const {step}=entry();
+    if (!credited && !profile.recordQuestStep(track,step.id,draft,lang)) {
+      consolePanel.replaceChildren(title(t("conflict")),primary(t("continue"),resume)); return false;
+    }
+    credited=true;
+    lookAt(3);
+    return true;
+  }
+  function transferControls(host) {
+    const {step}=entry();
     const next = schedule[index+1];
     const stageDone = !next || next.journey !== entry().journey;
-    if (stageDone) consolePanel.append(el("p",{class:"quest-stage-complete"},t("stageDone")+" · "+entry().journey.title));
+    if (stageDone) host.append(el("p",{class:"quest-stage-complete"},t("stageDone")+" · "+entry().journey.title));
     const actions = el("div",{class:"quest-actions"},
       primary(next ? t(stageDone ? "fly" : "next") : t("log"),resume));
+    actions.firstElementChild.classList.add("quest-next-step");
+    const {opener,dialog}=makePracticeDialog(el,lang,step.title,device=>guideFor(step,device));
+    actions.append(opener);
     if (step.fileName) actions.append(workFile(step,draft));
-    consolePanel.append(actions,el("p",{class:"quest-save-state"},t(profile.snapshot().persistent ? "saved" : "volatile")));
+    host.append(actions,dialog);
+    if (!profile.snapshot().persistent) host.append(el("p",{class:"quest-save-state"},t("volatile")));
     const links = el("details",{class:"quest-lesson-tools"},el("summary",{},t("tools")),
-      button(t("log"),() => lookAt(3),"quest-text-link"));
-    consolePanel.append(links);
+      button(t("log"),() => {auxiliary="log";draw(true);},"quest-text-link"));
+    host.append(links);
+  }
+  function showTransfer() {
+    const feedback=writeText(review.feedback);
+    feedback.classList.add("quest-feedback");
+    feedback.dataset.ok="true";
+    consolePanel.append(title(t("okay")),feedback);
+    transferControls(consolePanel);
+  }
+  function framePlayer(output) {
+    const lines=output.split("\n");
+    const reel=el("span",{class:"quest-signal-reel"},lines.map(line=>el("span",{},line)));
+    reel.style.setProperty("--frame-steps",String(lines.length-1));
+    reel.style.setProperty("--play-time",QUEST_FRAME_MS*(lines.length-1)+"ms");
+    return el("div",{class:"quest-output quest-signal-player",dir:"ltr","aria-hidden":"true"},reel);
+  }
+  function showWorkstation() {
+    const {step}=entry();
+    const cue=questCue(step.id,lang);
+    shell.enter(step.id);
+    let transfer, editor;
+    if(station===3) {
+      transfer=el("div",{class:"linux-transfer-actions"});
+      transferControls(transfer);
+    }
+    if(station===1 && step.kind==="typing") editor=exerciseForm().form;
+    const intro=step.id==="bash-location"?t("terminalIntro"):step.id==="bash-list"?t("listingIntro"):guideFor(step)?.why;
+    const receipt=step.id==="bash-location"?t("nextListing"):step.id==="bash-list"?t("listingResult"):review?.feedback;
+    consolePanel.append(linuxWorkstation({
+      el,lang,step,session:shell,phase:station,editor,transfer,draft,writeText,reviewOutput:review?.output,
+      heading:[step.title,step.startLabel,cue.question,t("okay")][station],
+      instruction:[intro,cue.instruction,"",receipt][station] ?? "",
+      choices:reviewChoices(cue), tools:station===1 ? lessonTools(step) : null,
+      evidence:station===2 && step.id==="bash-frames" ? framePlayer(review.output) : null,
+      onDraft:value=>{draft=value;},
+      onEnter:()=>lookAt(1),
+      onSubmit(command, result) {
+        draft=command;
+        const checked=checkQuestStep(step,command);
+        if(checked.ok && result.ok && result.meetsGoal) {
+          review={...checked,output:result.output}; lookAt(2); return;
+        }
+        if(shell.cwd!==shell.locationFor(step.id)) return t("shellLocation")+" cd "+shell.locationFor(step.id);
+        return result.ok ? t("shellTry") : cue.instruction;
+      },
+      onReview:value=>value===cue.correct && acceptReading(),
+      onHardware:()=>openExterior(false)
+    }));
+  }
+  function openExterior(boot) {
+    const host=el("div",{class:"quest-computer-hardware"});
+    const active=doc.activeElement;
+    const room=consolePanel.closest(".quest-room");
+    const underlying=Array.from(room.children).filter(node=>!node.inert);
+    underlying.forEach(node=>{node.inert=true;});
+    room.append(host);
+    const state=boot?bootState:{...inspectionState};
+    function close() {
+      exteriorView?.destroy();exteriorView=null;
+      if(active?.isConnected)active.focus({preventScroll:true});
+    }
+    const mounted=mountComputerExterior(host,{lang,state,mode:boot?"boot":"inspect",
+      onClose:()=>{
+        close();
+        if(boot) {lookAt(0);return;}
+        inspectionState={...state};
+        if(!state.powered || !state.display || !state.keyboard) {
+          doc.defaultView.location.hash=returnToStation?"#atlas/station/"+encodeURIComponent(returnToStation):"#course";
+        }
+      },
+      onEnter:outcome=>{
+        if(!outcome.power || !outcome.powered || !outcome.display || !outcome.keyboard)return;
+        if(!boot) {inspectionState={...state}; close();return;}
+        draft=outcome.bootSequence;
+        const checked=checkQuestStep(entry().step,draft);
+        if(checked.ok) {review=checked;close();lookAt(2);}
+      }
+    });
+    exteriorView={destroy(){
+      mounted.destroy();host.remove();underlying.forEach(node=>{node.inert=false;});
+    }};
   }
   function nativeDownloads() {
     const files = track === "bash" ? ["werkstatt.sh","animation.sh"] : ["animation.sh"];
@@ -252,7 +434,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
     consolePanel.append(title(t(done ? "finish" : "log")),
       el("p",{class:"quest-progress"},format(records.length) + " / " + format(schedule.length) + " · " + t("completed")));
     if (entry()) consolePanel.append(primary(t("continue"),returnToExercise),
-      button(t("material"),() => lookAt(0),"quest-text-link"));
+      button(t("material"),() => {auxiliary="material";draw(true);},"quest-text-link"));
     if (done) consolePanel.append(el("p",{},t("finished")));
     if (records.length) consolePanel.append(button(t("export"),exportLog,"quest-button" + (done ? " quest-primary" : "")));
     if (records.length) {
@@ -261,6 +443,7 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
         const {step} = schedule[i];
         const entry = el("details",{class:"quest-log-entry"},el("summary",{},step.title),
           el("pre",{dir:"auto",class:"quest-output"},describeAnswer(step, record.answer,format)));
+        entry.append(...lessonPractice(el,step.id,lang,step.title));
         if (step.fileName) entry.append(workFile(step, record.answer));
         log.append(entry);
       }
@@ -279,14 +462,21 @@ export function mountQuestRoom(container, {el, button, link, lang, track, profil
   }
   function draw(focus = false) {
     const current = entry();
-    const positionText = current ? t("stage")+" "+format(current.stageIndex+1)+" / "+format(journeys.length) : t("finish");
-    project(phase,positionText);
+    const positionText = current ? t("stage")+" "+format(current.stageIndex+1)+" / "+format(journeys.length)+" · "+t("step")+" "+format(current.withinStage+1)+" / "+format(current.stageSize) : t("finish");
+    project(current && !auxiliary ? ["encounter","action","review","result"][station] : "summary",positionText);
+    exteriorView?.destroy();exteriorView=null;
     consolePanel.replaceChildren();
-    if (current && station === 1) consolePanel.append(el("p",{class:"quest-eyebrow"},
-      positionText+" · "+t("step")+" "+format(current.withinStage+1)+" / "+format(current.stageSize)));
-    [showMaterial,showExercise,showReview,showLog][station]();
+    if (!current || auxiliary==="log") showLog();
+    else if (auxiliary==="material") showMaterial();
+    else {
+      consolePanel.append(checkpointTrail(el,lang,station));
+      setCheckpoint(consolePanel,station);
+      if (shell) showWorkstation();
+      else if (current.step.id==="computer-boot" && station===1) openExterior(true);
+      else [showEncounter,showExercise,showReview,showTransfer][station]();
+    }
     if (focus) consolePanel.querySelector("h1")?.focus({preventScroll:true});
   }
   openCurrent(false);
-  return dispose;
+  return () => {exteriorView?.destroy();dispose();};
 }

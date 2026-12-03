@@ -103,7 +103,7 @@ function interpolate(shots,k,u,column) {
     ?b[column].map((v,i)=>spline(a[column][i],v,c[column][i],d[column][i]))
     :spline(a[column],b[column],c[column],d[column]);
 }
-export function cameraAt(progress,aspect=1.6,plan=defaultFlight,roomFocus=0) {
+export function cameraAt(progress,aspect=1.6,plan=defaultFlight,roomFocus=0,checkpointDepth=0) {
   const p=clamp(progress);
   const shots=(typeof plan==="number"?createFlightPlan("computer",plan):plan).shots;
   let k=0;
@@ -120,6 +120,12 @@ export function cameraAt(progress,aspect=1.6,plan=defaultFlight,roomFocus=0) {
   if(p===1 && roomFocus){
     eye[0]+=roomFocus*.24;eye[1]+=.06*roomFocus;
     sight[0]+=roomFocus*.97;sight[1]-=roomFocus*.19;
+  }
+  // A checkpoint moves the eye towards the desk in the room's world coordinates.
+  if(p===1 && checkpointDepth>0) {
+    const forward=sub(sight,eye);
+    const distance=Math.min(checkpointDepth*.38,Math.hypot(...forward)*.17);
+    eye=add(eye,mul(unit(forward),distance));
   }
   return {eye,target:sight,roll:interpolate(shots,k,u,4),fov:interpolate(shots,k,u,3)+inside*7,
     shift:[.22*survey*(1-portrait), (.15+.12*portrait)*survey]};

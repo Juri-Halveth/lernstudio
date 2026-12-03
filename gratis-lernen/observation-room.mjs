@@ -5,12 +5,19 @@ import { mountQuestChamber } from "./quest-chamber.mjs";
 import { observationModel } from "./quest-observation-models.mjs";
 import { copyAttemptPreference, mountCopy } from "./campus-tools.mjs";
 
+import { checkpointTrail, setCheckpoint } from "./lesson-checkpoints.mjs";
+import { observationCues } from "./observation-cues.mjs";
+import { lessonPractice } from "./lesson-practice.mjs";
+
 const track = "beobachtung";
 const copy = {
   tools:["Hilfe und Dateien","Help and files","المساعدة والملفات","Помощь и файлы"],
-  material:["Situation lesen","Read the setup","اقرأ وصف المسألة","Прочитать условие"],
+  material:["Ausprobieren","Explore","جرّب","Попробуй"],
   predict:["Ergebnis vorhersagen","Predict the result","توقّع النتيجة","Предсказать результат"],
-  test:["Beispiel und Übung","Example and exercise","المثال والتمرين","Пример и упражнение"],
+  test:["Selbst lösen","Solve it","حلّ بنفسك","Реши сам"],
+  earned:["Ergebnis","Result","النتيجة","Итог"],
+  manual:["Antwort selbst eingeben","Type my answer","أدخل إجابتي بنفسي","Ввести ответ вручную"],
+  own:["Deine Lösung","Your solution","حلّك","Твой ответ"],
   log:["Gelöste Aufgaben","Completed tasks","المهام المكتملة","Решённые задания"],
   compare:["Mit der Ausgabe vergleichen","Compare with the output","قارِن توقّعك بالناتج","Сравнить с результатом"],
   toTest:["Selbst eine Aufgabe lösen","Try a similar task","حلّ مسألة مشابهة بنفسك","Решить похожую задачу"],
@@ -23,7 +30,7 @@ const copy = {
 };
 let draft;
 
-export function mountObservationRoom(container,{el, button, link, lang, profile, library}) {
+export function mountObservationRoom(container,{el, button, link, lang, profile, library, returnToStation}) {
   const journeys = getJourneyStages(track, lang);
   const sequence = makeJourneySchedule(journeys, COURSE_STAGES, chapter => chapter.lessons);
   const lf = {de:0,en:1,ar:2,ru:3}[lang];
@@ -31,14 +38,14 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
   const t = key => courseText(key,lang);
   const local = text => typeof text === "string" ? text : text[lang];
   const format = new Intl.NumberFormat(lang).format;
-  const names = [w("material"),w("predict"),w("test"),w("log")];
+  const names = [w("material"),w("predict"),w("test"),w("earned")];
   const progress = () => profile.coursePractice();
   const attemptPreference = copyAttemptPreference(container.ownerDocument,lang,true);
   let index = progress().answers.length;
   let station = index === sequence.length ? 3 : 0;
   let current = sequence[index];
   const {consolePanel:panel,lookAt,writeText,project,stageLesson,showSummary,dispose} = mountQuestChamber(container,{
-    el,button,link,lang,track,initialStation:station,
+    el,button,link,lang,track,returnToStation,initialStation:station,
     onArrive:id => profile.markArrival(track,id),
     onLook:(next,focus) => { station=next; draw(focus); }
   });
@@ -52,7 +59,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
   function openCurrent(launch) {
     if (!current) {showSummary(3); return;}
     readDraft();
-    const lessonStation = {brief:0,predict:1,example:2,transfer:2}[draft.phase] ?? 0;
+    const lessonStation = {brief:0,predict:1,example:1,transfer:2}[draft.phase] ?? 0;
     const {step, journey, stageIndex, withinStage} = current;
     stageLesson({id:step.id, title:journey.title, index:stageIndex, stageId:journey.id,
       station:lessonStation, launch, resume:withinStage > 0 || profile.hasArrived(track,journey.id)});
@@ -84,54 +91,69 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     return action;
   }
   function material() {
-    panel.append(writeText(local(current.step.situation)),bench(false),primary(w("predict"),() => {
-      if (draft.phase === "brief") draft.phase = "predict";
+    const advance = primary(w("predict"),() => {
+      if (!draft.explored) return;
+      draft.phase="predict";
       lookAt(1);
-    }));
+    });
+    advance.disabled=!draft.explored;
+    const instrument=bench(false,undefined,() => {draft.explored=true;advance.disabled=false;});
+    panel.append(writeText(observationCues(current.step.id,lang).explore),instrument,advance);
   }
-  function bench(transfer,onRecord) {
+  function bench(transfer,onRecord,onExplore) {
     const key = transfer ? "transferExperiment" : "exampleExperiment";
-    return observationModel({el,lang,lessonId:current.step.id,transfer,state:draft[key]??={},onRecord});
+    return observationModel({el,lang,lessonId:current.step.id,transfer,state:draft[key]??={},onRecord,onExplore});
   }
   function prediction() {
     const {step:lesson} = current;
+    if (draft.phase === "example") {
+      const comparison = el("dl",{class:"observation-comparison"},
+        el("div",{},el("dt",{},t("predict")),el("dd",{},el("bdi",{},draft.prediction))),
+        el("div",{},el("dt",{},t("example")),el("dd",{},el("samp",{class:"quest-output",dir:"auto"},lesson.output))));
+      panel.append(comparison,writeText(observationCues(lesson.id,lang).insight),
+        primary(w("toTest"),() => {draft.phase="transfer";lookAt(2);}));
+      return;
+    }
     const prompt = local(lesson.prediction);
     const example = el("pre",{class:"quest-scene",dir:"ltr","aria-label":t(lesson.operationKind === "bash" ? "bashExample" : "modelExample")},lesson.operation);
     const {input,field} = question(prompt,"prediction",example);
     panel.append(form(field,w("compare"),() => {
       if (!input.value.trim()) {input.focus();return;}
-      draft.phase="example";draft.invalid=false;lookAt(2);
+      draft.phase="example";draft.invalid=false;draw(true);
     }));
     help(local(lesson.situation)+" "+prompt,"prediction");
   }
   function test() {
     const {step:lesson} = current;
-    if (draft.phase === "example") {
-      panel.append(el("p",{},t("predict")+" · ",el("bdi",{},draft.prediction)),
-        el("div",{class:"course-output"},el("strong",{},t("example")),
-          el("samp",{class:"quest-output",dir:"auto"},lesson.output)),
-        writeText(local(lesson.explanation)),primary(w("toTest"),() => {draft.phase="transfer";lookAt(2);}));
-      return;
-    }
-    const prompt = local(lesson.transfer.prompt);
-    const {input,field} = question(prompt,"answer");
-    field.insertBefore(bench(true,value => {
-      input.value=value;
-      input.dispatchEvent(new Event("input",{bubbles:true}));
-      input.focus();
-    }),input);
-    const status = el("p",{role:"status",class:"quest-feedback","data-ok":"false"});
-    if (draft.invalid) {status.textContent=local(lesson.transfer.hint);input.setAttribute("aria-invalid","true");}
-    panel.append(form(field,t("check"),() => {
-      const answer = input.value;
+    const prompt = observationCues(lesson.id,lang).transfer;
+    const command=lesson.id==="stage-01-a";
+    const {input,field}=question(t("answer"),"answer");
+    const status=el("p",{role:"status",class:"quest-feedback","data-ok":"false"});
+    function check(answer) {
+      draft.answer=answer;
       if (/[\u0000-\u001f\u007f-\u009f]/u.test(answer) || !checkCourseAnswer(lesson.id,answer)) {
-        status.textContent=local(lesson.transfer.hint);draft.invalid=true;input.setAttribute("aria-invalid","true");input.focus();return;
+        draft.invalid=true;status.textContent=local(lesson.transfer.hint);
+        if (input.isConnected && !input.closest("details:not([open])")) {
+          input.setAttribute("aria-invalid","true");input.focus();
+        }
+        return;
       }
       const packet=progress();
-      if (packet.answers.length !== index) {next();return;}
+      if (packet.answers.length!==index) {next();return;}
       profile.mergeCoursePractice({...packet,answers:[...packet.answers,{lessonId:lesson.id,answer}]});
       draft.phase="solved";draft.invalid=false;lookAt(3);
-    }),status,button(w("previous"),() => {draft.phase="example";lookAt(2);},"quest-text-link quest-revisit"));
+    }
+    const manual=form(field,t("check"),()=>check(input.value));
+    if (draft.invalid) {status.textContent=local(lesson.transfer.hint);input.setAttribute("aria-invalid","true");}
+    panel.append(writeText(prompt));
+    if (command) {
+      input.dir="ltr";
+      panel.append(el("code",{class:"observation-template",dir:"ltr"},"printf '…\\n'"),manual);
+    } else {
+      const instrument=bench(true,value=>{input.value=String(value);check(input.value);});
+      panel.append(instrument,el("details",{class:"observation-manual"},el("summary",{},w("manual")),manual));
+    }
+    panel.append(status,button(w("previous"),()=>{draft.phase="example";lookAt(1);},"quest-text-link quest-revisit"));
     help(local(lesson.situation)+" "+prompt,"answer");
   }
   function log() {
@@ -142,7 +164,8 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
       const upcoming = sequence[index+1];
       const stageDone = !upcoming || upcoming.journey !== journey;
       panel.append(el("p",{class:"quest-save-state",role:"status"},t("saved")+(profile.snapshot().persistent ? "" : " "+t("notPersistent"))),
-        el("p",{},local(lesson.connection)));
+        el("div",{class:"observation-earned"},el("span",{"aria-hidden":"true"},"✓"),el("div",{},el("small",{},w("own")),
+          el("samp",{dir:"auto"},packet.answers[index].answer))));
       if (stageDone) panel.append(el("p",{class:"quest-stage-complete"},w("stageDone")+" · "+journey.title));
       panel.append(primary(w(upcoming ? (stageDone ? "fly" : "next") : "finish"),next));
       const resources = el("details",{class:"quest-lesson-tools"},el("summary",{},w("tools")));
@@ -150,15 +173,20 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
         "https://juri-halveth.github.io/halveth-forschungslabor/faltgrenze/","quest-text-link"));
       const source = stage.sourceRefs.map(ref=>library.find(item=>item.id===ref.anchor)).find(Boolean);
       if (source) resources.append(link(local(source.title),"#read/"+encodeURIComponent(source.id),"quest-text-link"));
+      resources.append(...lessonPractice(el,lesson.id,lang,local(lesson.title)),
+        el("p",{},local(lesson.connection)));
       addRecords(resources,packet);
       panel.append(resources);
       return;
-    } else panel.append(primary(t("resume"),() => lookAt({brief:0,predict:1,example:2,transfer:2}[draft.phase])));
+    } else panel.append(primary(t("resume"),() => lookAt({brief:0,predict:1,example:1,transfer:2}[draft.phase])));
     addRecords(panel,packet);
   }
   function addRecords(host,packet) {
     if (packet.answers.length) host.append(el("details",{class:"quest-log-entry",open:current && draft.phase!=="solved" ? "" : null},el("summary",{},w("entries")+" · "+format(packet.answers.length)),
-      el("ol",{},packet.answers.map((record,i)=>el("li",{},t(sequence[i].step.id)+" · ",el("bdi",{},record.answer))))));
+      el("ol",{},packet.answers.map((record,i) => {
+        const step = sequence[i].step;
+        return el("li",{},t(step.id)+" · ",el("bdi",{},record.answer),...lessonPractice(el,step.id,lang,local(step.title)));
+      }))));
     host.append(link(t("more"),"#course/files","quest-text-link"));
     host.append(el("fieldset",{class:"quest-copy-preference"},
       el("legend",{},attemptPreference.heading),attemptPreference.label));
@@ -169,9 +197,16 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     const phase = current ? draft.phase : "result";
     project(phase,position);
     const reviewing = station === 3 && current && phase !== "solved";
-    panel.replaceChildren(el("p",{class:"quest-eyebrow"},reviewing ? t("title") : position+" · "+names[station]),
+    const checkpoint={brief:0,predict:1,example:1,transfer:2,solved:3}[phase];
+    panel.replaceChildren(el("p",{class:"quest-eyebrow"},reviewing ? t("title") : position),
       el("h1",{tabindex:"-1",class:"quest-title"},reviewing ? w("log") : current ? t(current.step.id) : t("title")));
+    if (current && !reviewing) panel.append(checkpointTrail(el,lang,checkpoint,names));
+    else panel.removeAttribute("data-checkpoint");
     [material,prediction,test,log][station]();
+    if (current && !reviewing) {
+      panel.querySelector(".observation-bench,.observation-comparison,.quest-action,.observation-earned")?.setAttribute("data-checkpoint-surface","");
+      setCheckpoint(panel,checkpoint);
+    }
     if (focus) panel.querySelector("h1").focus({preventScroll:true});
   }
   openCurrent(false);

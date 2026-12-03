@@ -39,6 +39,12 @@ const words = {
   duplicate: ["Kopie", "Copy", "النسخة", "Копия"],
   craft: ["Das Raumschiff auf dem Foto heißt Luna 7.", "The spacecraft in the photo is called Luna 7.", "اسم المركبة في الصورة هو Luna 7.", "Корабль на фотографии называется Luna 7."],
   preview: ["Bildschirmvorschau", "Display preview", "معاينة الشاشة", "Предпросмотр экрана"],
+  files: ["Dateien", "Files", "الملفات", "Файлы"],
+  editor: ["Texteditor", "Text editor", "محرر النصوص", "Текстовый редактор"],
+  settings: ["Einstellungen", "Settings", "الإعدادات", "Настройки"],
+  enlarge: ["Arbeitsfläche vergrößern", "Enlarge desktop", "تكبير سطح المكتب", "Развернуть рабочий стол"],
+  shrink: ["Arbeitsfläche verkleinern", "Restore desktop size", "تصغير سطح المكتب", "Уменьшить рабочий стол"],
+  testPointer: ["Zeiger ausprobieren. Bewege die Maus, tippe auf eine Stelle oder nutze die Pfeiltasten.", "Try the pointer. Move the mouse, tap a spot or use the arrow keys.", "جرّب المؤشر بتحريك الفأرة أو لمس موضع أو استخدام مفاتيح الأسهم.", "Попробуй указатель. Передвинь мышь, коснись нужного места или используй клавиши со стрелками."],
 };
 
 function deskTools(step, context) {
@@ -48,9 +54,41 @@ function deskTools(step, context) {
   const span = (cls, ...content) => el("span", {class: cls}, ...content);
   const control = (label, cls, click, attrs = {}) =>
     el("button", {type:"button", class:cls, click, ...attrs}, label);
-  const frame = (title, body, ...extras) => el("section", {class:"desk-screen", "aria-label":title},
-    el("header",{class:"desk-titlebar"}, el("i",{class:"desk-indicator","aria-hidden":"true"}), title),
-    body, ...extras);
+  const app = step.id === "computer-scale" ? "settings" : step.id === "computer-edit" ? "editor" : "files";
+  function frame(title, body, ...extras) {
+    let dialog;
+    const zoomIcon = el("i", {class:"desk-zoom-icon","aria-hidden":"true"});
+    const zoom = control(zoomIcon, "desk-zoom", toggleSize,
+      {"aria-label":w("enlarge"), title:w("enlarge"), "aria-expanded":"false"});
+    const panel = el("header",{class:"desk-panel"},
+      span("desk-system",el("i",{class:"desk-orbit","aria-hidden":"true"}),"Luna"),
+      el("span",{class:"desk-app-title"},el("i",{class:"desk-app-glyph","aria-hidden":"true"}),w(app)),zoom);
+    const titlebar = el("div",{class:"desk-titlebar"},span("desk-window-name",title));
+    const stage = el("div",{class:"desk-stage"},el("div",{class:"desk-app-window"},titlebar,body,...extras));
+    const screen = el("section",{class:"desk-screen","data-app":app,"aria-label":w("desk")+" · "+w(app)}, panel,stage);
+    function zoomLabel(expanded) {
+      const label=w(expanded ? "shrink" : "enlarge");
+      zoom.setAttribute("aria-expanded",String(expanded));
+      zoom.setAttribute("aria-label",label);
+      zoom.title=label;
+    }
+    function toggleSize() {
+      if(dialog?.open) { dialog.close(); return; }
+      dialog = el("dialog",{class:"desk-focus","aria-label":w("desk"), dir:screen.closest("[dir]")?.dir});
+      screen.before(dialog);
+      dialog.append(screen);
+      zoomLabel(true);
+      dialog.addEventListener("close",()=>{
+        dialog.replaceWith(screen);
+        zoomLabel(false);
+        zoom.focus({preventScroll:true});
+        dialog=null;
+      },{once:true});
+      dialog.showModal();
+      zoom.focus({preventScroll:true});
+    }
+    return screen;
+  }
   const paper = (content, name = "notiz.txt") => span("desk-sheet",
     el("span",{class:"desk-handwriting",dir:"ltr"},content),
     el("b",{class:"desk-file-name",dir:"ltr"},name));
@@ -113,9 +151,9 @@ function openFile(step,draft,context) {
   const {disk} = createPracticeDisk(noteText);
   const area = el("div",{class:"desk-landscape desk-explorer"});
   const screen = frame(w("desk"),area);
-  const path = screen.querySelector(".desk-titlebar");
+  const path = screen.querySelector(".desk-window-name");
   function nav(location, focusFirst = false) {
-    path.lastChild.textContent = location === "folder" ? w("desk")+" / "+w("folder") : location === "photo" ? "foto.jpg" : w("desk");
+    path.textContent = location === "folder" ? w("desk")+" / "+w("folder") : location === "photo" ? "foto.jpg" : w("desk");
     area.replaceChildren();
     function go(next) { context.onChange(next==="folder" ? ["folder"] : []); nav(next,true); }
     if(location==="folder"){
@@ -137,17 +175,53 @@ function openFile(step,draft,context) {
 }
 
 function display(step,draft,context,result=false) {
-  const {el,w,control,frame,span} = deskTools(step,context);
+  const {el,w,control,frame,span,folder,noteText} = deskTools(step,context);
   const values = {...draft};
-  const pointer = span("desk-arrow quest-display-pointer");
-  const glass = el("div",{class:"desk-display-window quest-test-display",role:"img","aria-label":w("preview")},
-    el("div",{class:"desk-glow","aria-hidden":"true"},span("desk-hill"),span("desk-star")),pointer);
+  const pointer = el("span",{class:"desk-arrow quest-display-pointer","aria-hidden":"true"});
+  function showNote() {
+    openMini("notiz.txt",el("samp",{class:"desk-mini-content",dir:"auto"},noteText));
+  }
+  const file = control("notiz.txt","desk-mini-file",showNote);
+  const home = control(folder(true),"desk-preview-folder",()=>openMini(w("folder"),file),{"aria-label":w("folder")});
+  const panes = el("div",{class:"desk-preview-windows"});
+  const openNote = control(el("span",{},el("small",{},"notiz.txt"),el("samp",{dir:"auto"},noteText)),
+    "desk-paper-preview",showNote);
+  const glass = el("div",{class:"desk-display-window quest-test-display",role:"group",tabindex:0,"aria-label":w("testPointer")},
+    el("div",{class:"desk-glow"},home,openNote,panes),pointer);
+  function openMini(title,content) {
+    const close = control("×","desk-mini-close",()=>{
+      panes.replaceChildren();
+      home.focus({preventScroll:true});
+    },{"aria-label":w("close")});
+    panes.replaceChildren(el("section",{class:"desk-mini-window","aria-label":title},
+      el("header",{},title,close),content));
+    (content === file ? file : close).focus({preventScroll:true});
+  }
+  let x=53, y=56;
+  function point(nextX,nextY) {
+    x=Math.max(0,Math.min(100,nextX));
+    y=Math.max(0,Math.min(100,nextY));
+    glass.style.setProperty("--pointer-x",x+"%");
+    glass.style.setProperty("--pointer-y",y+"%");
+  }
+  function atPointer(event) {
+    const bounds=glass.getBoundingClientRect();
+    point((event.clientX-bounds.left)/bounds.width*100,(event.clientY-bounds.top)/bounds.height*100);
+  }
+  glass.addEventListener("pointermove",atPointer);
+  glass.addEventListener("pointerdown",atPointer);
+  glass.addEventListener("keydown",event=>{
+    const moves={ArrowLeft:[-6,0],ArrowRight:[6,0],ArrowUp:[0,-6],ArrowDown:[0,6]};
+    const delta=moves[event.key];
+    if(event.target!==glass || !delta) return;
+    event.preventDefault();
+    point(x+delta[0],y+delta[1]);
+  });
   const controls = el("div",{class:"desk-settings"});
   const indicators = [];
   function paint() {
     glass.style.setProperty("--pointer-size",10+Number(values.pointer)*7+"px");
     glass.style.setProperty("--brightness",13+Number(values.light)*13+"%");
-    glass.setAttribute("aria-label",w("preview")+" · "+step.dials.map(d=>d.label+" "+values[d.id]).join(", "));
     for (const {d,output,field,less,more} of indicators) {
       field.value = values[d.id]; output.textContent = values[d.id]+" / "+d.max;
       less.disabled = values[d.id] <= d.min; more.disabled = values[d.id] >= d.max;

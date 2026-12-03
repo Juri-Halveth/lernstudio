@@ -151,3 +151,30 @@ test("the optional prediction is made before the first move and earns no skill",
   assert.equal(skipped.save().prediction,"skipped");
   assert.equal(skipped.host.querySelector(".plot-prediction").hidden,true);
 });
+test("learner feedback events distinguish actual graph and zoom changes from unchanged or invalid input",()=>{
+  const edited=mount(plots.find(b=>b.editable));
+  const events=[];
+  edited.host.addEventListener("reading-plot-change",e=>events.push(e.detail.kind));
+  const input=edited.host.querySelector(".plot-formula input");
+  edited.set(".plot-formula input","("+input.value+")");
+  assert.deepEqual(events,[]);
+  edited.set(".plot-formula input","unknown(x)");
+  assert.deepEqual(events,[]);
+  edited.set(".plot-formula input","x+1");
+  assert.deepEqual(events,["formula"]);
+  edited.host.querySelectorAll(".plot-navigation button")[2].click();
+  assert.deepEqual(events,["formula"]);
+  edited.host.querySelector(".plot-navigation button").click();
+  assert.deepEqual(events,["formula","zoom"]);
+
+  const slider=mount(first[0]),params=[];
+  slider.host.addEventListener("reading-plot-change",e=>params.push(e.detail));
+  const name="[data-param=a]";
+  slider.set(name,slider.host.querySelector(name).value);
+  assert.deepEqual(params,[]);
+  slider.set(name,"-2");
+  assert.equal(params.length,1);
+  assert.deepEqual(params[0],{kind:"parameter",parameter:"a"});
+  edited.window.close();
+  slider.window.close();
+});

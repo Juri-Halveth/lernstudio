@@ -85,7 +85,7 @@ async function check(browser, fixture, domain) {
     const profileURL = origin+assetBase+"profile.mjs";
     let page = await context.newPage();
     await page.goto(origin+home+"?lang=en#profile");
-    const settings = page.locator("details.profile-secondary").filter({hasText:"Notebook & data"});
+    const settings = page.locator("details.profile-secondary").filter({hasText:/Profile and data|Notebook & data/});
     await settings.locator("summary").first().click();
     await page.getByRole("button",{name:"Save learning pack"}).click();
     await page.getByText("The verified pack is available on this device.").waitFor();

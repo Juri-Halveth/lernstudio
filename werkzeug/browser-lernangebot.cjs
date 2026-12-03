@@ -29,6 +29,18 @@ async function checkCatalog(browser, campus, lang, width, catalog) {
   try {
     const url = new URL(campus);
     url.searchParams.set("lang", lang);
+    url.hash = "atlas";
+    await page.goto(url.href);
+    await page.locator(".atlas-search-toggle").click();
+    const quick = page.locator(".atlas-quick-search input");
+    const quickTitle = catalog.getQuestCampaign("fusion", lang).title;
+    await quick.fill(quickTitle);
+    await page.locator(".atlas-search-results button").filter({hasText:quickTitle}).first().click();
+    const selected = page.locator('.uf-node[data-station-id="course/fusion"][aria-expanded=true]');
+    await selected.waitFor();
+    await page.locator('.universe-station[data-station-id="course/fusion"]').waitFor();
+    assert.equal(await page.locator(".station-journal-note:visible").count(), 0);
+    await checkWidth(page, lang + " quick search");
     url.hash = "atlas/all";
     await page.goto(url.href);
     const format = page.locator("[data-atlas-format]");
@@ -152,6 +164,121 @@ async function checkCatalog(browser, campus, lang, width, catalog) {
   }
 }
 
+async function checkStationJourney(browser, campus) {
+  const {arrival} = await import("../gratis-lernen/arrival.mjs");
+  const context = await browser.newContext({locale:"de",reducedMotion:"reduce",viewport:{width:375,height:812}});
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror",error=>errors.push(error.message));
+  const destination = new URL(campus);
+  destination.searchParams.set("lang","de");
+  const gameId = "game/" + arrival.id;
+  const gameHash = "#atlas/station/" + encodeURIComponent(gameId);
+  const noteText = "Ich habe zwei Signale verglichen.";
+  const node = '.uf-node[data-station-id="' + gameId + '"]';
+  const menu = page.locator(".universe-station");
+  const note = menu.locator(".station-journal-note");
+  const personal = menu.locator('[data-station-mark="personal"]');
+  const green = menu.locator('[data-station-mark="system"]');
+  const openNote = menu.locator(".station-note-open");
+  const at = async hash => {
+    destination.hash=hash;
+    await page.goto(destination.href);
+  };
+  try {
+    await at("#atlas");
+    await page.locator('.uf-node[data-station-id="course/computer"]').click();
+    await menu.locator(".station-journal-learn").click();
+    await page.locator(".quest-exit").click();
+    await menu.waitFor();
+    assert.equal(await menu.getAttribute("data-station-id"), "course/computer");
+    assert.equal(await note.count(),0);
+
+    await at(gameHash);
+    await personal.check();
+    assert.equal(await green.isVisible(),false);
+    assert.equal(await note.count(),0);
+    await openNote.click();
+    await note.fill(noteText);
+    await note.press("Escape");
+    assert.equal(await note.count(),0);
+    assert.ok(await openNote.evaluate(button=>button === document.activeElement));
+    await openNote.press("Escape");
+    await menu.waitFor({state:"hidden"});
+    await page.locator(node + " .uf-personal").waitFor();
+    await page.locator(node + " .uf-note").waitFor();
+    assert.equal(await page.locator(node + " .uf-system").count(),0);
+    await page.locator(node).click();
+    assert.equal(await note.count(),0);
+    await page.reload();
+    await menu.waitFor();
+    assert.equal(await personal.isChecked(),true);
+    assert.equal(await note.count(),0);
+    await openNote.click();
+    assert.equal(await note.inputValue(),noteText);
+    await note.press("Escape");
+
+    const secondView = await context.newPage();
+    await secondView.goto(page.url());
+    await secondView.locator(".station-journal-back").click();
+    await secondView.locator(node + " .uf-personal").waitFor();
+    assert.equal(await secondView.locator(node + " .uf-system").count(),0);
+    await menu.locator(".station-journal-learn").click();
+    for (const q of arrival.questions) {
+      assert.equal(await page.locator(".choices button").count(),0);
+      await page.locator(".game-start").click();
+      assert(await page.locator(".game-answer").isDisabled());
+      await page.locator(".game-adjust button").last().click();
+      await page.locator(".game-answer").click();
+      const buttons = page.locator(".choices button");
+      await buttons.nth((q.correct+1)%q.choices.length).click();
+      await buttons.nth(q.correct).click();
+      await page.locator(".feedback button").click();
+    }
+    await page.locator(".done-scene a").click();
+    await green.waitFor();
+    await secondView.locator(node + " .uf-system").waitFor();
+    await secondView.close();
+    assert.equal(await menu.getAttribute("data-station-id"),gameId);
+    assert.equal(await personal.isChecked(),true);
+
+    await personal.uncheck();
+    await menu.locator(".station-journal-back").click();
+    await page.locator(node + " .uf-system").waitFor();
+    assert.equal(await page.locator(node + " .uf-personal").count(),0);
+    await page.locator(node + " .uf-note").waitFor();
+
+    await page.locator("#profile-link").click();
+    const row = page.locator('.profile-notes tr[data-station-id="' + gameId + '"]');
+    await row.waitFor();
+    assert.equal(await row.locator(".profile-note-text").innerText(),noteText);
+    assert.equal(await page.locator(".profile-notes textarea,.profile-notes [contenteditable=true]").count(),0);
+    const link = row.locator("a");
+    assert.equal(await link.getAttribute("href"),gameHash);
+    if (process.env.ATLAS_RECEIPT_DIR) await page.screenshot({
+      path:require("node:path").join(process.env.ATLAS_RECEIPT_DIR,"profilnotizen.png")
+    });
+    await link.click();
+    assert.equal(await menu.getAttribute("data-station-id"),gameId);
+    await page.locator(node + '[aria-expanded=true]').waitFor();
+    assert.equal(await note.count(),0);
+    await openNote.click();
+    assert.equal(await note.inputValue(),noteText);
+    if (process.env.ATLAS_RECEIPT_DIR) await page.screenshot({
+      path:require("node:path").join(process.env.ATLAS_RECEIPT_DIR,"stationsnotiz.png")
+    });
+    await at("#atlas/station/"+encodeURIComponent("course/computer"));
+    assert.equal(await note.count(),0);
+    await openNote.click();
+    assert.equal(await note.inputValue(),"");
+    await at("#read/py-0-1");
+    await page.locator(".lesson-monitor").waitFor();
+    assert.equal(await page.locator(".station-journal-note,.lesson-notebook").count(),0);
+    assert.deepEqual(errors,[]);
+    console.log("OK · Stationswerkzeug, echte Aufgabenprüfung, getrennte Haken und Notizen, Profilrücksprung");
+  } finally { await context.close(); }
+}
+
 async function main() {
   const [catalog, quests, arabic, copy] = await Promise.all([
     import("../gratis-lernen/catalog/index.mjs"), import("../gratis-lernen/catalog/quests.mjs"),
@@ -167,6 +294,7 @@ async function main() {
       const [address] = await once(server.stdout,"data");
       campus = new URL("/gratis-lernen/",address.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0]);
     }
+    await checkStationJourney(browser,campus);
     for (const [lang, width] of Object.entries(viewportByLanguage)) {
       await checkCatalog(browser, campus, lang, width, { ...catalog, ...quests, label:copy.label, arabicEditions: arabic.arabicEditions });
       console.log(`OK ${lang} · ${width}px`);

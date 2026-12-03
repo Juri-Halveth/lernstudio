@@ -1,12 +1,14 @@
 import { mountQuestFlight } from "./quest-flight.mjs";
+import { lessonSound } from "./lesson-sound.mjs";
 
 const navigationWords = {
   exit:["Alle Lernpfade", "All learning paths", "كل مسارات التعلّم", "Все учебные маршруты"],
+  station:["Zur Lernstation","Return to station","العودة إلى محطة التعلّم","К учебной станции"],
   launch:["Flug starten", "Start flight", "ابدأ الرحلة", "Начать полёт"],
   flying:["Flug zum Unterrichtsraum", "Flying to the classroom", "في الطريق إلى قاعة الدرس", "Полёт в учебный зал"]
 };
 
-export function mountQuestChamber(container, {el, link, lang, track, initialStation, onLook, onArrive}) {
+export function mountQuestChamber(container, {el, link, lang, track, returnToStation, initialStation, onLook, onArrive}) {
   const languageIndex = {de:0, en:1, ar:2, ru:3}[lang] ?? 0;
   const t = key => navigationWords[key][languageIndex];
   const doc = container.ownerDocument;
@@ -16,7 +18,9 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
   const canvas = el("canvas", {class:"quest-flight", "aria-hidden":"true"});
   const surface = el("div", {class:"quest-surface"});
   const consolePanel = el("section", {class:"quest-console"});
-  const exit = link(t("exit"), "#course", "quest-exit");
+  const exit = returnToStation
+    ? link(t("station"), "#atlas/station/"+encodeURIComponent(returnToStation), "quest-exit")
+    : link(t("exit"), "#course", "quest-exit");
   const status = el("p", {class:"quest-sr-only", role:"status", tabindex:"-1"});
   root.append(canvas, status, surface);
   container.replaceChildren(root);
@@ -29,6 +33,7 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
   let panelMotion;
   let pendingSwap;
   let departureMotion;
+  let endDepartureWind;
   let departureShade;
   let startNextFlight;
   const inlineSign = lang === "ar" ? -1 : 1;
@@ -66,7 +71,7 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
     finishNarration?.();
     cancelPanelMotion();
     flight?.shiftView(next);
-    if (!motionAllowed()) {
+    if (!motionAllowed() || consolePanel.querySelector(".linux-workstation")) {
       draw(focus);
       return;
     }
@@ -92,6 +97,8 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
 
   function clearDeparture() {
     startNextFlight = null;
+    endDepartureWind?.();
+    endDepartureWind = null;
     departureMotion?.cancel();
     departureMotion = null;
     departureShade?.remove();
@@ -109,10 +116,14 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
     departureShade = el("div", {class:"quest-departure-shade", "aria-hidden":"true"});
     root.append(departureShade);
     root.dataset.departure = "leaving";
+    const departureMs = 840;
+    endDepartureWind = lessonSound(doc).beginWind("out", departureMs);
     departureMotion = departureShade.animate([{opacity:0}, {opacity:1}],
-      {duration:840,easing:"ease-in-out",fill:"forwards"});
+      {duration:departureMs,easing:"ease-in-out",fill:"forwards"});
     startNextFlight = () => {
       startNextFlight = null;
+      endDepartureWind?.();
+      endDepartureWind = null;
       const shade = departureShade;
       shade.style.opacity = "1";
       departureMotion.cancel();
@@ -276,7 +287,10 @@ export function mountQuestChamber(container, {el, link, lang, track, initialStat
     function tick() {
       count = Math.min(glyphs.length, count + increment);
       if (count === glyphs.length) finishNarration();
-      else ink.textContent = glyphs.slice(0, count).join("");
+      else {
+        ink.textContent = glyphs.slice(0, count).join("");
+        if (line.isConnected) lessonSound(doc).projectTick();
+      }
     }
     finishNarration = () => {
       win.clearInterval(timer);

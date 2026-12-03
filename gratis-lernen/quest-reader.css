@@ -23,3 +23,101 @@
   .library-console .lesson-step-nav {gap:.3rem}
   .reader-station-select {max-width:46%;font-size:.84rem;padding-inline:.15rem}
 }
+.reader .reading-lab {display:none}
+.reader.reading-lab-active > :not(h1,.reading-lab,.practice-dialog,.context-copy) {display:none}
+.reader.reading-lab-active > .practice-context > p {display:none}
+.reader.reading-lab-active > .reading-lab {
+  display:grid;gap:clamp(.65rem,2vh,1.25rem);align-content:center;
+  min-inline-size:0;min-block-size:clamp(13rem,42svh,32rem);color:var(--ink);
+  padding-block:clamp(.4rem,2.4vh,1.5rem);
+
+}
+.reading-lab h2 {max-width:56ch;margin:0;font:650 clamp(1.05rem,2.1vw,1.45rem)/1.35 var(--sans,system-ui)}
+.reading-lab p,.reading-lab pre {margin:0;max-width:66ch;overflow-wrap:anywhere;white-space:pre-wrap}
+.reading-lab pre {padding:.75rem .95rem;background:#112030;color:#dbf4ea;border-radius:.45rem;overflow:auto}
+.reading-lab-field {display:grid;gap:.4rem;font-weight:650}
+.reading-lab-field :is(input,textarea) {width:100%;max-width:56ch;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.4rem;padding:.65rem;font:inherit}
+.reading-lab-choices {display:grid;gap:.45rem}
+.reading-lab-choice {border:1px solid var(--line);border-radius:.5rem;color:var(--ink);background:var(--paper);text-align:start;font:inherit;padding:.6rem .88rem;min-height:44px;cursor:pointer}
+.reading-lab-choice:enabled:hover,.reading-lab-choice:focus-visible {border-color:var(--violet)}
+.reading-lab-choice[data-picked=true] {border-inline-start:.35rem solid var(--violet);font-weight:650}
+.reading-lab-feedback:empty {display:none}
+.reading-lab-feedback:not(:empty) {padding:.55rem .8rem;border-inline-start:2px solid currentColor}
+.reading-lab-reopen,.reading-lab-continue {justify-self:start;min-height:44px;background:transparent;color:var(--violet);border:0;text-decoration:underline;text-underline-offset:.2em;font:650 1rem/1.35 var(--sans,system-ui);cursor:pointer}
+.reading-lab-continue {border-block-start:1px solid var(--line);padding:.55rem .15rem 0}
+.reading-lab-preview {padding:1rem;background:var(--paper);border:1px solid var(--line);border-radius:.4rem}
+.reading-lab .reading-lab-preview > * {margin:0}
+.reading-lab .reading-lab-tag-button {display:inline-block;padding:.35rem .7rem;border:1px solid currentColor;border-radius:.45rem}
+.reading-lab .reading-lab-tag-li {display:list-item;margin-inline-start:1.2rem}
+.reading-lab .button {justify-self:start}
+.reading-lab-controls {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr));gap:.8rem}
+.reading-lab-parameter {display:grid;grid-template-columns:1fr auto;align-content:start;gap:.3rem .6rem;font-weight:650}
+.reading-lab-quantity,.reading-lab-model-output {font-variant-numeric:tabular-nums}
+.reading-lab-parameter input {grid-column:span 2;width:100%;margin:0;min-height:44px;accent-color:var(--violet)}
+.reading-lab-result {display:flex;flex-wrap:wrap;gap:.5rem 1rem;align-items:baseline;color:var(--ink)}
+.reading-lab-model-output {font-size:clamp(1.2rem,4vw,1.8rem);font-weight:750}
+.reading-lab-purpose {font-size:.95rem;line-height:1.45}
+.reading-lab :is(input,button,textarea,select):focus-visible {outline:3px solid var(--violet);outline-offset:2px}
+
+.reading-lab-moment {display:grid;align-content:start;justify-items:start;gap:.65rem;min-width:0}
+.reading-lab-moment[hidden],.reading-lab [hidden] {display:none}
+.reading-lab-moment > :is(.reading-lab-controls,.reading-lab-model-scene,.reading-lab-field,.reading-lab-choices,.reading-lab-plot) {width:100%;min-width:0}
+.reading-lab-moment > .reading-lab-model-scene {max-width:38rem}
+.reading-lab-evidence {font-weight:700;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.45}
+.reading-lab .reading-lab-continue {border:0;justify-self:start;margin:0;padding:0;min-height:44px}
+.reading-lab[data-checkpoint="3"] > .reading-lab-continue {display:none}
+.reading-desk:has(.reading-lab-active) .lesson-purpose,
+.reading-desk:has(.reading-lab-active) .desk-terminal {display:none}
+.reading-desk .reader.reading-lab-active {max-width:62ch;margin-inline:auto}
+.reading-desk .reader.reading-lab-active > h1 {font-size:clamp(1.05rem,3vw,1.5rem)}
+@media(max-width:600px){
+  .reader.reading-lab-active > .reading-lab {min-block-size:0;padding-block:.5rem}
+  .reading-lab-moment {gap:.4rem}
+}
+
+/* Project the current exercise into the same classroom canvas that surrounds
+   the source reader. The document edition keeps its original reading surface. */
+.reading-desk:has(.reading-lab-active) .classroom-view {height:100%;mask-image:none;transform-origin:53% 54%}
+.reading-desk:has(.reading-lab-active) .lesson-monitor {background:transparent;padding:0;border:0;border-radius:0;box-shadow:none}
+.reading-desk:has(.reading-lab-active) .monitor-page {
+  --ink:#f2f7f8;--sheet:#142932;--paper:#10232b;--muted:#bad0d4;--line:#64828a;--violet:#a9e8d8;
+  color-scheme:dark;background:linear-gradient(105deg,#071922f5 5%,#0b2028eb 56%,#0c202a99);color:var(--ink);
+  padding:clamp(1rem,3vw,2rem);border-radius:0;
+}
+.reading-desk:has(.reading-lab-active) .monitor-bar {background:#0b1c22ed;border-radius:0}
+.reading-desk:has(.reading-lab-active) .lesson-desk {padding:0;max-width:none}
+.reading-desk:has(.reading-lab-active) .reader {max-width:62ch}
+.reading-desk .reader.reading-lab-active > h1 {font-family:var(--sans,system-ui);font-weight:550;color:#c0d8d8}
+.reading-lab .checkpoint-trail {color:#b0f3db}
+.reading-lab h2 {max-width:42ch;font-size:clamp(1.25rem,3vw,1.9rem);line-height:1.28}
+.reading-lab .reading-lab-preview {color:var(--ink);background:var(--paper)}
+.reading-lab .reading-lab-evidence {color:#c1fae3;font-size:clamp(1.05rem,2.4vw,1.4rem)}
+.reading-lab :is(.reading-lab-start,.reading-lab-result-button,.reading-lab-apply,.reading-lab-to-source) {
+  border-radius:.4rem;border:1px solid #abe6d0;background:#b9f1d8;color:#112820;
+  min-height:44px;padding:.55rem .95rem;font-weight:720;
+}
+.reading-lab .reading-lab-result-button:disabled {display:none}
+.reading-lab-moment .reading-lab-check,.reading-desk .reader.reading-lab-active .button.violet {background:#b9f1d8;color:#112820}
+.reading-desk .reader.reading-lab-active .context-copy .button {background:#152a32;color:#e3f3f5;border:1px solid #6c8890}
+.reading-desk:has(.reading-lab-active) .monitor-page .reader.reading-lab-active {justify-content:safe center;min-height:min(65svh,32rem)}
+@media(max-width:820px) {
+  .reading-desk:has(.reading-lab-active) .monitor-page .reader.reading-lab-active {height:auto;min-height:100%}
+}
+@media(min-height:600px) {
+  .reading-desk .reader.reading-lab-active > .reading-lab {min-block-size:min(37svh,21rem)}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .reading-desk:has(.reading-lab-active) .classroom-view {transition:transform .35s ease-out}
+  .reading-desk:has(.reading-lab-active [data-checkpoint="1"]) .classroom-view {transform:scale(1.05) translateX(-.6%)}
+  .reading-desk:has(.reading-lab-active [data-checkpoint="2"]) .classroom-view {transform:scale(1.10) translateX(-1.3%)}
+  .reading-desk:has(.reading-lab-active [data-checkpoint="3"]) .classroom-view {transform:scale(1.14) translateX(-1.6%)}
+}
+
+.reading-response-picks {display:flex;flex-wrap:wrap;gap:.45rem}
+.reading-response-preview {
+  min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:.5rem;
+  background:var(--paper);color:var(--ink);font:inherit;
+}
+.reading-response-preview[aria-pressed=true]{border:2px solid #a9e8d8;color:#bcf4df;font-weight:700}
+.reading-response-preview.attempted{color:#efc198;text-decoration:line-through}
+.reading-answer-verb {display:block;margin-block-start:.5rem;color:#b9f1d8;font-weight:700}

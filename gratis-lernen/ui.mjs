@@ -6,7 +6,8 @@ import { arrival } from "./arrival.mjs";
 import { mountQuestReader } from "./quest-reader.mjs";
 import { renderRoom, terminalTaskIds, signalCircuitTaskId } from "./room.mjs";
 import { mountClassroom } from "./classroom.mjs";
-import { mountHeft } from "./heft.mjs";
+import { mountLearningSpace } from "./universe-view.mjs";
+import { mountProfileNotes } from "./universe-station.mjs";
 import { mountOffline } from "./offline.mjs";
 import { mountProfileCard } from "./profile-card.mjs";
 import { avatars, drawPortrait, maxBackupBytes } from "./profile-data.mjs";
@@ -20,10 +21,15 @@ import { workbenchRecords } from "./workbench-records.mjs";
 
 import { QUEST_TRACK_IDS, getQuestCampaign } from "./catalog/quests.mjs";
 import { mountQuestPortal } from "./quest-portal.mjs";
+import { lessonSound } from "./lesson-sound.mjs";
+import { mountWorkshopEntry } from "./workshop-entry.mjs";
+import { checkpointTrail, setCheckpoint, sentences } from "./lesson-checkpoints.mjs";
+import { gameSpecimen, gameWorkbench } from "./game-experiment.mjs";
 
 
 const main = document.querySelector("#content");
 const chooser = document.querySelector("#lang");
+const sounds = lessonSound(document);
 const lessons = [...catalogLessons,arrival,...practical];
 const profile = createProfile({workbench:workbenchRecords,lessonRequirements:[
   ...lessons.map(lesson=>({id:"game/"+lesson.id,required:lesson.questions.map(q=>q.id)})),
@@ -49,6 +55,8 @@ let limit = 4;
 let toast = "";
 let busy = false;
 let disposeView;
+let activeFlight;
+let previousFlightLocation;
 let classroom;
 let classroomKey;
 let sessionKey, roomController, disposeDesk, lastDeskKey;
@@ -80,7 +88,7 @@ const profileWords={
   enter:["Lernraum betreten","Enter learning room","ادخل غرفة التعلّم","Войти в учебную комнату"],
   edit:["Figur ändern","Change character","تغيير الشخصية","Изменить персонажа"],
   change:["Wallet wechseln","Switch wallet","تغيير المحفظة","Сменить кошелёк"],
-  data:["Heft & Daten","Notebook & data","الدفتر والبيانات","Тетрадь и данные"],
+  data:["Profil & Daten","Profile and data","الملف الشخصي والبيانات","Профиль и данные"],
   guestEdit:["Lokale Figur gestalten","Edit local character","تعديل الشخصية المحلية","Изменить локального персонажа"]
 };
 const pt=key=>profileWords[key]?.[languages.indexOf(lang)] ?? profileWords[key]?.[0] ?? key;
@@ -117,17 +125,25 @@ function setChrome() {
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==="ar"?"rtl":"ltr";
   const atGate=view==="home" || view==="course";
+  const universeName=word(["Lernuniversum","Learning universe","كون التعلّم","Учебная вселенная"],lang);
   const gateName=word(["Lernwege","Learning paths","مسارات التعلّم","Учебные маршруты"],lang);
   const id = route()[1];
   const courseName = view === "course" && (QUEST_TRACK_IDS.includes(id) ? getQuestCampaign(id,lang).title : id === "beobachtung" && courseText("title",lang));
-  document.title = "Gratis Lernen · " + (courseName || (atGate ? gateName : view === "profile" ? t("profile") : t("atlas"))) + " · HALVETH";
+  document.title = "Gratis Lernen · " + (courseName || (atGate ? gateName : view === "profile" ? t("profile") : view==="atlas" ? universeName : t("atlas"))) + " · HALVETH";
   chooser.value=lang; chooser.setAttribute("aria-label",t("language"));
+  sounds.place(lang,document.body.classList.contains("in-quest-room"));
   document.querySelector("#skip").textContent=t("skip");
   const nav=document.querySelector("#main-nav");
-  nav.replaceChildren(link(gateName,"#home",atGate?"active":""),link(t("atlas"),"#atlas",view==="atlas"?"active":""));
+  nav.replaceChildren(link(gateName,"#home",atGate?"active":""),link(universeName,"#atlas",view==="atlas"?"active":""));
   const forumLabel = {de:"Forum",en:"Forum",ar:"المنتدى",ru:"Форум"}[lang];
   nav.append(link(forumLabel,"https://github.com/Juri-Halveth/lernstudio/discussions"));
   if (atGate||view==="atlas") nav.querySelector(".active")?.setAttribute("aria-current","page");
+  if (document.body.classList.contains("in-universe")) {
+    const title=word(["Lektion suchen","Find a lesson","البحث عن درس","Найти урок"],lang);
+    nav.replaceChildren(el("button",{type:"button",class:"atlas-search-toggle",
+      "aria-controls":"atlas-quick-search","aria-expanded":"false"},title),
+      link(gateName,"#home"),link(forumLabel,"https://github.com/Juri-Halveth/lernstudio/discussions"));
+  }
   const account=document.querySelector("#profile-link");
   account.textContent=t("profile");account.classList.toggle("active",view==="profile");
   const foot=document.querySelector("#foot-nav");
@@ -150,32 +166,56 @@ function subjectPage(name){
     el("h1",{},word(s.title,lang)),el("div",{class:"world-stations"},roomRows.map(item=>link([local(item.title),arrow()],"#room/"+item.id,"result-title"))),
     (s.tracks||[]).map(id=>link(local(library.find(item=>item.track===id).trackTitle),"#atlas/library/"+id,"button simple"))));
 }
-function notebookEntry(entry,mode){
+function learningStation(entry,mode){
   const skillId=entry.skillId || (entry.id==="matheanfassen-1-2"?"parabola-v1":null);
   const prefix=mode==="game"?"play":mode;
-  return {id:mode+"/"+(mode==="lab"?entry.tool:entry.id),title:local(entry.title),href:"#"+prefix+"/"+entry.id,skillId};
+  return {id:mode+"/"+(mode==="lab"?entry.tool:entry.id),title:local(entry.title),href:"#"+prefix+"/"+encodeURIComponent(entry.id),detail:local(entry.trackTitle || entry.intro),skillId};
 }
 function openWorkbench(host,entry){
-  host.append(el("h1",{},local(entry.title)));
-  const key="lab/"+entry.tool+"-v1", read=()=>profile.getAttempt(key),write=value=>profile.saveAttempt(key,value);
-  let context={task:local(entry.title),attempt:""};
-  const box=el("div",{class:"lab-bench"});host.append(box);
-  const receiptStatus=el("p",{role:"status"});let issuing=false;
-  let getContext=()=>context;
-  if(entry.tool==="questions")getContext=questionDesk(box,{lang,el,read,write});
-  else {
-    disposeDesk=mountScienceDesk(box,{id:entry.tool,lang,read,write,onStatus:async status=>{
-      context=status;
-      if(status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
-        issuing=true;
-        try{await profile.earnSkillOnce(entry.skillId);receiptStatus.replaceChildren();}
-        catch{receiptStatus.replaceChildren(button(word(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"],lang),()=>render(true),"tab"));}
-        finally{issuing=false;}
-      }
-    }});
+  const w=rows=>word(rows,lang);
+  const trail=checkpointTrail(el,lang,0);
+  const title=el("h1",{tabindex:"-1"},local(entry.title));
+  const box=el("div",{class:"lab-bench","data-checkpoint-surface":""});
+  const shell=el("section",{class:"lab-checkpoints"},trail,title,box);
+  host.append(shell);
+  const launches={
+    botany:["Probe unter das Mikroskop legen","Place the sample under the microscope","ضع العينة تحت المجهر","Поместить образец под микроскоп"],
+    passage:["Tor vermessen","Measure the gate","قِس فتحة البوابة","Измерить проём"],
+    questions:["Sensoren anschließen","Connect the sensors","صِل المستشعرات","Подключить датчики"]
+  };
+  const cues={
+    botany:["Wo hört eine Zwiebelzelle auf? Miss die Breite zwischen zwei Zellwänden.","Where does an onion cell end? Measure the distance between two walls.","أين تنتهي خلية البصل؟ قِس المسافة بين جدارين.","Где заканчивается клетка лука? Измерь расстояние между двумя стенками."],
+    passage:["Passt der Körper durch die Öffnung? Prüfe seine Maße am Tor.","Will the object fit through the opening? Compare its dimensions at the gate.","هل يمر الجسم عبر الفتحة؟ قارن أبعاده عند البوابة.","Пройдёт ли тело через проём? Сравни размеры у ворот."],
+    questions:["Die Lampe leuchtet, wenn die Schalter A und B verschieden stehen. Welche Messung verrät dir ihren Zustand?","The lamp lights up when switches A and B differ. Which measurement tells you its state?","يضيء المصباح حين يختلف وضع المفتاحين A وB. أي قياس يكشف حالته؟","Лампа горит, когда положения A и B различаются. Какое измерение покажет её состояние?"]
+  };
+  box.append(el("p",{},w(cues[entry.tool])),button(w(launches[entry.tool]),open,"button violet lab-open"));
+  setCheckpoint(shell,0);
+  function open(){
+    box.replaceChildren();
+    setCheckpoint(shell,1);
+    const key="lab/"+entry.tool+"-v1", read=()=>profile.getAttempt(key),write=value=>profile.saveAttempt(key,value);
+    const desk=el("div",{});box.append(desk);
+    const receiptStatus=el("p",{role:"status"});let issuing=false;
+    let context={task:local(entry.title),attempt:""};
+    let getContext=()=>context;
+    if(entry.tool==="questions") getContext=questionDesk(desk,{lang,el,read,write,onCheckpoint:i=>setCheckpoint(shell,i)});
+    else {
+      disposeDesk=mountScienceDesk(desk,{id:entry.tool,lang,read,write,onStatus:async status=>{
+        context=status;
+        setCheckpoint(shell,status.passed?3:status.page===1?2:1);
+        if(status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
+          issuing=true;
+          try{await profile.earnSkillOnce(entry.skillId);receiptStatus.replaceChildren();}
+          catch{receiptStatus.replaceChildren(button(w(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"]),()=>render(true),"tab"));}
+          finally{issuing=false;}
+        }
+      }});
+    }
+    const tools=el("details",{},el("summary",{},w(["Werkzeuge","Tools","أدوات","Инструменты"])));
+    mountCopy(tools,{lang,goal:local(entry.title),getContext});
+    box.append(receiptStatus,tools);
+    title.focus({preventScroll:true});
   }
-  host.append(receiptStatus);
-  mountCopy(host,{lang,goal:local(entry.title),getContext});
 }
 function home() {
   disposeView = mountQuestPortal(main,{el,lang,profile});
@@ -187,7 +227,7 @@ function startRound(lesson) {
   const previous=round?.lesson===lesson&&round.finished?round.questions:undefined;
   const offset=!pending.length&&previous?(candidates.indexOf(previous.at(-1))+1)%candidates.length:0;
   const picked=Array.from({length:Math.min(5,candidates.length)},(_,i)=>candidates[(i+offset)%candidates.length]);
-  round={lesson,questions:picked,at:0,correct:false,wrong:new Set(),finished:false};
+  round={lesson,questions:picked,at:0,checkpoint:0,sample:0,explored:false,wrong:new Set(),finished:false};
 }
 function game(container,lesson) {
   if(round?.lesson!==lesson) startRound(lesson);
@@ -195,47 +235,84 @@ function game(container,lesson) {
     container.append(el("section",{class:"stage done-scene"},el("span",{class:"medal","aria-hidden":"true"},"✳"),
       el("p",{class:"eyeline dark"},local(lesson.title)),el("h1",{},t("won")),
       el("p",{},number(progressOf(lesson))+" / "+number(lesson.questions.length)+" "+t("solved")),
-      el("div",{class:"cta-row"},button(t("again"),()=>{startRound(lesson);render(true);},"button violet"),link(t("exit"),"#atlas","button simple"))));
+      el("div",{class:"cta-row"},button(t("again"),()=>{startRound(lesson);render(true);},"button violet"),link(t("exit"),"#atlas/station/"+encodeURIComponent("game/"+lesson.id),"button simple"))));
     return;
   }
   const q=round.questions[round.at];
-  const feedback=el("div",{class:"feedback","aria-live":"polite"});
-  const choices=el("div",{class:"choices",role:"group","aria-label":t("opts")});
-  function displayAnswers(announceResult=false) {
-    choices.replaceChildren(...q.choices.map((choice,i)=>{
-      const right=round.correct&&i===q.correct;
-      const miss=round.wrong.has(i);
-      const b=button([el("b",{"aria-hidden":"true"},String.fromCharCode(65+i)),el("span",{},local(choice)),el("span",{class:"choice-glyph","aria-hidden":"true"},right?"✓":miss?"×":"")],()=>{
-        if(round.correct||round.wrong.has(i))return;
-        if(i===q.correct){round.correct=true;profile.complete(q.id);}
-        else round.wrong.add(i);
-        displayAnswers(true);
-      },"choice"+(right?" right":miss?" wrong":""));
-      b.disabled=round.correct||miss;
-      return b;
-    }));
-    feedback.replaceChildren();
-    if(round.correct) {
-      const advance=button(t(round.at+1===round.questions.length?"finish":"next")+" →",()=>{
+  const prompt = sentences(local(q.prompt),lang);
+  const sceneFacts = prompt.slice(0,-2).join(" ");
+  const question = prompt.slice(-2).join(" ");
+  const explanation = sentences(local(q.explanation),lang);
+  const phaseNames=[
+    word(["Ansehen","Look","انظر","Посмотри"],lang),
+    word(["Ausprobieren","Experiment","جرّب","Попробуй"],lang),
+    word(["Antworten","Answer","أجب","Ответь"],lang),
+    t("right")
+  ];
+  const section=el("section",{class:"stage game-checkpoints","data-question":q.id});
+  const body=el("div",{class:"game-focus","data-checkpoint-surface":""});
+  const heading=el("h1",{tabindex:"-1"});
+  const chip=el("span",{class:"game-position"},number(round.at+1)+" / "+number(round.questions.length));
+  const tools=el("details",{class:"game-tools"},el("summary",{},word(["Werkzeuge","Tools","أدوات","Инструменты"],lang)));
+  mountCopy(tools,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),
+    attempt:[...round.wrong,...(round.checkpoint===3?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
+  const related=lesson.id==="botany"?"botany-lab":["query","lab-next-action-navigator","lab-security-research-hub"].includes(lesson.id)?"fragenbudget":null;
+  const lab=labEntries.find(entry=>entry.id===related);
+  if(lab) tools.append(link(local(lab.title),"#room/"+lab.id,"text-link"));
+  section.append(el("div",{class:"game-top"},checkpointTrail(el,lang,round.checkpoint,phaseNames),chip),body,tools);
+  container.append(el("div",{class:"game-shell"},section,
+    profile.snapshot().persistent?null:el("p",{role:"status"},t("nosave"))));
+
+  function goTo(index) {
+    round.checkpoint=index;
+    show(true);
+  }
+  function show(focus=false) {
+    const index=round.checkpoint;
+    heading.textContent=index===0?local(lesson.title):index===2?question:phaseNames[index];
+    body.replaceChildren(heading);
+    if(index===0) {
+      if(sceneFacts) body.append(el("p",{class:"game-scene-facts"},sceneFacts));
+      body.append(gameSpecimen(lesson,q,lang,el),button(word(["Versuch starten","Start experiment","ابدأ التجربة","Начать опыт"],lang),
+        ()=>goTo(1),"button violet game-start"));
+    } else if(index===1) {
+      const answer=button(word(["Frage beantworten","Answer the question","أجب عن السؤال","Ответить на вопрос"],lang),
+        ()=>goTo(2),"button violet game-answer");
+      answer.disabled=!round.explored;
+      body.append(gameWorkbench(lesson,q,lang,el,{value:round.sample,onMove:value=>{
+        if (value!==round.sample) round.explored=true;
+        round.sample=value; answer.disabled=!round.explored;
+      }}),answer);
+    } else if(index===2) {
+      const options=el("div",{class:"choices",role:"group","aria-label":t("opts")});
+      const status=el("p",{class:"feedback",role:"status"},round.wrong.size?t("wrong"):"");
+      q.choices.forEach((choice,i)=>{
+        const miss=round.wrong.has(i);
+        const b=button([el("b",{"aria-hidden":"true"},String.fromCharCode(65+i)),el("span",{},local(choice))],()=>{
+          if (round.checkpoint!==2 || round.wrong.has(i)) return;
+          if(i===q.correct) {profile.complete(q.id);goTo(3);return;}
+          round.wrong.add(i);b.classList.add("wrong");b.disabled=true;status.textContent=t("wrong");
+          options.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+        },"choice"+(miss?" wrong":""));
+        b.disabled=miss;options.append(b);
+      });
+      if(sceneFacts) body.append(button(word(["Ausgangslage ansehen","Revisit the setup","راجع الحالة الأولى","Вспомнить условия"],lang),()=>goTo(0),"text-link"));
+      body.append(options,status,button(phaseNames[1],()=>goTo(1),"text-link game-retry"));
+    } else {
+      const next=button(t(round.at+1===round.questions.length?"finish":"next")+" →",()=>{
         round.at++;
         round.finished=round.at>=round.questions.length;
-        round.correct=false;round.wrong.clear();render(true);
+        round.checkpoint=0;round.sample=0;round.explored=false;round.wrong.clear();
+        render(true);
       },"button violet");
-      feedback.append(el("strong",{},t("right")),el("p",{},local(q.explanation)),advance);
-      if(announceResult)advance.focus({preventScroll:true});
-    } else if(round.wrong.size){
-      feedback.append(el("strong",{},t("wrong")));
-      if(announceResult) choices.querySelector("button:not(:disabled)")?.focus({preventScroll:true});
+      body.append(el("p",{class:"game-result-answer"},local(q.choices[q.correct])),
+        el("div",{class:"feedback"},el("p",{},explanation[0]),
+          explanation.length>1 ? el("details",{class:"game-reason"},el("summary",{},word(["Warum?","Why?","لماذا؟","Почему?"],lang)),el("p",{},explanation.slice(1).join(" "))) : null,next));
     }
+    setCheckpoint(section,index);
+    if(focus) heading.focus({preventScroll:true});
   }
-  const p=profile.snapshot();
-  container.append(el("div",{class:"game-shell"},
-    el("section",{class:"stage"},el("div",{class:"game-top"},el("span",{class:"eyeline dark"},local(lesson.title)),el("span",{},t("step")+" "+number(round.at+1)+" "+t("of")+" "+number(round.questions.length))),
-      el("div",{class:"meter","aria-hidden":"true"},round.questions.map((_,i)=>el("i",{class:i<=round.at?"on":""}))),
-      el("h1",{},local(q.prompt)),choices,feedback),p.persistent?null:el("p",{role:"status"},t("nosave"))));
-  displayAnswers();
-  mountCopy(container,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),attempt:[...round.wrong,...(round.correct?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
-  if(lesson.id==="botany")container.append(link(local(labEntries[0].title),"#room/botany-lab","button simple"));
+  show();
 }
 function resolveResource(raw) {
   const url=new URL(raw,document.baseURI);
@@ -252,16 +329,18 @@ const exercises = [...levels.flatMap(level => lessons.filter(item => item.level 
     return sourceTitles.length ? {...item,searchNames:[...(item.searchNames || []),...sourceTitles]} : item;
   });
 
-function atlasRow(title, href, detail, description) {
+function atlasRow(title, href, detail, description, stationId) {
+  const target=stationId ? "#atlas/station/"+encodeURIComponent(stationId) : href;
+  const action=stationId ? word(["Im Lernuniversum zeigen","Show in the learning universe","عرض في كون التعلّم","Показать в учебной вселенной"],lang)+" · "+title : title;
   const body = el("div",{},el("small",{},detail),link(title,href,"result-title"),description);
   return el("article",{class:"result-row"},body,
-    el("a",{href,class:"go-icon","aria-label":title},arrow()));
+    el("a",{href:target,class:"go-icon","aria-label":action,title:action},stationId ? "◎" : arrow()));
 }
 
 function libraryRow(item) {
   const sample = el("p",{class:"atlas-sample",hidden:""});
   const language = lang;
-  const row = atlasRow(local(item.title),item.url,local(item.trackTitle),sample);
+  const row = atlasRow(local(item.title),item.url,local(item.trackTitle),sample,"read/"+item.id);
   if (!item.title[lang]) row.querySelector("small").append(" · "+t("legacyDe"));
   if (item.variant?.url) row.firstChild.append(link(t("original"),item.variant.url,"variant"));
   readingPreview(item,language).then(preview => {
@@ -275,13 +354,47 @@ function libraryRow(item) {
   return row;
 }
 
-function atlas() {
+function flightGroups(courses) {
+  return [
+    {id:"courses",title:t("courses"),stations:courses.map(course=>({
+      id:"course/"+course.id,title:local(course.title),detail:local(course.intro),href:course.url
+    }))},
+    {id:"practice",title:t("game"),stations:lessons.map(item=>learningStation(item,"game"))},
+    {id:"workshops",title:t("workshop"),stations:[
+      ...labEntries.map(item=>learningStation(item,"lab")),
+      ...localWorkshops.map(item=>learningStation(item,"workshop"))
+    ]},
+    ...readingSubjects.flatMap(group=>group.tracks.map(([track,title])=>({
+      id:track,title:local(title),stations:orderedReadings.filter(item=>item.track===track)
+        .map(item=>learningStation(item,"read"))
+    })))
+  ];
+}
+
+function atlasCourses() {
   const courses = QUEST_TRACK_IDS.map(id => getQuestCampaign(id,lang));
   const observation = {id:"beobachtung",title:courseText("title",lang),outcome:courseText("intro",lang)};
-  const courseRows = [...courses,observation].map(course => ({
+  return [...courses,observation].map(course => ({
     ...course, title:{[lang]:course.title},intro:{[lang]:course.outcome},url:"#course/"+course.id,
     searchNames:(course.stages || []).flatMap(stage => [stage.title,...stage.steps.map(step=>step.title)].map(title=>({[lang]:title})))
   }));
+}
+function mountFlightRoute(stationId) {
+  const section=el("section",{class:"atlas-flight"},
+    el("h1",{class:"sr"},word(["Lernuniversum","Learning universe","كون التعلّم","Учебная вселенная"],lang)));
+  main.append(section);
+  activeFlight=mountLearningSpace(section,{el,lang,groups:flightGroups(atlasCourses()),profile,
+    trigger:document.querySelector(".atlas-search-toggle"),remembered:previousFlightLocation,announce});
+  activeFlight.syncRoute(stationId,true);
+  disposeView=()=>{
+    previousFlightLocation=activeFlight.getLocation();
+    activeFlight.dispose();
+    activeFlight=null;
+  };
+}
+
+function atlas() {
+  const courseRows=atlasCourses();
   const withFormat = (rows,format) => rows.map(item=>({item,format}));
   const kinds = {
     courses:withFormat(courseRows,"courses"), game:withFormat(exercises,"game"),
@@ -327,7 +440,7 @@ function atlas() {
         const title = local(exercise?.title || item.title);
         const detail = item.kind === "curriculum" ? t("library") : t(format);
         const source = exercise ? el("p",{},t("source")+" · "+local(item.title)) : null;
-        return atlasRow(title,url,detail+" · "+t("langOrig")+" · "+item.language,source);
+        return atlasRow(title,url,detail+" · "+t("langOrig")+" · "+item.language,source,localWorkshops.includes(item) ? "workshop/"+item.id : exercise && "game/"+exercise.id);
       }
       const desc = local(item.topic === "research" ? item.questions[0]?.prompt : item.intro);
       const details = [t(format)];
@@ -336,7 +449,8 @@ function atlas() {
         const done = progressOf(item);
         details.push(done ? number(done)+" / "+number(item.questions.length)+" "+t("solved") : number(item.questions.length)+" "+t("questions"));
       }
-      return atlasRow(local(item.title),item.url || "#room/"+encodeURIComponent(item.id),details.join(" · "),desc ? el("p",{},desc) : null);
+      const stationId=format==="courses" ? "course/"+item.id : learningStation(item,item.tool ? "lab" : "game").id;
+      return atlasRow(local(item.title),item.url || "#room/"+encodeURIComponent(item.id),details.join(" · "),desc ? el("p",{},desc) : null,stationId);
     })));
     if (matches.length > limit) result.append(button(t("more"),() => {
       const shown = limit; limit += 6; draw();
@@ -356,13 +470,9 @@ function atlas() {
   input.addEventListener("input",() => { search=input.value; limit=4; draw(); });
   explore.append(el("summary",{},t("allFormats")),
     el("div",{class:"atlas-explore-body"},el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),filters,result,fieldLinks()));
-  const unfinished = courses.filter(course => profile.questProgress(course.id).answers.length <
-    course.stages.reduce((n,stage)=>n+stage.steps.length,0));
-  const next = unfinished.find(course => profile.questProgress(course.id).answers.length) || unfinished[0];
-  const section = el("section",{class:"section atlas"},el("h1",{},t("atlas")));
-  if (next && !explore.open) section.append(el("p",{class:"atlas-next-label"},word(["Dein nächster Kurs","Your next course","دورتك التالية","Твой следующий курс"],lang)),
-    el("div",{class:"atlas-next"},link([el("h2",{},next.title),el("p",{},next.outcome),arrow()],"#course/"+next.id,"lesson-card")));
-  section.append(explore);
+  const section=el("section",{class:"section atlas"},el("h1",{},t("atlas")),
+    link(word(["Zum Lernuniversum","Explore the universe","إلى كون التعلّم","В учебную вселенную"],lang),"#atlas","text-link"),
+    explore);
   main.append(section);
   draw();
 }
@@ -497,41 +607,48 @@ function profileView() {
     onImported:()=>render(false)});
   main.append(panel);
   if(state.kind==="guest")walletChoicesUpdate?.();
-  let disposeNotebook,disposeOffline;
+  const notesHost=el("div",{class:"profile-notes-host"});
+  panel.append(notesHost);
+  const disposeNotes=mountProfileNotes(notesHost,{lang,groups:flightGroups(atlasCourses()),profile,el});
+  let disposeOffline;
   if(!needsCharacter){
-    const notebookHost=el("div",{}),offlineHost=el("div",{});
+    const offlineHost=el("div",{});
     const data=el("details",{class:"profile-secondary"});
     const settings=el("div",{class:"profile-settings"},
-      el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved"))),
+      el("div",{class:"score"},el("strong",{},number(state.completed.length)),el("span",{},t("saved")),el("span",{dir:"auto"},number(state.xp)+" XP")),
       el("p",{},t("localHelp")),state.persistent?null:el("p",{role:"status"},t("nosave")),
       el("div",{class:"cta-row"},back,button(t("restore"),()=>file.click(),"button simple"),allowedLegacy,file),
-      notebookHost,offlineHost);
+      offlineHost);
     if(state.kind==="guest")settings.prepend(editorDisclosure);
     data.append(el("summary",{},pt("data")),settings);panel.append(data);
     let dataMounted=false;
     data.addEventListener("toggle",()=>{
       if(!data.isConnected || !data.open || dataMounted)return;
       dataMounted=true;
-      const entries=[
-        ...lessons.map(item=>({id:"game/"+item.id,title:local(item.title),href:"#play/"+encodeURIComponent(item.id)})),
-        ...library.map(item=>notebookEntry(item,"read")),
-        ...labEntries.map(item=>notebookEntry(item,"lab"))
-      ];
-      disposeNotebook=mountHeft(notebookHost,profile,lang,entries);
       disposeOffline=mountOffline(offlineHost,lang);
     });
   }
-  disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeCard?.();disposeNotebook?.();};
+  disposeView=()=>{walletChoicesUpdate=null;disposeOffline?.();disposeNotes();disposeCard?.();};
 }
 let renderVersion = 0;
 async function render(focus=false) {
   const version = ++renderVersion;
+  const [page,id,sub]=route();
+  const inFlight=(!page || page==="atlas") && (!id || id==="station");
+  if (inFlight && activeFlight?.lang===lang && activeFlight.profileId===profile.snapshot().identity.id) {
+    activeFlight.syncRoute(id==="station" ? sub : null,focus);
+    return;
+  }
+  const originStation=activeFlight?.selectedId;
   disposeView?.();
   disposeView=null;
-  const [page,id,sub] = route();
+  document.body.classList.toggle("in-universe",inFlight);
   const fromRoom = view==="room";
+  if (page==="course" && originStation==="course/"+id) {
+    history.replaceState({...history.state,returnToStation:originStation},"");
+  }
   if(view==="profile" && page!=="profile")walletChooserOpen=false;
-  view=page||"home";
+  view=page||"atlas";
   const inQuestRoom=view==="course" && (QUEST_TRACK_IDS.includes(id) || id==="beobachtung");
   document.body.classList.toggle("in-quest-room",inQuestRoom);
   document.body.classList.toggle("on-quest-deck", view==="home" || (view==="course" && !id) || inQuestRoom);
@@ -550,7 +667,9 @@ async function render(focus=false) {
     sessionKey=key;
     main.replaceChildren();
   }
-  if(view==="atlas") {
+  if(inFlight) {
+    mountFlightRoute(id==="station" ? sub : null);
+  } else if(view==="atlas") {
     selectedTab=["courses","game","library","workshop"].includes(id)?id:"all";
     trackFilter=selectedTab==="library"&&library.some(x=>x.track===sub)?sub:"";
     atlas();
@@ -565,13 +684,15 @@ async function render(focus=false) {
       } catch {
         if (version !== renderVersion) return;
         document.body.classList.remove("in-quest-room","on-quest-deck");
+        sounds.place(lang,false);
         main.replaceChildren(el("h1",{},t("courseLoadError")),
           button(t("courseReload"),()=>window.location.reload()),link(t("profile"),"#profile","text-link"));
         if (focus) headingFocus();
         return;
       }
       if (version !== renderVersion) return;
-      disposeView = mount(main,{el,button,link,lang,track:id,section:id,profile,library});
+      disposeView = mount(main,{el,button,link,lang,track:id,section:id,profile,library,
+        returnToStation:history.state?.returnToStation==="course/"+id ? "course/"+id : null});
     } else home();
   }
   else if(view==="world")subjectPage(id);
@@ -585,15 +706,14 @@ async function render(focus=false) {
       classroomKey=deskKey;
       roomController?.hide();
       const mode=view==="play"?"game":view;
-      classroom ??= mountClassroom(main,{entry,lang,title:local(entry.title),mode,profile,el,approach:fromRoom,notebookEntry:notebookEntry(entry,mode)});
+      classroom ??= mountClassroom(main,{entry,lang,mode,el,approach:fromRoom,stationId:learningStation(entry,mode).id});
       classroom.show();
       if(fromRoom && lastDeskKey===deskKey){ if(focus)headingFocus();return; }
       lastDeskKey=deskKey;
       disposeDesk?.();disposeDesk=null;
       classroom.content.replaceChildren();
       if(view==="workshop"){
-        classroom.content.append(el("h1",{class:"workshop-title"},local(entry.title)),
-          el("iframe",{src:entry.url,title:local(entry.title),class:"workshop-window",referrerpolicy:"no-referrer"}));
+        mountWorkshopEntry(classroom.content,entry,{el,button,lang,local});
       }else if(view==="read")disposeDesk=mountQuestReader(classroom.content,entry,sub,{el,button,link,t,local,lang,profile,focus});
       else if(view==="lab")openWorkbench(classroom.content,entry);
       else game(classroom.content,entry);
@@ -613,7 +733,10 @@ async function render(focus=false) {
   }
   else if(view==="profile")profileView();
   else {view="home";home();}
-  if(focus){window.scrollTo(0,0);headingFocus();}
+  if(focus){
+    window.scrollTo(0,0);
+    if (!inFlight || !sub) headingFocus();
+  }
 }
 document.querySelector("#skip").addEventListener("click",e=>{e.preventDefault();main.focus();});
 chooser.addEventListener("change",()=>{
@@ -628,7 +751,7 @@ profile.subscribe(state=>{
   const changed=previousKind!==state.kind || previousProfileId!==state.identity.id;
   previousKind=state.kind;
   previousProfileId=state.identity.id;
-  if(changed){round=null;toast="";if(!busy)render(false);}
+  if(changed){round=null;toast="";previousFlightLocation=null;if(!busy)render(false);}
 });
 window.addEventListener("hashchange",()=>{toast="";limit=4;render(true);});
 window.addEventListener("pageshow",e=>{if(e.persisted)render(false);});

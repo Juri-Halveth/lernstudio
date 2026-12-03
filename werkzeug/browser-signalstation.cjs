@@ -1,6 +1,6 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),http=require("node:http"),assert=require("node:assert/strict");
-const {chromium}=require(process.env.CODEX_NODE_PACKAGES?path.join(process.env.CODEX_NODE_PACKAGES,"playwright"):"playwright");
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE || (process.env.CODEX_NODE_PACKAGES?path.join(process.env.CODEX_NODE_PACKAGES,"playwright"):"playwright"));
 const root=path.resolve(__dirname,".."),allowed=new Set(require("./gratis-files.js"));
 const mime={".mjs":"text/javascript",".js":"text/javascript",".html":"text/html",".css":"text/css",".json":"application/json"};
 const server=http.createServer((req,res)=>{
@@ -72,8 +72,8 @@ async function check(browser,address,c){
       await activate(next);
     }
     await page.waitForFunction(hash=>location.hash===hash,"#play/"+c.lesson);
-    assert.equal(new URL(page.url()).hash,"#play/"+c.lesson);await page.locator(".choices button").first().waitFor();
-    await page.reload();await page.locator(".choices button").first().waitFor();
+    assert.equal(new URL(page.url()).hash,"#play/"+c.lesson);await page.locator(".game-start").waitFor();
+    await page.reload();await page.locator(".game-start").waitFor();
     assert(await page.evaluate(()=>Object.keys(localStorage).some(key=>key.endsWith(":room-signal-route")&&localStorage.getItem(key)==="1")));
     await page.goto(url.replace("#room/"+c.lesson,"#room/py-0-1"));
     await page.locator(".room-entrance").waitFor();

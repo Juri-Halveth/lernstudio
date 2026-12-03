@@ -111,62 +111,17 @@ function garden(step,value,{el,format,lang},changeEditor,adjust) {
 }
 
 const fields=["signal","kanal"];
-const bashOrder=["location","list","mkdir","enter","json","read","python-file","python-run","node-file","node-run","frames"];
-function savedText(answers,id) {
-  const record=answers?.find(row=>row.stepId===id);
-  return typeof record?.answer==="string" ? record.answer : null;
-}
 function readCard(text) {
   try {
     const data=JSON.parse(text);
     return data && typeof data==="object"&&!Array.isArray(data) ? data : null;
   } catch {return null;}
 }
-export function workshopOutput(step,{answers},fallback) {
-  const text=savedText(answers,"bash-json");
-  if(text===null) return fallback;
-  if(step.id==="bash-read") return text;
-  const data=readCard(text);
-  if(step.id==="bash-python-run" && typeof data?.signal==="string") return data.signal;
-  if(step.id==="bash-node-run" && typeof data?.kanal==="number") return String(data.kanal);
-  return fallback;
-}
-function fileBench(step,value,{el,lang,answers},changeEditor,complete) {
-  const txt = key => copy(labels[key],lang);
-  const id=step.id.slice(5), order=bashOrder.indexOf(id);
-  const anchor="/werkstatt", project=anchor+"/projekt", dest=project+"/signal";
-  const path=order<2 ? anchor : order===10 || order===2 || (order===3&&!complete) ? project : dest;
-  const desk=el("section",{class:"qw-files"},
-    el("div",{class:"qw-fs-title"},el("strong",{},txt("sim")),el("span",{},txt("folder"))),
-    el("bdi",{dir:"ltr",class:"qw-path"},path));
-  const strip=el("div",{class:"qw-file-strip"});
-  const peek=el("output",{class:"qw-file-info",dir:"auto"});
-  const file=(name,dir,content) => {
-    const symbol=el("i",{class:dir?"qw-folder-icon":"qw-page-icon","aria-hidden":"true"});
-    const children=[symbol,el("bdi",{dir:"ltr"},name+(dir?"/":""))];
-    if(content!==undefined) {
-      const control=el("button",{type:"button",class:"qw-entry","aria-label":txt("open")+" · "+name},children);
-      control.addEventListener("click",()=>{peek.textContent=content; peek.dir="ltr";});
-      strip.append(control);
-    } else strip.append(el("span",{class:"qw-entry"},children));
-  };
-  if(order<2) {file("eingang",true);file("projekt",true);}
-  else if(order===2||order===3) {
-    if ((order===2 && complete)||(order===3&&!complete)) file("signal",true);
-    else strip.append(el("span",{class:"qw-empty"},txt("empty")));
-  } else if(order===10) {
-    file("ath/quest/animation.sh",false,"A[tztztz]   2   B[......]");
-  } else {
-    const list=[["signal.json","json",4],["lesen.py","python-file",6],["kanal.mjs","node-file",8]];
-    for (const [name,suffix,firstStep] of list) {
-      if(order<firstStep) continue;
-      const source=id===suffix ? value : savedText(answers,"bash-"+suffix);
-      if(source!==null) file(name,false,source);
-    }
-  }
-  desk.append(strip,peek);
-  if (order<4 || order===10) return desk;
-  const data=readCard(id==="json" ? value : savedText(answers,"bash-json"));
+function codePreview(step,value,{el,lang,shell},changeEditor) {
+  const txt=key=>copy(labels[key],lang);
+  const id=step.id.slice(5);
+  const desk=el("section",{class:"qw-code-preview"});
+  const data=readCard(id==="json" ? value : shell.read(shell.locationFor(step.id)+"/signal.json"));
   if(!data) {
     desk.append(el("span",{class:"qw-trace"},txt("invalid"))); return desk;
   }
@@ -216,7 +171,7 @@ export function makeWorkshopWidget(step,draft,context,makeControls) {
     input.dispatchEvent(new Event("input",{bubbles:true}));
   };
   const draw=value=>{
-    const rendered=isBash?fileBench(step,value,context,changeEditor,false):garden(step,value,context,changeEditor,adjust);
+    const rendered=isBash?codePreview(step,value,context,changeEditor):garden(step,value,context,changeEditor,adjust);
     if(rendered) scene.replaceChildren(rendered);
     if(changedFocus) {
       const replacement=Array.from(scene.querySelectorAll("button:enabled")).find(b=>(b.getAttribute("aria-label") ?? b.querySelector("code")?.textContent)===changedFocus);
@@ -242,8 +197,6 @@ export function makeWorkshopWidget(step,draft,context,makeControls) {
 }
 
 export function workshopResult(step,draft,context) {
-  if(["bash-list","bash-mkdir","bash-enter","bash-json"].includes(step.id))
-    return fileBench(step,draft,context,()=>{},true);
   if(["fusion-layout","fusion-function","fusion-control","fusion-rate"].includes(step.id))
     return garden(step,draft,context,()=>{});
   return null;

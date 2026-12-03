@@ -18,6 +18,7 @@ async function check(browser, canonical) {
   const worker = home + "offline-worker.js";
   const published = allowed.filter(x => x.startsWith("gratis-lernen/") || additionalAssets.includes("../"+x));
   let blocked = false, poison = false, unauthorized = [], resourceReads = [];
+  let onCorruptRead;
   const server = http.createServer((req, res) => {
     const url = new URL(req.url,"http://127.0.0.1"), rel = url.pathname.slice(prefix.length);
     if (blocked) return res.writeHead(503).end();
@@ -29,7 +30,10 @@ async function check(browser, canonical) {
     }
     let body=fs.readFileSync(path.join(tmp,file));
     if (canonical && url.pathname === "/") body=Buffer.from(body.toString().replace(/(\b(?:src|href)=")\.\/(?!\.)/g,'$1./gratis-lernen/'));
-    if (poison && file === "gratis-lernen/ui.mjs") body=Buffer.concat([body, Buffer.from(" ")]);
+    if (poison && file === "gratis-lernen/ui.mjs") {
+      body=Buffer.concat([body, Buffer.from(" ")]);
+      res.once("finish",onCorruptRead);
+    }
     resourceReads.push(file);
     res.writeHead(200, {"Content-Type": mime[path.extname(file)] || "text/plain", "Cache-Control":"no-store"}).end(body);
   });
@@ -48,7 +52,7 @@ async function check(browser, canonical) {
     const errors=[];
     page.on("pageerror",error=>errors.push(error.message));
     const showSettings=async()=>{
-      const settings=page.locator("details.profile-secondary").filter({hasText:"Notebook & data"});
+      const settings=page.locator("details.profile-secondary").filter({hasText:/Profile and data|Notebook & data/});
       if (!await settings.evaluate(node=>node.open)) await settings.locator("summary").first().click();
     };
     await page.goto(address+home+"?lang=en#profile");
@@ -76,8 +80,48 @@ async function check(browser, canonical) {
     const second=build(tmp); assert.notEqual(first.id,second.id);
     await page.goto(offlineURL.replace("#home","#profile"));await showSettings();
     poison=true;
+    // A browser can recheck the original registration URL while the user
+    // requests the new edition. Both installers must reject the corrupt file.
+    let corruptReads=0;
+    let nativeRecheck;
+    onCorruptRead=()=>{
+      if (++corruptReads===1) nativeRecheck=page.evaluate(async()=>{
+        const reg=await navigator.serviceWorker.getRegistration();
+        function settle(worker){
+          return new Promise((resolve,reject)=>{
+            const timeout=setTimeout(()=>reject(Error("Update did not settle")),15000);
+            function changed(){
+              if (!["installed","activated","redundant"].includes(worker.state)) return;
+              clearTimeout(timeout);
+              worker.removeEventListener("statechange",changed);
+              resolve(worker.state);
+            }
+            worker.addEventListener("statechange",changed);
+            changed();
+          });
+        }
+        if (reg.installing && await settle(reg.installing)!=="redundant") throw Error("First update accepted");
+        const found=new Promise((resolve,reject)=>{
+          const timeout=setTimeout(()=>reject(Error("No native update worker")),15000);
+          reg.addEventListener("updatefound",()=>{
+            clearTimeout(timeout);
+            resolve(reg.installing);
+          },{once:true});
+        });
+        const [candidate]=await Promise.all([found,reg.update()]);
+        if (!candidate || await settle(candidate)!=="redundant") throw Error("Native update accepted");
+      }).then(()=>null,error=>error);
+    };
     await panel().getByRole("button",{name:"Check for an update"}).click();
     await panel().getByText(/could not be verified and saved/).waitFor();
+    assert.ok(nativeRecheck,"The first check must reach the corrupt member");
+    assert.ifError(await nativeRecheck);
+    assert.ok(corruptReads>=2,"Both update checks must fetch the corrupt member");
+    const retained=await page.evaluate(async()=>{
+      const {active,installing,waiting}=await navigator.serviceWorker.getRegistration();
+      return {id:new URL(active.scriptURL).searchParams.get("edition"),state:active.state,installing:!!installing,waiting:!!waiting};
+    });
+    assert.deepEqual(retained,{id:first.id,state:"activated",installing:false,waiting:false});
     assert.deepEqual(await page.evaluate(()=>caches.keys()),[firstName]);
     blocked=true;await context.setOffline(true);
     await page.reload();await showSettings();await panel().getByText("The verified pack is available on this device.").waitFor();
@@ -96,10 +140,11 @@ async function check(browser, canonical) {
       if (track==="bash") {
         const flightsBefore = await flightCount(page);
         const route = await world.getAttribute("data-route");
+        await room.locator("[data-lesson-object]").click();
         await room.locator(".quest-editor").fill("pwd");
         await room.locator(".quest-primary").click();
-        assert(await room.locator('.quest-feedback[data-ok="true"]').isVisible());
-        await room.locator(".quest-primary").click();
+        await room.getByRole("button",{name:"/werkstatt",exact:true}).click();
+        await room.locator(".quest-next-step").click();
         await page.locator('.quest-room[data-journey="landed"][data-lesson="bash-list"]').waitFor();
         assert.equal(await flightCount(page),flightsBefore);
         assert.equal(await world.getAttribute("data-route"),route);
@@ -112,6 +157,7 @@ async function check(browser, canonical) {
     await page.goto(offlineURL.replace("#home","#course/bash"));
     await page.locator('.quest-room[data-journey="landed"][data-lesson="bash-list"]').waitFor();
     assert.equal(await page.locator("button.quest-launch").count(),0);
+    await page.locator("[data-lesson-object]").click();
     await page.locator("details.quest-lesson-tools > summary").click();
     await page.locator('.quest-native summary').click();
     const checkDownload=async (locator,relative)=>{
@@ -138,17 +184,23 @@ async function check(browser, canonical) {
     assert.match(await page.locator(".scenario-feedback").innerText(),/6 \/ 6/);
     await page.locator(".scenario-top button").first().click();
     assert.equal(new URL(page.url()).hash,"#atlas");
-    assert.equal(await page.locator(".atlas-explore").evaluate(node=>node.open),false);
+    await page.locator(".atlas-search-toggle").waitFor();
+    assert.equal(await page.locator(".atlas-search-toggle").getAttribute("aria-expanded"),"false");
+    assert.equal(await page.locator(".atlas-quick-search").isVisible(),false);
     await page.goto(offlineURL.replace("#home","#room/interval"));
     await page.locator(".scenario-pair-actions button").first().click();
     await page.locator(".scenario-pair-actions button").last().click();
     assert(await page.locator(".scenario-feedback[data-result]").count());
     await page.goto(offlineURL.replace("#home","#room/py-0-1"));
     assert.equal(await page.locator(".room-entrance").count(),1);
-    await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".choices button").first().waitFor();
+    await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".game-start").click();
+    await page.locator(".game-adjust button").last().click();await page.locator(".game-answer").click();
+    await page.locator(".choices button").first().waitFor();
     await page.goto(offlineURL.replace("#home","#atlas/library"));
     assert.match(await page.locator(".result-title").first().getAttribute("href"),/^#read\//);
     await page.goto(offlineURL.replace("#home","#read/py-0-1"));await page.locator(".reader h1").waitFor();
+    await page.locator(".reading-lab:visible").waitFor();
+    await page.locator(".reading-lab-continue").click();
     const stages=page.locator(".lesson-step");
     assert((await stages.count())>1);
     assert.equal(await page.locator(".lesson-step:visible").count(),1);
@@ -182,10 +234,10 @@ async function check(browser, canonical) {
     assert(size.height<=2 && size.width<=2,JSON.stringify(size));
     await page.setViewportSize({width:390,height:844});
     await page.goto(offlineURL.replace("#home","#profile"));
-    await page.locator("details.profile-secondary").filter({hasText:"Notebook & data"}).locator("summary").first().click();
+    await page.locator("details.profile-secondary").filter({hasText:/Profile and data|Notebook & data/}).locator("summary").first().click();
     await panel().waitFor();
     await page.waitForTimeout(500);
-    assert.equal(await page.locator("details.profile-secondary").filter({hasText:"Notebook & data"}).evaluate(node=>node.open),true);
+    assert.equal(await page.locator("details.profile-secondary").filter({hasText:/Profile and data|Notebook & data/}).evaluate(node=>node.open),true);
     await panel().getByRole("button",{name:"Check for an update"}).waitFor();
     await context.setOffline(false);blocked=false;poison=false;
     await panel().getByRole("button",{name:"Check for an update"}).click();
@@ -283,7 +335,7 @@ async function check(browser, canonical) {
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,bytes:first.assets.reduce((n,a)=>n+a[2],0),
       freshConsent:true,offlineCourses:4,offlineNextLesson:"bash-list",offlineGame:true,offlineReader:true,
-      rejectedCorruption:true,laterEdition:true}));
+      rejectedCorruption:true,corruptDownloads:corruptReads,laterEdition:true}));
   } finally {
     if(context)await context.close();
     if(server.listening)await new Promise(r=>server.close(r));

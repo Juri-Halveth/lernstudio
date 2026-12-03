@@ -73,7 +73,8 @@ test('room canvas follows CSS size while bounding its backing buffer',()=>{
 });
 
 test('real signal room camera cancels and drops a pending station approach on disposal',()=>{
-  const {window}=new JSDOM('<main></main>');
+  // The travelling-camera branch only schedules animation in a visible tab.
+  const {window}=new JSDOM('<main></main>',{pretendToBeVisual:true});
   try{
     const d=window.document,main=d.querySelector('main'),frames=new Map();
     let id=0,now=0,lessons=0;
