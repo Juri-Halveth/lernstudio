@@ -179,7 +179,7 @@ export function mountQuestFlight(canvas,{track}) {
       onLand=callback;
       if(motion.matches || doc.hidden || !renderer){finish();return}
       startTime=win.performance.now();lastFrame=0;
-      endWind=lessonSound(doc).beginWind("in",plan.duration);
+      endWind=lessonSound(doc).beginWind("approach",plan.duration);
       record("travelling");queue();
     },
     dispose() {

@@ -10,6 +10,7 @@ const {chromium} = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 function observeAudio() {
   const Base = window.AudioContext;
   window.startedSounds = [];
+  window.liveRotors = 0;
   window.audioOpened = 0;
   window.AudioContext = class extends Base {
     constructor(...args) {
@@ -21,6 +22,13 @@ function observeAudio() {
       this.createGain = () => {
         const node = gain();
         if (firstGain) { firstGain = false; node.connect(window.audioProbe); }
+        return node;
+      };
+      const oscillator = this.createOscillator.bind(this);
+      this.createOscillator = () => {
+        const node = oscillator();
+        window.liveRotors++;
+        node.addEventListener("ended", () => { window.liveRotors--; }, {once:true});
         return node;
       };
       const source = this.createBufferSource.bind(this);
@@ -44,6 +52,50 @@ function observeAudio() {
   };
 }
 
+// Render the application's actual stereo mix on the audio clock, independent of
+// the CI machine's frame rate. The separate real-time test covers interruptions.
+async function checkLandingEnvelope(browser, base) {
+  const page = await browser.newPage({viewport:{width:720,height:700}, reducedMotion:"no-preference"});
+  try {
+    await page.addInitScript(() => {
+      window.rotorCount = 0;
+      window.AudioContext = class extends OfflineAudioContext {
+        constructor() {
+          super(2, 24000 * 10, 24000);
+          window.renderFlight = () => this.startRendering();
+        }
+        // The mixer schedules the nodes before we advance the offline clock.
+        get state() { return "running"; }
+        createOscillator() {
+          window.rotorCount++;
+          return super.createOscillator();
+        }
+      };
+    });
+    await page.goto(base + "?lang=de#course/bash");
+    const duration = Number(await page.locator(".quest-flight").getAttribute("data-flight-ms")) / 1000;
+    await page.locator(".quest-launch").click();
+    await page.waitForFunction(() => window.rotorCount === 2);
+    const levels = await page.evaluate(async () => {
+      const buffer = await window.renderFlight();
+      const samples = buffer.getChannelData(0);
+      let end = samples.length - 1;
+      while (end > 0 && Math.abs(samples[end]) < .000001) end--;
+      const rms = (start, stop) => {
+        const values = samples.subarray(Math.floor(start * end), Math.ceil(stop * end));
+        return Math.sqrt(values.reduce((sum, value) => sum + value * value, 0) / values.length);
+      };
+      return {duration:end / buffer.sampleRate,peak:samples.reduce((max,v) => Math.max(max,Math.abs(v)), 0),
+        boost:rms(.18,.36), glide:rms(.74,.82), final:rms(.93,.99)};
+    });
+    assert(levels.duration > duration * .85 && levels.duration < duration + .10, JSON.stringify(levels));
+    assert(levels.peak < .75 && levels.boost > .018, JSON.stringify(levels));
+    assert(levels.glide < levels.boost * .70 && levels.glide > .001, JSON.stringify(levels));
+    assert(levels.final < levels.glide * .25 && levels.final > 0, JSON.stringify(levels));
+    console.log("Landing stereo mix", JSON.stringify(levels));
+  } finally { await page.close(); }
+}
+
 async function main() {
   const server = spawn(process.execPath, ["werkzeug/serve.js"], {
     cwd:path.join(__dirname, ".."), windowsHide:true, stdio:["ignore", "pipe", "inherit"]
@@ -53,6 +105,7 @@ async function main() {
     const [log] = await once(server.stdout, "data");
     const base = new URL("/gratis-lernen/", String(log).match(/http:\/\/127\.0\.0\.1:\d+/)[0]);
     browser = await chromium.launch({executablePath:process.env.CHROME_BIN || undefined, args:["--enable-unsafe-swiftshader"]});
+    await checkLandingEnvelope(browser, base);
     const page = await browser.newPage({viewport:{width:720,height:700}});
     page.setDefaultTimeout(15000);
     await page.addInitScript(observeAudio);
@@ -68,15 +121,15 @@ async function main() {
     await launch.waitFor();
     assert.equal(await page.evaluate(()=>audioOpened),0);
     await launch.click();
-    await page.waitForFunction(()=>startedSounds.some(sound=>sound.loop) && speakerPeak()>.0001);
+    await page.waitForFunction(()=>liveRotors===2 && startedSounds.some(sound=>sound.loop) && speakerPeak()>.0001);
     await toggle.click();
-    await page.waitForFunction(()=>speakerPeak()===0);
+    await page.waitForFunction(()=>liveRotors===0 && speakerPeak()===0);
     await toggle.click();
     await page.waitForFunction(()=>startedSounds.filter(sound=>sound.loop).length===2 && speakerPeak()>.0001);
     await page.emulateMedia({reducedMotion:"reduce"});
     await page.locator("[data-lesson-object]").click();
     await editor.waitFor();
-    await page.waitForFunction(()=>startedSounds.every(sound=>!sound.loop || sound.ended));
+    await page.waitForFunction(()=>liveRotors===0 && startedSounds.every(sound=>!sound.loop || sound.ended));
     await editor.pressSequentially("pwd",{delay:95});
     assert.equal(await page.evaluate(()=>startedSounds.filter(sound=>!sound.loop && sound.pitch<1.2).length),3);
     await page.emulateMedia({reducedMotion:"no-preference"});
@@ -102,7 +155,7 @@ async function main() {
     await page.waitForFunction(()=>startedSounds.some(sound=>sound.loop && sound.pitch>1));
     await page.waitForFunction(()=>startedSounds.filter(sound=>sound.loop && sound.pitch<1).length===3);
     await page.evaluate(()=>{location.hash="#profile";});
-    await page.waitForFunction(()=>startedSounds.every(sound=>!sound.loop || sound.ended) && speakerPeak()===0);
+    await page.waitForFunction(()=>liveRotors===0 && startedSounds.every(sound=>!sound.loop || sound.ended) && speakerPeak()===0);
     await toggle.click();
     await page.reload();
     assert.equal(await toggle.getAttribute("aria-pressed"),"false");

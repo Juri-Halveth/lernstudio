@@ -1,4 +1,4 @@
-// The survey camera, station and classroom share a right-handed world measured in metres.
+// The flight camera, station and classroom share a right-handed world measured in metres.
 export const add = (a,b) => a.map((v,i)=>v+b[i]);
 export const sub = (a,b) => a.map((v,i)=>v-b[i]);
 export const mul = (a,s) => a.map(v=>v*s);
@@ -11,42 +11,42 @@ const smooth = t => t*t*(3-2*t);
 const TAU=Math.PI*2;
 
 // Each approach surveys a different physical part of the same station. Only the
-// last three shots share coordinates so every route fits through the glazed bay.
+// final four waypoints share coordinates so every route fits through the glazed bay.
 const approaches=[
-  {name:"wheel-crossing", span:7100, shots:[
+  {name:"wheel-crossing", span:4450, shots:[
     [[33,12,40],[-1,0,-6],42,0], [[8,16,34],[-5,1.4,-9.5],43,-.035],
     [[-21,8,27],[-4,1,-7],48,-.045], [[-12,5,19],[5,.3,.2],51,.025]]},
-  {name:"solar-wing", span:6600, shots:[
+  {name:"solar-wing", span:4150, shots:[
     [[-34,6,36],[-6,1,-8],46,0], [[-21,5,22],[-13,2,-11],50,.025],
     [[-1,4,30],[2,1,-7],44,.038], [[24,3,20],[8,.3,1.5],49,-.034]]},
-  {name:"dish-overflight", span:7400, shots:[
+  {name:"dish-overflight", span:4600, shots:[
     [[18,32,31],[-1,3,-7],46,0], [[3,28,21],[1,5.6,-7.2],49,-.035],
     [[-17,21,15],[-3,5,-8],47,-.028], [[-8,11,19],[8,2,2],52,.027]]},
-  {name:"lower-hull", span:6950, shots:[
+  {name:"lower-hull", span:4350, shots:[
     [[-19,-22,35],[-2,-1,-6],48,0], [[-8,-18,24],[-6,-4,-8],49,.045],
     [[15,-11,25],[8,-2,-4],48,.025], [[19,-4,18],[8,-1,2],51,-.029]]},
-  {name:"antenna-pass", span:7200, shots:[
+  {name:"antenna-pass", span:4520, shots:[
     [[34,10,26],[4,2,-7],46,0], [[27,8,15],[11,5,-3],51,-.030],
     [[20,7,23],[6,2,-4],47,-.024], [[1,5,21],[8,1,1],49,.018]]},
-  {name:"panorama", span:7500, shots:[
+  {name:"panorama", span:4750, shots:[
     [[-48,23,48],[-2,1,-6],43,0], [[-24,28,40],[-1,2,-7],38,-.018],
     [[10,22,32],[5,1,-3],43,-.025], [[26,9,21],[8,1,1],50,.025]]},
-  {name:"busbar-sweep", span:6750, shots:[
+  {name:"busbar-sweep", span:4250, shots:[
     [[-32,16,24],[-10,2,-10],47,0], [[-27,10,14],[-16,2,-11],50,.025],
     [[-14,4,19],[-5,1,-8],49,.040], [[1,-2,19],[8,-1,1],53,-.022]]},
-  {name:"wheel-rim", span:7350, shots:[
+  {name:"wheel-rim", span:4580, shots:[
     [[-33,-10,29],[-8,-1,-9],46,0], [[-28,3,22],[-13,2,-8],50,-.028],
     [[-16,16,20],[-5,8,-9],46,-.045], [[8,12,19],[8,2,1],50,.024]]},
-  {name:"horizon-cross", span:6900, shots:[
+  {name:"horizon-cross", span:4300, shots:[
     [[25,-9,34],[1,1,-7],44,0], [[11,-7,26],[4,0,-6],48,.032],
     [[-14,-4,23],[-5,1,-8],46,.043], [[-15,4,18],[6,0,1.8],50,-.025]]},
-  {name:"radiator-descent", span:7310, shots:[
+  {name:"radiator-descent", span:4550, shots:[
     [[-12,31,34],[2,4,-4],46,0], [[4,24,21],[8,3,0],48,-.024],
     [[19,17,14],[11,3,-2],50,-.027], [[16,9,19],[8,2,2],51,.017]]},
-  {name:"hub-flyby", span:6800, shots:[
+  {name:"hub-flyby", span:4270, shots:[
     [[-9,3,46],[-5,1,-7],37,0], [[-7,1,25],[-5,1.4,-5.5],43,.020],
     [[-17,7,17],[-5,1,-7],52,.035], [[-4,9,19],[7,.5,1],48,-.030]]},
-  {name:"window-rise", span:7400, shots:[
+  {name:"window-rise", span:4620, shots:[
     [[36,-16,31],[8,-1,-4],46,0], [[25,-12,20],[8,-2,2],49,-.025],
     [[15,-7,16],[7,1,1],51,-.031], [[5,.5,23],[7,.3,2],49,.016]]}
 ];
@@ -77,21 +77,22 @@ export function createFlightPlan(track="computer",stage=0) {
   const lateral=(seed%101-50)/13, height=((seed>>>8)%101-50)/22;
   const depth=((seed>>>18)%101-50)/18;
   const cadence=(seed%23-11)*.0016;
-  const times=[0,.205+cadence,.425+cadence,.625+cadence,.768,.859,.932,1];
+  const knots=[0,.205+cadence,.425+cadence,.625+cadence,.768,.859,.932,1];
   const survey=route.shots.map(([eye,gaze,lens,roll],i)=>{
     const strength=1-i*.20;
+    // Line up with the bay during the last exterior turn, while there is room to bank.
+    const align = i === route.shots.length - 1 ? 0.4 : 0;
     return [
-      add(eye,mul([lateral,height,depth],strength)),
-      add(gaze,mul([lateral*.24,height*.16,0],strength)),lens,roll
+      mix(add(eye,mul([lateral,height,depth],strength)),corridor[0][0],align),
+      mix(add(gaze,mul([lateral*.24,height*.16,0],strength)),corridor[0][1],align),lens,roll
     ];
   });
-  const shots=[...survey,...corridor].map((shot,i)=>[times[i],...shot]);
-  return {key,family:route.name,duration:route.span+(seed%13-6)*75,shots};
+  const shots=[...survey,...corridor].map((shot,i)=>[knots[i],...shot]);
+  return {key,family:route.name,duration:route.span+(seed%13-6)*24,shots};
 }
 
 const defaultFlight=createFlightPlan();
-// Cubic Hermite with tangents measured per unit time gives matching velocities
-// even where neighbouring shots last for different amounts of the flight.
+// Scale Hermite tangents to the knot spacing so motion stays continuous at each waypoint.
 function interpolate(shots,k,u,column) {
   const a=shots[Math.max(0,k-1)], b=shots[k], c=shots[k+1], d=shots[Math.min(k+2,shots.length-1)];
   const dt=c[0]-b[0], u2=u*u, u3=u2*u;
@@ -103,8 +104,14 @@ function interpolate(shots,k,u,column) {
     ?b[column].map((v,i)=>spline(a[column][i],v,c[column][i],d[column][i]))
     :spline(a[column],b[column],c[column],d[column]);
 }
+// The remaining spline parameter falls quadratically with time to contact.
+// Together with the zero end tangent this docks with zero velocity and acceleration.
+function flightPathPosition(time) {
+  const remaining=1-time;
+  return 1-remaining*remaining*(1+.4*time);
+}
 export function cameraAt(progress,aspect=1.6,plan=defaultFlight,roomFocus=0,checkpointDepth=0) {
-  const p=clamp(progress);
+  const time=clamp(progress),p=flightPathPosition(time);
   const shots=(typeof plan==="number"?createFlightPlan("computer",plan):plan).shots;
   let k=0;
   while(k<shots.length-2 && p>shots[k+1][0])k++;
@@ -117,21 +124,27 @@ export function cameraAt(progress,aspect=1.6,plan=defaultFlight,roomFocus=0,chec
   const inside=portrait*smooth(clamp((p-.81)/.19));
   eye=add(eye,mul([-1.53,1.53,2.4],inside));
   const sight=add(target,mul([2.8,-3.93,2.25],inside));
-  if(p===1 && roomFocus){
+  // Pitch into thrust, lean with the authored turn, then level before the sill.
+  const thrust=smooth(clamp(time/.14))*(1-smooth(clamp((time-.32)/.43)));
+  const roll=interpolate(shots,k,u,4)*(1+.85*thrust);
+  const fov=interpolate(shots,k,u,3)+inside*7+6*thrust;
+  sight[1]-=Math.hypot(...sub(sight,eye))*.050*thrust;
+  if(time===1 && roomFocus){
     eye[0]+=roomFocus*.24;eye[1]+=.06*roomFocus;
     sight[0]+=roomFocus*.97;sight[1]-=roomFocus*.19;
   }
   // A checkpoint moves the eye towards the desk in the room's world coordinates.
-  if(p===1 && checkpointDepth>0) {
+  if(time===1 && checkpointDepth>0) {
     const forward=sub(sight,eye);
     const distance=Math.min(checkpointDepth*.38,Math.hypot(...forward)*.17);
     eye=add(eye,mul(unit(forward),distance));
   }
-  return {eye,target:sight,roll:interpolate(shots,k,u,4),fov:interpolate(shots,k,u,3)+inside*7,
+  return {eye,target:sight,roll,fov,
     shift:[.22*survey*(1-portrait), (.15+.12*portrait)*survey]};
 }
-export function flightShot(p) {
-  if(p>=.997)return "classroom";
+export function flightShot(time) {
+  if(time>=.997)return "classroom";
+  const p=flightPathPosition(clamp(time));
   if(p>=.86)return "threshold";
   if(p>=.54)return "approach";
   if(p>=.16)return "orbit";

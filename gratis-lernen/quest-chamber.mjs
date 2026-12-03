@@ -51,13 +51,22 @@ export function mountQuestChamber(container, {el, link, lang, track, returnToSta
     consolePanel.inert = false;
   }
 
-  function reveal(landing = false) {
+  function reveal(kind) {
     if (!motionAllowed()) return;
     root.dataset.transition = "entering";
-    const origin = landing ? "translate3d(0,20px,0) scale(.978)" : "translate3d(" + (18 * inlineSign) + "px,8px,0)";
+    // At touchdown the camera has already settled. Keep the desktop on that plane.
+    let origin = "translate3d(" + (18 * inlineSign) + "px,8px,0)";
+    let duration = 1100;
+    if (kind === "landed") {
+      origin = "none";
+      duration = 580;
+    } else if (kind === "summary") {
+      origin = "translate3d(0,20px,0) scale(.978)";
+      duration = 1560;
+    }
     const animation = consolePanel.animate([
       {opacity:0,transform:origin}, {opacity:1,transform:"none"}
-    ], {duration:landing ? 1560 : 1100, easing:"cubic-bezier(.16,.59,.22,1)"});
+    ], {duration, easing:"cubic-bezier(.16,.59,.22,1)"});
     panelMotion = animation;
     animation.onfinish = () => {
       if (panelMotion === animation) cancelPanelMotion();
@@ -135,7 +144,7 @@ export function mountQuestChamber(container, {el, link, lang, track, returnToSta
       root.dataset.departure = "opening";
       start();
       departureMotion = shade.animate([{opacity:1},{opacity:0}],
-        {duration:1150,easing:"ease-in-out",fill:"forwards"});
+        {duration:480,easing:"ease-out",fill:"forwards"});
       departureMotion.onfinish = clearDeparture;
     };
     departureMotion.onfinish = () => startNextFlight?.();
@@ -192,7 +201,7 @@ export function mountQuestChamber(container, {el, link, lang, track, returnToSta
     } else surface.replaceChildren(exit, consolePanel);
     station = next;
     onLook(station, focus);
-    if (arrival) reveal(true);
+    if (arrival) reveal(kind);
   }
 
   function stageLesson({id, title, index, stageId, station:next = initialStation, focus = true, launch = false, resume = false}) {
