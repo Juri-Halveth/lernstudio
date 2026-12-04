@@ -4,7 +4,7 @@ export const subjects = {
   math: {
     title:["Mathematik","Mathematics","الرياضيات","Математика"],
     location:["Kartentisch","Map table","طاولة الخرائط","Картографический стол"],
-    rooms:["matheanfassen-1-2","botany-lab","fragenbudget"],
+    rooms:["matheanfassen-1-2","botany-lab","fragenbudget","inventar"],
     tracks:["math","matheanfassen"]
   },
   biology: {
@@ -21,8 +21,10 @@ export const subjects = {
 export const labEntries = [
   ["botany-lab","botany","onion-v1",["Eine Zwiebelzelle vermessen","Measure an onion cell","قِس خلية بصل","Измеряем клетку лука"]],
   ["passage","passage","passage-v1",["Körpermaße mit einer Toröffnung vergleichen","Compare body size with a gate opening","مقارنة أبعاد الجسم بفتحة البوابة","Сравниваем размеры тела и проёма"]],
-  ["fragenbudget","questions",null,["Möglichkeiten mit wenigen Fragen eingrenzen","Narrow down possibilities with a few questions","تضييق الاحتمالات بعدد قليل من الأسئلة","Как сузить круг вариантов несколькими вопросами"]]
-].map(([id,tool,skillId,title])=>({id,tool,skillId,title:Object.fromEntries(locales.map((l,i)=>[l,title[i]]))}));
+  ["fragenbudget","questions",null,["Möglichkeiten mit wenigen Fragen eingrenzen","Narrow down possibilities with a few questions","تضييق الاحتمالات بعدد قليل من الأسئلة","Как сузить круг вариантов несколькими вопросами"]],
+  ["rust","rust","rust-start-v1",["Rust mit Cargo · Dein erstes Programm","Rust with Cargo · Your first program","Rust مع Cargo · برنامجك الأول","Rust и Cargo · Твоя первая программа"],"#lab/rust"],
+  ["inventar","inventar","inventar-v1",["Kristalle umverteilen · Eine Regel in Rust, Swift und Kotlin","Move crystals · One rule in Rust, Swift and Kotlin","انقل البلورات · قاعدة واحدة في Rust وSwift وKotlin","Переносим кристаллы · Одно правило на Rust, Swift и Kotlin"],"#lab/inventar"]
+].map(([id,tool,skillId,title,url])=>({id,tool,skillId,url,title:Object.fromEntries(locales.map((l,i)=>[l,title[i]]))}));
 const mathGames = new Set(["binary","percent","area","interval","rotation","distance","time","sets","paths","bytes","query","joker","lab-exact-percent-kernel"]);
 export function hasSubject(item, id) {
   const subject=subjects[id];

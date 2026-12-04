@@ -107,7 +107,7 @@ self.addEventListener("fetch",event=>{
     }
   }
   if(!u.search&&additionalURLs.has(u.href)){event.respondWith(staticResponse(u.href,req));return;}
-  if(!u.search&&u.href.startsWith(base)&&u.href!==manifestKey&&validPath(u.href.slice(base.length))&&/\.(?:mjs|css|json|txt|md|html|webp)$/.test(u.pathname)){
+  if(!u.search&&u.href.startsWith(base)&&u.href!==manifestKey&&validPath(u.href.slice(base.length))&&/\.(?:mjs|css|json|txt|md|html|webp|rs|swift|kt|lean)$/.test(u.pathname)){
     event.respondWith(staticResponse(u.href,req));
   }
 });

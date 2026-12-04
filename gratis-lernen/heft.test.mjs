@@ -24,6 +24,40 @@ const [originalPlot, transferPlot] = workbenchRecords.attemptsForSkill("parabola
 const originalProof = {values:{a:2}};
 const transferProof = {values:{a:-1.5},answer:"-13,5",shape:"down-narrow"};
 
+test("Rust awards one skill for both outputs, all bindings and all integer boundaries", async () => {
+  const opts = practiceOptions(), first = createProfile(opts), otherTab = createProfile(opts);
+  const skill = "rust-start-v1";
+  const keys = workbenchRecords.attemptsForSkill(skill);
+  const rows = [
+    [["HALLO","check","checked"],["HALLO","build","built"],["HALLO","run","HALLO"],["MOND","run","MOND"]],
+    [["immutable","run","E0384"],["mut","run","reassigned"],["shadowing","run","rebound"]],
+    [["u8-255","run","255"],["u8-256","run","overflowing_literals"],["u16-255","run","255"],["u16-256","run","256"]]
+  ].map((examples,i) => ({lesson:i+1,answers:examples.map(([variant,command,prediction]) => ({variant,command,prediction}))}));
+  const unchanged = structuredClone(rows[0]);
+  unchanged.answers[3] = unchanged.answers[2];
+  assert.throws(() => first.saveAttempt(keys[0],unchanged));
+  const caseIdAsCommand = structuredClone(rows[0]);
+  caseIdAsCommand.answers[3] = {variant:"HALLO",command:"run-MOND",prediction:"HALLO"};
+  assert.throws(() => first.saveAttempt(keys[0],caseIdAsCommand));
+  first.saveAttempt(keys[0],rows[0]);
+  assert.deepEqual(otherTab.getAttempt(keys[0]),rows[0]);
+  otherTab.saveAttempt(keys[1],rows[1]);
+  assert.throws(() => first.earnSkill(skill));
+  const wrong = structuredClone(rows[2]);
+  wrong.answers[1].prediction = "256";
+  assert.throws(() => first.saveAttempt(keys[2],wrong));
+  assert.throws(() => first.saveAttempt(keys[2],rows[1]));
+  first.saveAttempt(keys[2],rows[2]);
+  const state = await first.earnSkillOnce(skill);
+  assert.equal(state.xp,10);
+  assert.deepEqual(state.skillReceipts[skill].evidence,rows);
+  assert.deepEqual((await otherTab.earnSkillOnce(skill)).skillReceipts[skill],state.skillReceipts[skill]);
+  const restored = createProfile(practiceOptions());
+  restored.importProgress(first.exportProgress());
+  assert.deepEqual(restored.getAttempt(keys[2]),rows[2]);
+  assert.deepEqual(restored.snapshot().skillReceipts[skill],state.skillReceipts[skill]);
+});
+
 test("legacy reading, personal check, original plot and transfer have distinct evidence", () => {
   const opts = practiceOptions(), earlier = createProfile(opts);
   earlier.complete("matheanfassen-1-2");

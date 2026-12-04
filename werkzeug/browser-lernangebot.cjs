@@ -28,14 +28,21 @@ async function checkBreakEven(page, url, lang) {
   await current.locator(".reading-lab-check").click();
   assert(await current.locator(".reading-lab-result-button").isDisabled());
   for (const [parameter, target] of [["price",9],["units",4]]) {
-    const slider = current.locator('[data-parameter="' + parameter + '"]');
-    await slider.press("Home");
-    const min = Number(await slider.inputValue());
-    for (let value = min; value < target; value++) await slider.press("ArrowUp");
-    assert.equal(Number(await slider.inputValue()),target);
+    const input = current.locator('input[type="text"][data-parameter="' + parameter + '"]');
+    const text = lang==="ar" ? ["٩","۴"][Number(parameter==="units")] : String(target);
+    await input.fill(text);
+    assert.equal(await input.inputValue(),text);
   }
   const zero = await current.locator(".reading-lab-model-output").innerText();
-  await current.locator(".reading-lab-check").click();
+  const units=current.locator('[data-parameter="units"]');
+  await units.press("Enter");
+  assert.equal(await current.locator(".reading-lab-result-button").isEnabled(),true);
+  await units.fill("");
+  assert.equal(await current.locator(".reading-lab-result-button").isDisabled(),true);
+  assert.equal(await current.locator(".reading-lab-check").isDisabled(),true);
+  assert.equal(await current.locator(".reading-lab-model-output").textContent(),"");
+  await units.fill("4");
+  await units.press("Enter");
   await current.locator(".reading-lab-result-button").click();
   await current.locator(".reading-lab-apply").click();
   const trace = current.locator(".reading-transfer-trace output");

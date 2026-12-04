@@ -5,6 +5,8 @@ import { replacementFor } from "./catalog/index.mjs";
 
 const copy = {
   setting:["Einstellung prüfen","Check these settings","تحقّق من الإعدادات","Проверить настройки"],
+  allowedNumbers:["{min} bis {max} in Schritten von {step}","{min} to {max} in steps of {step}","من {min} إلى {max} بخطوة {step}","От {min} до {max} с шагом {step}"],
+  enterNumber:["Gib eine ganze Zahl im angegebenen Bereich und Schritt ein.","Enter a whole number using the range and step shown.","أدخل عددًا صحيحًا ضمن النطاق وبالخطوة الموضّحة.","Введи целое число в указанном диапазоне с указанным шагом."],
   read:["Zur Lesefassung","Read the source","اقرأ النصّ","Открыть текст"],
   look:["Ansehen","Look","انظر","Осмотр"],
   act:["Versuchen","Try","جرّب","Попытка"],
@@ -54,6 +56,16 @@ const copy = {
   expected:["Ausgabe dieser Zeile","Output from this line","ناتج هذا السطر","Вывод этой строки"]
 };
 const word = (key,lang) => copy[key][{de:0,en:1,ar:2,ru:3}[lang]];
+let modelNumber = 0;
+
+function parameterValue(raw, {min,max,step}) {
+  const text=raw.trim().replace(/^[\u061c\u200e\u200f]+/u,"").replace(/^−/u,"-")
+    .replace(/[٠-٩]/gu,c=>String(c.codePointAt(0)-0x660))
+    .replace(/[۰-۹]/gu,c=>String(c.codePointAt(0)-0x6f0));
+  if (!/^[+-]?\d+$/u.test(text)) return null;
+  const value=Number(text);
+  return Number.isSafeInteger(value) && value>=min && value<=max && (value-min)%step===0 ? value : null;
+}
 
 function literalOutput(line) {
   const match = /^(?:print|console\.log)\(\s*(.*?)\s*\)\s*;?$/.exec(line);
@@ -214,29 +226,47 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
     const controls = el("div",{class:"reading-lab-controls"});
     const output = el("output",{class:"reading-lab-model-output","aria-label":model.outputLabel});
     const scene = el("div",{class:"reading-lab-model-scene"});
-    const clearFeedback = () => {status.textContent="";delete status.dataset.result;advance.disabled=true;};
-    const update = () => {
-      output.textContent = model.evaluate(values).display;
-      draw(values);
-      clearFeedback();
-    };
+    const format = new Intl.NumberFormat(lang,{useGrouping:false});
+    const fieldPrefix = "reading-model-"+(++modelNumber)+"-";
     const draw = mountModelView(el,scene,model,lang);
-    for (const p of model.parameters) {
-      const current = el("span",{class:"reading-lab-quantity"});
-      const slider = el("input",{type:"range",min:String(p.min),max:String(p.max),step:String(p.step),
-        "data-parameter":p.id,"aria-label":p.label});
-      slider.value=String(values[p.id]);
-      const format = new Intl.NumberFormat(lang);
-      current.textContent=format.format(values[p.id]);
-      slider.addEventListener("input",()=>{
-        values[p.id]=Number(slider.value);current.textContent=format.format(values[p.id]);update();
-      });
-      controls.append(el("label",{class:"reading-lab-parameter"},p.label,current,slider));
-    }
     const check = () => {
+      if (checkButton.disabled) return;
       const result=model.evaluate(values);
       report(result.correct?"correct":"retry",(result.correct?w("right"):w("retry"))+" "+model.explanation);
     };
+    const checkButton=control(w("setting"),check,"button violet reading-lab-check");
+    const update = () => {
+      advance.disabled=true;
+      delete status.dataset.result;
+      const invalid=model.parameters.find(p=>values[p.id]===null);
+      checkButton.disabled=Boolean(invalid);
+      scene.hidden=Boolean(invalid);
+      if (invalid) {
+        output.textContent="";
+        status.textContent=invalid.label+" · "+w("enterNumber");
+        return;
+      }
+      status.textContent="";
+      output.textContent = model.evaluate(values).display;
+      draw(values);
+    };
+    for (const p of model.parameters) {
+      const hintId=fieldPrefix+p.id;
+      const hint=w("allowedNumbers").replace("{min}",format.format(p.min)).replace("{max}",format.format(p.max)).replace("{step}",format.format(p.step));
+      const input=el("input",{type:"text",inputmode:p.min<0?"text":"numeric",dir:"ltr",maxlength:"18",
+        autocomplete:"off",spellcheck:"false","data-parameter":p.id,"aria-label":p.label,"aria-describedby":hintId});
+      input.value=String(p.initial);
+      input.addEventListener("input",()=>{
+        values[p.id]=parameterValue(input.value,p);
+        input.setAttribute("aria-invalid",String(values[p.id]===null));
+        update();
+      });
+      input.addEventListener("keydown",event=>{
+        if (event.key==="Enter" && !event.isComposing) { event.preventDefault(); check(); }
+      });
+      controls.append(el("label",{class:"reading-lab-parameter"},el("span",{},p.label),input,
+        el("small",{class:"reading-lab-range",id:hintId},hint)));
+    }
     observation=()=>model.outputLabel+" · "+model.evaluate(values).display;
     openTransfer=()=>{
       const puzzle=modelPrediction(model,values,round);
@@ -267,8 +297,7 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
       openTransfer=null;
     };
     section.dataset.model=model.key;
-    bench.append(scene,controls,el("div",{class:"reading-lab-result"},model.outputLabel,output),
-      control(w("setting"),check,"button violet reading-lab-check"));
+    bench.append(scene,controls,el("div",{class:"reading-lab-result"},model.outputLabel,output),checkButton);
     update();
     approach.append(scene.cloneNode(true));
   } else if (task.kind === "decision") {

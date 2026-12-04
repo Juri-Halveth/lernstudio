@@ -228,7 +228,8 @@ async function checkReaders({lang,variant,base}) {
         const {readingModel}=await bundle("reading-models.mjs");
         const model=readingModel(entry,lang);
         row.model=model.key;
-        const controls=[...lab.querySelectorAll("input[type=range][data-parameter]")];
+        const controls=[...lab.querySelectorAll("input[type=text][data-parameter]")];
+        guard(controls.length===model.parameters.length,"Missing typed model parameter");
         const from=lab.querySelector(".reading-lab-model-output").textContent;
         const check=lab.querySelector(".reading-lab-check");
         const candidates=[{}];

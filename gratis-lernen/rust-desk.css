@@ -1,0 +1,365 @@
+/* Use the Bash desktop's wallpaper with one persistent, internally scrolling window. */
+body.in-rust-room {
+  color-scheme: light;
+  --rust-bg: #f3f2eb;
+  --rust-ink: #202c29;
+  --rust-muted: #52605a;
+  --rust-rule: #c3c8bd;
+  --rust-active: #8d3c23;
+  --rust-on-active: #fffaf0;
+  --rust-tint: #f3e5d7;
+  --rust-warning: #8a332f;
+  --rust-focus: #236680;
+  --rust-mono: "IBM Plex Mono", Consolas, "Liberation Mono", monospace;
+  color: var(--rust-ink);
+  background: var(--rust-bg);
+}
+.in-rust-room > .masthead, .in-rust-room > footer { display: none; }
+.in-rust-room #content { inline-size: 100%; max-inline-size: none; margin: 0; padding: 0; }
+.in-rust-room #announce { position: fixed; }
+.rust-classroom {
+  --room-pad: clamp(.65rem, 4vw, 4rem);
+  box-sizing: border-box;
+  isolation: isolate;
+  position: relative;
+  min-block-size: 100vh;
+  min-block-size: 100svh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-right: max(var(--room-pad), env(safe-area-inset-right));
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  padding-left: max(var(--room-pad), env(safe-area-inset-left));
+  font-family: var(--sans, system-ui);
+  background: radial-gradient(ellipse at 86% 13%, #416265 0, transparent 58%),
+    linear-gradient(145deg, #172e38 0%, #153b47 44%, #21494b 66%, #467066 100%);
+}
+.rust-classroom > .lx-wallpaper { position: fixed; }
+.rust-classroom [hidden] { display: none; }
+.rust-classroom .rust-room-menu {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: .3rem .6rem;
+  background: transparent;
+  border: 0;
+  border-radius: .2rem;
+  color: #eef9f4;
+  font: 600 .93rem/1.4 var(--sans, system-ui);
+}
+.rust-room-menu:hover { text-decoration: underline; }
+.rust-workstation {
+  --rust-ink: #edf4ed;
+  --rust-muted: #b7cdc7;
+  --rust-rule: #49615d;
+  --rust-active: #a4f3d9;
+  --rust-on-active: #112e2c;
+  --rust-tint: #23443f;
+  --rust-warning: #ffb6a5;
+  --rust-focus: #ffd297;
+  --rust-bar: #2c4145;
+  color: var(--rust-ink);
+  background: #15272b;
+  border: 1px solid #accabe;
+  border-radius: .65rem;
+  box-shadow: 0 1.1rem 2.8rem #09191f6e, 0 .12rem .45rem #07161b65;
+  inline-size: min(100%, 62rem);
+  block-size: clamp(26rem, 62svh, 37rem);
+  min-inline-size: 0;
+  justify-self: center;
+  align-self: center;
+  overflow: hidden;
+}
+.rust-desk, .rust-stage, .rust-surface { min-inline-size: 0; }
+.rust-desk, .rust-stage { block-size: 100%; }
+.rust-stage {
+  display: grid;
+  grid-template: "prompt prompt" auto "work instrument" minmax(0, 1fr) / minmax(0, 1.3fr) minmax(0, 1fr);
+}
+.rust-stage:has(.rust-instrument-host[hidden]) {
+  grid-template: "prompt" auto "work" minmax(0, 1fr) / minmax(0, 1fr);
+}
+.rust-instrument-host {
+  grid-area: instrument;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+  padding: clamp(.6rem, 2.2vw, 2rem);
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+.rust-instrument-host svg { display: block; width: 100%; max-height: 100%; direction: ltr; }
+.rust-instrument-host svg[data-powered=true] .rust-display-glass { fill: #254c43; }
+.rust-instrument-host svg[data-powered=true] .rust-instrument-readout { filter: drop-shadow(0 0 2px #a0efca); }
+@media (prefers-reduced-motion: no-preference) {
+  .rust-instrument-host svg[data-powered=true] .rust-instrument-readout {
+    animation: rust-readout-on .24s ease-out both;
+  }
+  .rust-instrument-host svg[data-powered=true] .rust-click-plunger { animation: rust-click .24s ease-out; }
+}
+@keyframes rust-readout-on { from { opacity: .15; } to { opacity: 1; } }
+@keyframes rust-click { 45% { transform: translateY(3px); } }
+.rust-prompt {
+  grid-area: prompt;
+  display: grid;
+  align-content: center;
+  min-block-size: 4.5rem;
+  padding: .8rem clamp(1rem, 3vw, 2.2rem);
+  margin: 0;
+  border-block-end: 1px solid var(--rust-rule);
+  background: var(--rust-bar);
+  font: 600 clamp(1.05rem, 1.9vw, 1.4rem)/1.4 var(--sans, system-ui);
+  letter-spacing: -.012em;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.rust-desk[dir=rtl] .rust-prompt { line-height: 1.48; letter-spacing: normal; }
+.rust-surface {
+  grid-area: work;
+  min-block-size: 0;
+  overflow: auto;
+  scrollbar-color: #708e83 transparent;
+  padding: clamp(1rem, 2.7vw, 1.8rem);
+  font-size: clamp(1rem, 1.6vw, 1.18rem);
+  line-height: 1.55;
+}
+.rust-filename {
+  display: block;
+  margin: 0;
+  padding-block-end: .65rem;
+  border-block-end: 1px solid var(--rust-rule);
+  color: var(--rust-muted);
+  font: 550 .86rem/1.4 var(--rust-mono);
+  direction: ltr;
+  text-align: left;
+}
+.rust-source {
+  direction: ltr;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 4;
+  margin: 0;
+  padding: clamp(.65rem, 2.1svh, 1.15rem) 0;
+  font: 450 clamp(1.06rem, 1.85vw, 1.42rem)/1.52 var(--rust-mono);
+}
+.rust-desk :is(code, samp, kbd) { font-family: var(--rust-mono); }
+.rust-source code { font: inherit; }
+.rust-desk button { cursor: pointer; }
+.rust-desk .rust-token, .rust-desk .rust-inline-input {
+  display: inline-block;
+  max-inline-size: 100%;
+  margin: 0;
+  padding: 0 .18em;
+  border: 0;
+  border-block-end: 2px solid currentColor;
+  border-radius: .12em;
+  background: var(--rust-tint);
+  color: var(--rust-active);
+  font: 650 1em/1.55 var(--rust-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: baseline;
+}
+.rust-desk .rust-inline-input {
+  min-inline-size: 4ch;
+  caret-color: var(--rust-ink);
+}
+.rust-apply {
+  margin-inline-start: .45em;
+  min-block-size: 2rem;
+  padding: .07em .5em;
+  border: 1px solid var(--rust-muted);
+  border-radius: .2rem;
+  background: transparent;
+  color: var(--rust-ink);
+  font: 600 .85rem/1.5 var(--sans, system-ui);
+  vertical-align: baseline;
+}
+.rust-entry-feedback { margin: .25rem 0; color: var(--rust-warning); font: 550 1rem/1.5 var(--sans, system-ui); }
+.rust-command {
+  display: block;
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  padding: .35rem .7rem;
+  border: 1px solid var(--rust-active);
+  border-radius: .25rem;
+  background: var(--rust-tint);
+  color: var(--rust-active);
+  font: 650 clamp(1rem, 1.8vw, 1.25rem)/1.5 var(--rust-mono);
+  direction: ltr;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.rust-desk .rust-token:hover {
+  color: var(--rust-on-active);
+  background: var(--rust-active);
+}
+.rust-demo-terminal .rust-history {
+  border-color: transparent;
+  background: transparent;
+  color: var(--rust-muted);
+}
+.rust-demo-terminal .rust-output { padding-inline-start: .7rem; }
+.rust-classroom .rust-terminal-title { direction: inherit; text-align: start; }
+.rust-input-line {
+  display: flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 2.75rem;
+  margin: 0;
+  color: var(--rust-active);
+  font: 650 clamp(1rem, 1.8vw, 1.25rem)/1.5 var(--rust-mono);
+}
+.rust-input-line :is(.rust-command-input, .rust-prediction-input) {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .25rem .4rem;
+  border: 0;
+  border-bottom: 2px solid var(--rust-active);
+  border-radius: .15rem;
+  background: var(--rust-tint);
+  color: var(--rust-ink);
+  caret-color: var(--rust-active);
+  font: inherit;
+}
+.rust-apply:disabled { opacity: .45; cursor: default; }
+.rust-demo-terminal .rust-input-line { padding-inline: .7rem; }
+.rust-answer-pattern { margin-block: .2rem .55rem; color: var(--rust-muted); font: 500 1rem/1.45 var(--sans); }
+.rust-entry-feedback:not(:empty) { display: block; }
+.rust-result {
+  margin: 0;
+  padding-block: .9rem;
+  border-block: 1px solid var(--rust-rule);
+}
+.rust-result > :first-child { margin-block-start: 0; }
+.rust-result > :last-child { margin-block-end: 0; }
+.rust-result .rust-filename { border: 0; direction: inherit; text-align: start; }
+.rust-command-line {
+  display: block;
+  direction: ltr;
+  text-align: left;
+  color: var(--rust-active);
+  margin-block: .4rem;
+}
+.rust-desk :is(.rust-output, .rust-diagnostic, .rust-artifact, .rust-empty) {
+  max-inline-size: 100%;
+  margin-block: .3rem;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.rust-output, .rust-artifact {
+  color: var(--rust-ink);
+  font: 600 clamp(1.04rem, 2.4vw, 1.5rem)/1.45 var(--rust-mono);
+}
+.rust-diagnostic { color: var(--rust-warning); font-family: var(--rust-mono); }
+.rust-empty { color: var(--rust-muted); }
+.rust-advance, .rust-end button, .rust-transfer button {
+  max-inline-size: 100%;
+  min-block-size: 2.75rem;
+  margin-block-start: 1.1rem;
+  padding: .6rem 1.05rem;
+  border: 1px solid var(--rust-active);
+  border-radius: .25rem;
+  background: var(--rust-active);
+  color: var(--rust-on-active);
+  font: 650 1rem/1.4 var(--sans, system-ui);
+  text-align: start;
+}
+.rust-classroom :is(button, input, a, summary):focus-visible {
+  outline: 3px solid var(--rust-focus);
+  outline-offset: 3px;
+}
+.rust-classroom .rust-room-menu:focus-visible { outline-color: #ffd297; }
+.rust-classroom :where(a, summary) { text-underline-offset: .17em; }
+.rust-end, .rust-links { display: flex; flex-wrap: wrap; align-items: baseline; gap: .55rem 1rem; }
+.rust-end button.rust-secondary, .rust-transfer button.rust-secondary {
+  color: var(--rust-active);
+  background: transparent;
+  border-color: var(--rust-rule);
+  margin: .35rem;
+}
+.rust-pause {
+  max-inline-size: min(34rem, calc(100vw - 2rem));
+  max-block-size: calc(100dvh - 2rem);
+  margin: auto;
+  padding: clamp(1.1rem, 4vw, 2rem);
+  overflow: auto;
+  border: 1px solid var(--rust-rule);
+  border-radius: .45rem;
+  background: var(--rust-bg);
+  color: var(--rust-ink);
+}
+.rust-pause::backdrop { background: rgb(17 24 22 / 65%); }
+.rust-pause h2 { margin: 0 0 1rem; font: 600 1.65rem/1.3 var(--sans, system-ui); }
+.rust-pause :is(button, summary, a), .rust-transfer :is(summary, a) {
+  min-block-size: 2.75rem;
+  padding-block: .55rem;
+  background: transparent;
+  color: var(--rust-active);
+  border: 0;
+  text-align: start;
+  font: 600 1rem/1.5 var(--sans, system-ui);
+  cursor: pointer;
+}
+.rust-pause a, .rust-transfer a { text-decoration: underline; }
+.rust-pause > .button {
+  padding-inline: 1rem;
+  background: var(--rust-active);
+  color: var(--rust-on-active);
+  border-radius: .25rem;
+}
+.rust-pause-tools { display: grid; justify-items: start; gap: .45rem; margin-block-end: 1rem; }
+.rust-pause-tools .context-copy { align-items: start; border-color: var(--rust-rule); }
+.rust-pause-tools .context-copy p:empty { display: none; }
+.rust-pause-tools textarea { max-inline-size: 100%; }
+.rust-pause pre, .rust-transfer pre {
+  font-family: var(--rust-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+@media (max-width: 40rem) {
+  .rust-workstation { block-size: clamp(25rem, 84svh, 44rem); }
+  .rust-stage { grid-template: "prompt" auto "instrument" clamp(6.6rem, 18svh, 9.5rem) "work" minmax(0,1fr) / minmax(0,1fr); }
+  .rust-instrument-host { padding: .1rem; }
+  .rust-instrument-host svg { height: 100%; width: auto; max-width: 100%; min-height: 0; }
+  .rust-source { font-size: clamp(.98rem, 3.9vw, 1.2rem); }
+  .rust-prompt { max-inline-size: 100%; }
+}
+@media (max-width: 40rem) and (max-height: 28rem) and (orientation: landscape) {
+  .rust-stage { grid-template: "prompt prompt" auto "work instrument" minmax(0,1fr) / minmax(0,1.65fr) minmax(0,1fr); }
+}
+@media (pointer: coarse) {
+  .rust-desk :is(.rust-token, .rust-inline-input, .rust-apply) { min-block-size: 2.75rem; }
+}
+@media (max-height: 32rem) {
+  .rust-workstation { block-size: max(14rem, calc(100svh - 5.8rem)); }
+  .rust-prompt { min-block-size: 3rem; padding-block: .45rem; }
+  .rust-source { font-size: 1.02rem; padding-block: .45rem; }
+  .rust-surface { padding-block: .75rem; }
+  .rust-result { padding-block: .35rem; font-size: 1rem; }
+  .rust-result .rust-filename { padding-block-end: .25rem; }
+}
+@media (prefers-color-scheme: dark) {
+  body.in-rust-room {
+    color-scheme: dark;
+    --rust-bg: #17201f;
+    --rust-ink: #e5ebe2;
+    --rust-muted: #b2bfb4;
+    --rust-rule: #4a5953;
+    --rust-active: #ffba91;
+    --rust-on-active: #322319;
+    --rust-tint: #352e27;
+    --rust-warning: #ffb1ad;
+    --rust-focus: #8edbe0;
+  }
+  .rust-workstation { background: #102125; --rust-bar: #24373b; border-color: #7c9f96; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html:has(body.in-rust-room) { scroll-behavior: auto; }
+}

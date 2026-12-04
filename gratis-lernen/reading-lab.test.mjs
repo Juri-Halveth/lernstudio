@@ -35,6 +35,46 @@ test("a break-even lesson uses its agreed quantities and clears a previous resul
   assert.equal(status.textContent,"");assert.equal(status.dataset.result,undefined);
 });
 
+test("typed model amounts preserve the drawing for valid inputs and block stale results until all amounts are valid",t=>{
+  const task=makeReadingTask({id:"seo-6-4"},[{text:[0]}],()=>"","de");
+  const {host,start,edit}=mount(t,task);start();
+  const bench=host.querySelector(".reading-lab-moment:not([hidden])");
+  const spend=bench.querySelector("[data-parameter=spend]");
+  const revenue=bench.querySelector("[data-parameter=revenue]");
+  const next=bench.querySelector(".reading-lab-result-button");
+  const check=bench.querySelector(".reading-lab-check");
+  const output=bench.querySelector(".reading-lab-model-output");
+  assert.equal(spend.type,"text");
+  assert.match(host.ownerDocument.getElementById(spend.getAttribute("aria-describedby")).textContent,/10 bis 50 in Schritten von 5/);
+  edit(spend,"٢٠");edit(revenue,"۶۰");
+  check.click();assert.equal(next.disabled,false);
+  for (const invalid of ["","2e1","20,0","  ","15.0","9","19","55","٩٩"]) {
+    edit(spend,invalid);
+    assert.equal(spend.getAttribute("aria-invalid"),"true");
+    assert.equal(next.disabled,true);assert.equal(check.disabled,true);
+    assert.equal(output.textContent,"");assert.ok(bench.querySelector(".reading-lab-model-scene").hidden);
+  }
+  edit(revenue,"");edit(spend,"20");
+  assert.ok(check.disabled);
+  edit(revenue,"60");
+  assert.equal(check.disabled,false);assert.equal(next.disabled,true);
+  const keyboard=host.ownerDocument.defaultView.KeyboardEvent;
+  revenue.dispatchEvent(new keyboard("keydown",{key:"Enter",bubbles:true,cancelable:true}));
+  assert.equal(next.disabled,false);assert.equal(bench.querySelector(".reading-lab-model-scene").hidden,false);
+});
+
+test("the number line accepts negative steps in Arabic, Persian and ASCII notation",t=>{
+  const task=makeReadingTask({id:"math-4-1"},[{text:[0]}],()=>"","de");
+  const {host,start,edit}=mount(t,task);start();
+  const move=host.querySelector("[data-parameter=move]");
+  for(const raw of ["−٣","؜-۳","-3"]) {
+    edit(move,raw);
+    assert.equal(move.getAttribute("aria-invalid"),"false");
+    assert.equal(host.querySelector(".reading-lab-model-output").textContent,task.model.evaluate({start:2,move:-3}).display);
+  }
+  edit(move,"-6");assert.equal(move.getAttribute("aria-invalid"),"true");
+});
+
 test("prediction is tied to a single literal source line; markup input remains literal text",t=>{
   const entry={id:"python-example",track:"python"};
   const source=[{sample:'print(other())\nprint(7 * 6)'}];

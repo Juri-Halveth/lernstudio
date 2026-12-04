@@ -24,24 +24,28 @@ const copy = {
 const practiceCopy = {
   de:{
     receipt:"Kompetenznachweis", result:"hat die Aufgabe und ihren Transfer gelöst.",
+    "inventar-v1":"Bestände und Kapazitätsgrenzen beim Umverteilen prüfen",
     reading:"Teilnahme an der Lesefassung", source:"Lokal ausgestellter Übungsnachweis · Gratis Lernen",
     "parabola-v1":"Parabeln strecken und spiegeln", "onion-v1":"Zwiebelzellen mit einem Maßstab vermessen",
-    "passage-v1":"Fehlende Maße für eine Durchfahrt bestimmen"},
+    "passage-v1":"Fehlende Maße für eine Durchfahrt bestimmen", "rust-start-v1":"Cargo, Variablen und Zahlengrenzen in Rust"},
   en:{
     receipt:"Skill certificate", result:"completed the exercise and applied it to a new case.",
+    "inventar-v1":"Check stock and capacity limits when moving items",
     reading:"Reading participation", source:"Locally issued practice record · Gratis Lernen",
     "parabola-v1":"Stretch and reflect parabolas", "onion-v1":"Measure onion cells using a scale",
-    "passage-v1":"Identify missing measurements for a passage"},
+    "passage-v1":"Identify missing measurements for a passage", "rust-start-v1":"Cargo, variables and integer limits in Rust"},
   ar:{
     receipt:"شهادة مهارة", result:"أتمّ التمرين وطبّقه على حالة جديدة.",
+    "inventar-v1":"فحص المخزون وحدود السعة عند نقل العناصر",
     reading:"المشاركة في درس القراءة", source:"سجلّ تدريب صادر محليًا · Gratis Lernen",
     "parabola-v1":"تمديد القطع المكافئ وعكسه", "onion-v1":"قياس خلايا البصل بمقياس رسم",
-    "passage-v1":"تحديد القياسات الناقصة لعبور الممر"},
+    "passage-v1":"تحديد القياسات الناقصة لعبور الممر", "rust-start-v1":"أوامر Cargo والمتغيّرات وحدود الأعداد الصحيحة في Rust"},
   ru:{
     receipt:"Свидетельство об освоении навыка", result:"выполнил(а) задание и применил(а) навык в новой ситуации.",
+    "inventar-v1":"Проверять остатки и пределы вместимости при переносе",
     reading:"Участие в уроке для чтения", source:"Локальная запись о практике · Gratis Lernen",
     "parabola-v1":"Растягивать и отражать параболы", "onion-v1":"Измерять клетки лука по масштабу",
-    "passage-v1":"Определять недостающие размеры для проезда"}
+    "passage-v1":"Определять недостающие размеры для проезда", "rust-start-v1":"Cargo, переменные и границы целых чисел в Rust"}
 };
 
 const escapeText = text => String(text).replace(/[&<>"']/g, ch =>
