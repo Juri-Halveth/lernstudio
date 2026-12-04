@@ -17,7 +17,17 @@ const characterWords={
   ru:{choose:"Выбери персонажа",done:"Готово",needName:"Дай персонажу имя.",more:"Изображение и копия"}
 };
 const symbols = ["🪐","🦊","🦉","🐋","⭐","🍃","🌙","🤖"];
-const paint = ["#6d59e8","#84d5a4","#efb546","#497dd2","#dd7799","#448e99"];
+export function avatarSymbol(key) {
+  return symbols[avatars.indexOf(key)] ?? symbols[0];
+}
+export function paintPortrait(picture, {avatar, color, image}) {
+  picture.dataset.profileColor=color;
+  if(image){
+    const canvas=element("canvas");
+    try{drawPortrait(canvas,image);picture.replaceChildren(canvas);return;}catch{}
+  }
+  picture.textContent=avatarSymbol(avatar);
+}
 function element(tag, text) {
   const node=document.createElement(tag);
   if(text!==undefined) node.textContent=text;
@@ -65,7 +75,7 @@ export function mountProfileCard(host,profile,language,options={}) {
   const colorNames=colorList.split(",");
   const colorButtons=colors.map((key,i)=>{
     const choice=action(colorNames[i],()=>{color.value=key;draftDirty=true;paintAvatar(profile.snapshot().identity);});
-    choice.className="color-option";choice.style.setProperty("--swatch",paint[i]);choice.setAttribute("aria-label",colorNames[i]);choice.textContent="";
+    choice.className="color-option";choice.dataset.profileColor=key;choice.setAttribute("aria-label",colorNames[i]);choice.textContent="";
     colorGrid.append(choice);return choice;
   });
   const id=element("bdi");
@@ -76,12 +86,7 @@ export function mountProfileCard(host,profile,language,options={}) {
   const folder=element("div");
   let living=true, busy=false, revision=0, owner="", draftDirty=false, useCustomImage=false;
   function paintAvatar(identity) {
-    picture.style.backgroundColor=paint[colors.indexOf(color.value)] ?? paint[0];
-    if(identity.image && useCustomImage){
-      const canvas=element("canvas");drawPortrait(canvas,identity.image);
-      canvas.style.cssText="height:100%;width:100%;object-fit:cover";
-      picture.replaceChildren(canvas);
-    }else picture.textContent=symbols[avatars.indexOf(avatar.value)] ?? symbols[0];
+    paintPortrait(picture,{avatar:avatar.value,color:color.value,image:useCustomImage?identity.image:null});
     avatarButtons.forEach((choice,i)=>choice.setAttribute("aria-pressed",String(avatars[i]===avatar.value)));
     colorButtons.forEach((choice,i)=>choice.setAttribute("aria-pressed",String(colors[i]===color.value)));
   }

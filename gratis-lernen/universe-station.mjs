@@ -4,7 +4,7 @@ import { getQuestCampaign, QUEST_TRACK_IDS } from "./catalog/quests.mjs";
 import { arabicEditions } from "./arabic-archive.mjs";
 import { readingEdition } from "./reader.mjs";
 import { passedGoal, passedParabolaTransfer } from "./plot-desk.mjs";
-import { workbenchRecords } from "./workbench-records.mjs";
+import { workbenchRecords, readingQuizKey, readReadingAttempt } from "./workbench-records.mjs";
 import { certificateCard } from "./heft.mjs";
 
 const readingEntries = new Map(library.map(entry => ["read/" + entry.id, entry]));
@@ -20,8 +20,7 @@ async function loadChecks(entry, edition) {
   const {blocks, editionId} = await readingEdition(entry, {lang:edition === "arabic" ? "ar" : "de", original:edition === "portal"});
   return blocks.flatMap((block, index) => {
     if (block.question) {
-      const suffix = editionId === "standard" ? "" : "-" + editionId;
-      return [{key:"quiz/" + entry.id + "-" + index + suffix + "-v1", passes:attempt => attempt?.answer === block.correct}];
+      return [{key:readingQuizKey(entry.id, editionId, block, index), passes:attempt => attempt?.answer === block.correct}];
     }
     if (block.pythonPractice) return [{key:"python/py-0-1-v1", passes:attempt => attempt?.passed === true}];
     if (block.plot?.challenge || block.plot?.transfer) return [{
@@ -65,7 +64,7 @@ export async function prepareStationMarks(profile, state = profile.snapshot()) {
 
 function checkedReading(profile, id) {
   const editions = readingChecks.get(id)?.editions ?? [];
-  return editions.some(tasks => tasks.length > 0 && tasks.every(task => task.passes(profile.getAttempt(task.key))));
+  return editions.some(tasks => tasks.length > 0 && tasks.every(task => task.passes(readReadingAttempt(profile, task.key))));
 }
 
 function systemMark(profile, state, id) {

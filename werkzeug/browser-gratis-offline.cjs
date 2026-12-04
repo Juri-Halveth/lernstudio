@@ -6,6 +6,7 @@ const http = require("node:http");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || (process.env.CODEX_NODE_PACKAGES ? path.join(process.env.CODEX_NODE_PACKAGES, "playwright") : "playwright"));
 const { build,additionalAssets } = require("./build-offline.cjs");
 const { watchDepartures, flightCount } = require("./quest-journey-check.cjs");
+const { checkProfileColors } = require("./browser-profile-colors.cjs");
 const allowed = require("./gratis-files.js");
 const project = path.resolve(__dirname, "..");
 const mime = {".html":"text/html",".mjs":"text/javascript",".js":"text/javascript",".json":"application/json",".css":"text/css",".webp":"image/webp"};
@@ -46,6 +47,7 @@ async function check(browser, canonical) {
     const first = build(tmp);
     await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
     const address="http://127.0.0.1:"+server.address().port;
+    await checkProfileColors(browser,address+home+"?lang=en#profile",canonical);
     context=await browser.newContext({locale:"en",reducedMotion:"reduce",viewport:{width:390,height:844}});
     let page=await context.newPage();
     await watchDepartures(page);
@@ -351,6 +353,7 @@ async function check(browser, canonical) {
     await walletPage.close();
     assert.deepEqual(errors,[]);
     console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,bytes:first.assets.reduce((n,a)=>n+a[2],0),
+      profileColorsChecked:6,savedPortraitAndPicture:true,
       freshConsent:true,offlineCourses:4,offlineNextLesson:"bash-list",offlineGame:true,offlineReader:true,offlineInventoryTransfer:true,offlineInventorySourceFiles:4,
       rejectedCorruption:true,corruptDownloads:corruptReads,laterEdition:true}));
   } finally {
