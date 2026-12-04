@@ -307,12 +307,19 @@
 .practice-dialog header small,.practice-step small {color:var(--muted);font:600 .85rem/1.4 var(--mono,monospace)}
 .practice-dialog header h2 {margin:.3rem 0 1rem;font:700 clamp(1.25rem,4vw,1.8rem)/1.15 var(--sans,system-ui)}
 .practice-platform {display:grid;gap:.3rem;font-weight:650}
-.practice-platform select {width:100%;padding:.55rem;border:1px solid var(--line);border-radius:.5rem;color:inherit;background:var(--paper);font:inherit}
+.practice-platform select {width:100%;max-width:100%;min-width:0;padding:.55rem;border:1px solid var(--line);border-radius:.5rem;color:inherit;background:var(--paper);font:inherit}
 .practice-step:not(:empty) {margin-block:1.2rem .65rem}
 .practice-step p {margin:.4rem 0;font:inherit;line-height:1.55}
 .practice-nav {display:flex;justify-content:space-between;align-items:center;gap:.5rem}
 .practice-nav[hidden] {display:none}
 .practice-nav button,.practice-close {min-height:44px;padding:.5rem .65rem}
+.practice-observation,.practice-observation label {display:grid;gap:.45rem}
+.practice-observation {margin-block:.75rem}
+.practice-observation input {box-sizing:border-box;width:100%;min-height:44px;padding:.55rem .7rem;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:.5rem}
+.practice-compare {justify-self:start;min-height:44px}
+.practice-comparison dt {font-weight:700}
+.practice-comparison dd {margin:0 0 .75rem;overflow-wrap:anywhere}
+.practice-dialog [hidden] {display:none}
 .practice-back:disabled {opacity:.45}
 .practice-next {padding:.5rem 1rem;border:0;border-radius:.5rem;background:var(--accent,#ade2d5);color:#152421;font:inherit;font-weight:700;cursor:pointer}
 .practice-sources {display:flex;flex-wrap:wrap;gap:.75rem}

@@ -11,6 +11,10 @@ const translations = {
   step:["Schritt","Step","الخطوة","Шаг"],
   next:["Weiter","Next","التالي","Дальше"],
   back:["Zurück","Back","السابق","Назад"],
+  observed:["Was hast du bei deinem Versuch beobachtet?","What did you observe when you tried it?","ماذا لاحظت عندما جرّبت بنفسك؟","Что ты заметил во время своего опыта?"],
+  compare:["Mit dem Ziel vergleichen","Compare with the goal","قارِن بالهدف","Сравнить с целью"],
+  goal:["Ziel des Versuchs","Goal of the exercise","هدف التجربة","Цель опыта"],
+  own:["Deine Beobachtung","Your observation","ملاحظتك","Твоё наблюдение"],
   help:["Herstellerhilfe","Device help","دليل الشركة","Справка производителя"],
   pointer:["Zeiger","Pointer","المؤشر","Указатель"],
   brightness:["Helligkeit","Brightness","السطوع","Яркость"]
@@ -33,21 +37,47 @@ export function makePracticeDialog(el, lang, title, getGuide) {
   const next = button(word("next"),"practice-next");
   const nav = el("div",{class:"practice-nav"},back,next);
   const sources = el("div",{class:"practice-sources"});
+  const observation = el("input",{type:"text",maxlength:"200",dir:"auto",autocomplete:"off",enterkeyhint:"done"});
+  const compare = button(word("compare"),"practice-compare");
+  compare.type = "submit";
+  const form = el("form",{class:"practice-observation"},el("label",{},word("observed"),observation),compare);
+  const comparison = el("dl",{class:"practice-comparison",tabindex:"-1"});
+  observation.addEventListener("input",() => {compare.disabled = !observation.value.trim();});
+  form.addEventListener("submit",event => {
+    event.preventDefault();
+    if (form.hidden || !observation.value.trim()) return;
+    comparison.replaceChildren(el("dt",{},word("goal")),el("dd",{},guide.why),
+      el("dt",{},word("own")),el("dd",{dir:"auto"},observation.value.trim()));
+    compared = true;
+    paint();
+    comparison.focus();
+  });
   let index = 0;
   let guide;
+  let compared = false;
+  function reset() {
+    index = 0;
+    compared = false;
+    observation.value = "";
+    compare.disabled = true;
+    comparison.replaceChildren();
+  }
   function paint() {
     const total = guide.steps.length;
+    const last = total > 0 && index+1 === total;
     body.replaceChildren();
     sources.replaceChildren();
     nav.hidden = !total;
-    exit.hidden = total > 0 && index+1 === total;
+    form.hidden = !last || compared;
+    comparison.hidden = !last || !compared;
+    next.hidden = last;
+    exit.hidden = false;
     if (!total) return;
     const fmt = new Intl.NumberFormat(lang);
-    body.append(el("small",{},word("step")+" "+fmt.format(index+1)+" / "+fmt.format(total)),
+    if (!last || !compared) body.append(el("small",{},word("step")+" "+fmt.format(index+1)+" / "+fmt.format(total)),
       el("p",{},guide.steps[index]));
     back.disabled = index === 0;
-    next.textContent = index+1 === total ? word("close") : word("next");
-    if (index+1 === total && guide.sources?.length) {
+    if (last && guide.sources?.length) {
       const topics = guide.sourceTopics ?? [];
       for (const [i,url] of guide.sources.entries()) {
         const label = word("help") + (topics[i] ? " · "+word(topics[i]) : "");
@@ -55,30 +85,33 @@ export function makePracticeDialog(el, lang, title, getGuide) {
       }
     }
   }
-  back.addEventListener("click",() => {index--;paint();if (back.disabled) next.focus();});
+  back.addEventListener("click",() => {
+    if (compared) {compared=false;paint();observation.focus();return;}
+    index--;paint();if (back.disabled) next.focus();
+  });
   next.addEventListener("click",() => {
-    if (index+1 === guide.steps.length) {dialog.close(); return;}
-    index++;paint();
+    if (index+1 >= guide.steps.length) return;
+    index++;paint();if (!form.hidden) observation.focus();
   });
   opener.addEventListener("click",() => {
     if (dialog.open) return;
-    index = 0;
+    reset();
     guide = getGuide();
     const header = el("header",{},el("small",{},word("open")),el("h2",{},title));
     dialog.replaceChildren(header);
     if (guide.devices?.length) {
       const family = guide.devices.join(",");
       const select = el("select",{},el("option",{value:""},word("choose")),guide.devices.map(id =>
-        el("option",{value:id},names[id] ?? word(id))));
+        el("option",{value:id,dir:names[id]?"ltr":"auto"},names[id] ?? word(id))));
       select.value = preferredDevice.get(family) ?? "";
       guide = getGuide(select.value);
       select.addEventListener("change",() => {
         preferredDevice.set(family,select.value);
-        guide = getGuide(select.value); index=0; paint();
+        guide = getGuide(select.value); reset(); paint();
       });
       dialog.append(el("label",{class:"practice-platform"},word("device"),select));
     }
-    dialog.append(body,nav,sources,exit);
+    dialog.append(body,form,comparison,nav,sources,exit);
     paint();
     dialog.showModal();
   });

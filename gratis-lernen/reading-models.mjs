@@ -1,4 +1,4 @@
-// Each model is bound to the named reading lessons. Sliders vary an example
+// Each model is bound to the named reading lessons. Entered quantities vary an example
 // locally and scoring uses the underlying integers, before display rounding.
 const models = [
   {

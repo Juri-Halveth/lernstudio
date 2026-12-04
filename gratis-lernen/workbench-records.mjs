@@ -2,13 +2,18 @@ import {passedParabolaOriginal, passedParabolaTransfer} from "./plot-desk.mjs";
 import {normalizeScienceAttempt, passedBotanyAttempt, passedPassageAttempt, scienceAttemptSummary} from "./science-desk.mjs";
 import {evaluatePythonExercise,recordablePythonSource} from "./python-desk.mjs";
 import {library} from "./catalog/index.mjs";
+import {validRustReceipt} from "./rust-desk.mjs";
+import {validInventoryReceipt} from "./inventar-aufgaben.mjs";
 
+const rustKeys = [1,2,3].map(lesson => "lab/rust-" + lesson + "-v1");
 const skills = new Map([
   ["parabola-v1", {entry:"read/matheanfassen-1-2",
     keys:["plot/matheanfassen-1-2-plot-1-v1", "plot/matheanfassen-1-2-plot-1-transfer-v1"],
     passes:([original, transfer]) => passedParabolaOriginal(original.proof) && passedParabolaTransfer(transfer.proof)}],
   ["onion-v1", {entry:"lab/botany", keys:["lab/botany-v1"], passes:([attempt]) => passedBotanyAttempt(attempt)}],
   ["passage-v1", {entry:"lab/passage", keys:["lab/passage-v1"], passes:([attempt]) => passedPassageAttempt(attempt)}],
+  ["rust-start-v1", {entry:"lab/rust", keys:rustKeys, passes:receipts => receipts.every((receipt,i) => receipt.lesson === i+1)}],
+  ["inventar-v1", {entry:"lab/inventar", keys:["lab/inventar-v1"], passes:([receipt]) => validInventoryReceipt(receipt)}],
 ]);
 const entrySkills = new Map([...skills].map(([id, skill]) => [skill.entry, id]));
 const readings = new Set(library.map(entry => entry.id));
@@ -24,7 +29,8 @@ const shapes = ["", "up-wide", "up-narrow", "down-wide", "down-narrow"];
 function entryForAttempt(key) {
   if (typeof key !== "string" || key.length > 160) return null;
   if (key === "python/py-0-1-v1") return "read/py-0-1";
-  if (["lab/botany-v1","lab/passage-v1","lab/questions-v1"].includes(key)) return key.slice(0, -3);
+  if (rustKeys.includes(key)) return "lab/rust";
+  if (["lab/botany-v1","lab/passage-v1","lab/questions-v1","lab/inventar-v1"].includes(key)) return key.slice(0, -3);
   const parsed = plotKey.exec(key) ?? quizKey.exec(key);
   return parsed && readings.has(parsed[1]) ? "read/" + parsed[1] : null;
 }
@@ -59,6 +65,8 @@ const choice = value => Number.isSafeInteger(value) && value >= 0 && value <= 12
 function validAttempt(key, value) {
   const owner = entryForAttempt(key);
   if (!owner || !plain(value)) return false;
+  if (owner === "lab/rust") return value.lesson === rustKeys.indexOf(key)+1 && validRustReceipt(value);
+  if (owner === "lab/inventar") return validInventoryReceipt(value);
   if (key === "python/py-0-1-v1") return Object.keys(value).sort().join() === "passed,source" &&
     recordablePythonSource(value.source) && typeof value.passed === "boolean" &&
     (!value.passed || evaluatePythonExercise(value.source).passed);
@@ -82,5 +90,5 @@ function validEvidence(id, evidence) {
 export const workbenchRecords = Object.freeze({entryForAttempt, validAttempt, validEvidence,
   describeScience: (entry, value, lang) => ["lab/botany","lab/passage"].includes(entry) && value ?
     scienceAttemptSummary(entry.slice(4), value, lang) : [],
-  hasLab: id => ["lab/botany","lab/passage","lab/questions"].includes(id),
+  hasLab: id => ["lab/botany","lab/passage","lab/questions","lab/rust","lab/inventar"].includes(id),
   attemptsForSkill: id => skills.get(id)?.keys.slice(), skillForEntry: entry => entrySkills.get(entry)});

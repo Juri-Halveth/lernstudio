@@ -4,4 +4,6 @@ api/**/*.json text eol=lf
 api/*.json text eol=lf
 llms.txt text eol=lf
 gratis-lernen/quest-frames.mjs text eol=lf
+gratis-lernen/inventar-quellen/* text eol=lf
+gratis-lernen/inventar-regel.mjs text eol=lf
 werkzeug/render-lesson-sound.sh text eol=lf

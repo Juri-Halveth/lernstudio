@@ -17,6 +17,7 @@ import { languages, label } from "./copy.mjs";
 import { subjects, labEntries, word, searchMatches, mountCopy } from "./campus-tools.mjs";
 import { questionDesk } from "./question-desk.mjs";
 import { mountScienceDesk } from "./science-desk.mjs";
+import { mountRustDesk } from "./rust-desk.mjs";
 import { workbenchRecords } from "./workbench-records.mjs";
 
 import { QUEST_TRACK_IDS, getQuestCampaign } from "./catalog/quests.mjs";
@@ -171,6 +172,62 @@ function learningStation(entry,mode){
   const prefix=mode==="game"?"play":mode;
   return {id:mode+"/"+(mode==="lab"?entry.tool:entry.id),title:local(entry.title),href:"#"+prefix+"/"+encodeURIComponent(entry.id),detail:local(entry.trackTitle || entry.intro),skillId};
 }
+function skillReceipt(entry){
+  const status=el("div",{role:"status"});
+  let saving=false;
+  async function save(){
+    if(saving || profile.snapshot().skills.includes(entry.skillId))return;
+    saving=true;
+    try{await profile.earnSkillOnce(entry.skillId);status.replaceChildren();}
+    catch{
+      status.replaceChildren(button(word(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"],lang),save,"tab"));
+    }finally{saving=false;}
+  }
+  return {status,save};
+}
+
+function openRustRoom(entry){
+  const w=rows=>word(rows,lang);
+  const title=local(entry.title);
+  document.title=title+" · Gratis Lernen";
+  const workspace=el("div",{class:"rust-workstation"});
+  const pause=w(["Pause","Pause","إيقاف مؤقت","Пауза"]);
+  const dialog=el("dialog",{class:"rust-pause","aria-labelledby":"rust-pause-title"});
+  const menu=button(pause,()=>dialog.showModal(),"rust-room-menu");
+  menu.setAttribute("aria-haspopup","dialog");
+  let lastDeskFocus;
+  workspace.addEventListener("focusin",event=>{lastDeskFocus=event.target;});
+  const resume=button(w(["Weiterlernen","Resume learning","متابعة التعلّم","Продолжить занятие"]),()=>{
+    dialog.close();
+    if(lastDeskFocus?.isConnected)lastDeskFocus.focus({preventScroll:true});
+  },"button");
+  const tools=el("div",{class:"rust-pause-tools"});
+  const exit=link(w(["Zur Lernstation","Back to the learning station","العودة إلى محطة التعلّم","К учебной станции"]),
+    "#atlas/station/"+encodeURIComponent(learningStation(entry,"lab").id),"text-link");
+  dialog.append(el("h2",{id:"rust-pause-title"},pause),resume,tools,exit);
+  const receipt=skillReceipt(entry);
+  const wallpaper=el("div",{class:"lx-wallpaper","aria-hidden":"true"});
+  const room=el("section",{class:"rust-classroom","aria-label":title},wallpaper,menu,workspace,receipt.status,dialog);
+  main.append(room);
+  const keys=workbenchRecords.attemptsForSkill(entry.skillId);
+  const desk=mountRustDesk(workspace,{lang,el,
+    read:()=>({completed:keys.map(key=>profile.getAttempt(key)).filter(Boolean)}),
+    write:({completed})=>{
+      const record=completed.at(-1),key=keys[record.lesson-1];
+      if(!profile.getAttempt(key))profile.saveAttempt(key,record);
+    },
+    onCheckpoint:step=>{if(step===3)void receipt.save();}
+  });
+  mountCopy(tools,{lang,goal:title,getContext:desk});
+  sounds.place(lang,false,tools);
+  return ()=>{
+    if(dialog.open)dialog.close();
+    sounds.place(lang,false);
+    desk.dispose();
+    room.remove();
+  };
+}
+
 function openWorkbench(host,entry){
   const w=rows=>word(rows,lang);
   const trail=checkpointTrail(el,lang,0);
@@ -198,7 +255,7 @@ function openWorkbench(host,entry){
     const read=()=>rehearsal ? undefined : profile.getAttempt(key);
     const write=value=>{if(!rehearsal)profile.saveAttempt(key,value);};
     const desk=el("div",{});box.append(desk);
-    const receiptStatus=el("p",{role:"status"});let issuing=false;
+    const receipt=skillReceipt(entry);
     let context={task:local(entry.title),attempt:""};
     let getContext=()=>context;
     if(entry.tool==="questions") getContext=questionDesk(desk,{lang,el,read,write,onCheckpoint:i=>setCheckpoint(shell,i)});
@@ -209,19 +266,14 @@ function openWorkbench(host,entry){
         context=status;
         setCheckpoint(shell,status.passed?3:status.page===1?2:1);
         replay.hidden=!status.passed;
-        if(!rehearsal && status.passed && !issuing && !profile.snapshot().skills.includes(entry.skillId)){
-          issuing=true;
-          try{await profile.earnSkillOnce(entry.skillId);receiptStatus.replaceChildren();}
-          catch{receiptStatus.replaceChildren(button(w(["Nachweis erneut speichern","Save achievement again","أعد حفظ الشهادة","Сохранить свидетельство ещё раз"]),()=>render(true),"tab"));}
-          finally{issuing=false;}
-        }
+        if(status.passed&&!rehearsal)await receipt.save();
       }});
       box.append(replay);
       if(rehearsal)box.append(button(w(["Zur gespeicherten Lösung","Return to saved result","العودة إلى النتيجة المحفوظة","К сохранённому результату"]),()=>open(false),"text-link"));
     }
     const tools=el("details",{},el("summary",{},w(["Werkzeuge","Tools","أدوات","Инструменты"])));
     mountCopy(tools,{lang,goal:local(entry.title),getContext});
-    box.append(receiptStatus,tools);
+    box.append(receipt.status,tools);
     title.focus({preventScroll:true});
   }
 }
@@ -264,7 +316,7 @@ function game(container,lesson) {
   const tools=el("details",{class:"game-tools"},el("summary",{},word(["Werkzeuge","Tools","أدوات","Инструменты"],lang)));
   mountCopy(tools,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),
     attempt:[...round.wrong,...(round.checkpoint===3?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
-  const related=lesson.id==="botany"?"botany-lab":["query","lab-next-action-navigator","lab-security-research-hub"].includes(lesson.id)?"fragenbudget":null;
+  const related=({"botany":"botany-lab","lab-lucinet-core-rust":"rust","query":"fragenbudget","lab-next-action-navigator":"fragenbudget","lab-security-research-hub":"fragenbudget"})[lesson.id];
   const lab=labEntries.find(entry=>entry.id===related);
   if(lab) tools.append(link(local(lab.title),"#room/"+lab.id,"text-link"));
   section.append(el("div",{class:"game-top"},checkpointTrail(el,lang,round.checkpoint,phaseNames),chip),body,tools);
@@ -658,6 +710,10 @@ async function render(focus=false) {
   if(view==="profile" && page!=="profile")walletChooserOpen=false;
   view=page||"atlas";
   const inQuestRoom=view==="course" && (QUEST_TRACK_IDS.includes(id) || id==="beobachtung");
+  const inRustRoom=view==="lab" && id==="rust";
+  const inInventoryRoom=view==="lab" && id==="inventar";
+  document.body.classList.toggle("in-rust-room",inRustRoom);
+  document.body.classList.toggle("in-inventory-room",inInventoryRoom);
   document.body.classList.toggle("in-quest-room",inQuestRoom);
   document.body.classList.toggle("on-quest-deck", view==="home" || (view==="course" && !id) || inQuestRoom);
   setChrome();
@@ -703,6 +759,33 @@ async function render(focus=false) {
         returnToStation:history.state?.returnToStation==="course/"+id ? "course/"+id : null});
     } else home();
   }
+  else if(inRustRoom && entry){
+    roomController?.hide();
+    classroom?.hide();
+    disposeView=openRustRoom(entry);
+  }
+  else if(inInventoryRoom && entry){
+    roomController?.hide();
+    classroom?.hide();
+    const {mountInventoryLab}=await import("./inventar-labor.mjs");
+    if (version!==renderVersion) return;
+    document.title=local(entry.title)+" · Gratis Lernen";
+    const host=el("div",{});
+    const receipt=skillReceipt(entry);
+    main.append(host,receipt.status);
+    const key=workbenchRecords.attemptsForSkill(entry.skillId)[0];
+    const completed=workbenchRecords.validAttempt(key,profile.getAttempt(key));
+    if (completed) void receipt.save();
+    const dispose=mountInventoryLab(host,{el,lang,completed,onExit:()=>go("atlas/station/lab%2Finventar"),
+      onComplete:cases=>{
+        const record={cases};
+        if (!workbenchRecords.validAttempt(key,record)) return;
+        if (!profile.getAttempt(key)) profile.saveAttempt(key,record);
+        void receipt.save();
+      }
+    });
+    disposeView=()=>{dispose();host.remove();receipt.status.remove();};
+  }
   else if(view==="world")subjectPage(id);
   else if(view==="play"||view==="read"||view==="workshop"||view==="lab"){
     if(entry){
@@ -743,7 +826,7 @@ async function render(focus=false) {
   else {view="home";home();}
   if(focus){
     window.scrollTo(0,0);
-    if (!inFlight || !sub) headingFocus();
+    if (!inRustRoom && !inInventoryRoom && (!inFlight || !sub)) headingFocus();
   }
 }
 document.querySelector("#skip").addEventListener("click",e=>{e.preventDefault();main.focus();});
