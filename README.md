@@ -8,8 +8,6 @@ Deutsch, English, العربية und Русский. Im Computerraum schreibst u
 
 [**Lernstudio direkt öffnen**](https://gratis-lernen.de/) · [Lokal starten](#lokal-starten) · [Quellcode](https://github.com/Juri-Halveth/lernstudio/tree/main)
 
-**Person: Juri. Projekt: HALVETH.** [Namenszuordnung](IDENTITY.md).
-
 ![Lernstudio: geöffnetes Buch mit einem Weg aus Lernstationen](HALVETH_NETZ_HERO.svg)
 
 [Starship Lab als optionaler HALVETH-Überblick](https://juri-halveth.github.io/universum/)
@@ -97,5 +95,7 @@ Dies ist eine neu zusammengestellte öffentliche Quellfassung. Private Forschung
 Für Lernende ist [gratis-lernen.de](https://gratis-lernen.de/) die gemeinsame Adresse. Dieses Repository enthält die Quellen und erzeugt das ALL-INKL-Paket. Die Veröffentlichung und der Umzug alter Lernstände sind in der [Hosting-Anleitung](deploy/README.md) beschrieben.
 
 ## Mitmachen und Lizenz
+
+[Projektleitung und Namenszuordnung](IDENTITY.md)
 
 Siehe [CONTRIBUTING.md](CONTRIBUTING.md), [LICENSES.md](LICENSES.md), [HALVETH-RIGHTS.md](HALVETH-RIGHTS.md) und [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Der historische Stand bis `48db86421040d47cc066953df53b61a23be7342e` bleibt unter ISC. Unterscheidbare neue HALVETH-Beiträge stehen unter der [HALVETH Public-Interest Research License 2.0](LICENSE-HALVETH-PIRL-2.0.md); ihre kommerzielle Nutzung erfordert eine vorherige schriftliche Lizenz und Beteiligungsvereinbarung. Die Lerninhalte bleiben für Lernende ohne Kauf, Abo oder Zahlungsdaten frei zugänglich. EVE und Drittbestandteile behalten ihren eigenen Geltungsbereich.
