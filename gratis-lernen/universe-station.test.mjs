@@ -7,7 +7,7 @@ import { coursePractice } from "./course-practice.mjs";
 import { COURSE_STAGES } from "./catalog/course.mjs";
 import { library } from "./catalog/index.mjs";
 import { readingEdition } from "./reader.mjs";
-import { workbenchRecords } from "./workbench-records.mjs";
+import { workbenchRecords, readingQuizKey, readReadingAttempt } from "./workbench-records.mjs";
 import { normalizeScienceAttempt } from "./science-desk.mjs";
 import { mountProfileNotes, mountUniverseStation, prepareStationMarks, stationMarks } from "./universe-station.mjs";
 
@@ -181,6 +181,51 @@ test("a read certificate requires every task in one source edition; participatio
   profile.saveAttempt("quiz/" + readOnly + "-999-v1", {wrong:[],answer:0});
   await prepareStationMarks(profile);
   assert.equal(marks(profile, "read/" + readOnly).system, false);
+});
+
+test("Arabic Python questions keep their own attempts across both releases, reload and backup", async t => {
+  t.mock.method(globalThis, "fetch", async url => new Response(await readFile(url)));
+  const entry = library.find(row => row.id === "py-0-1");
+  const station = "read/" + entry.id;
+  const {blocks, editionId} = await readingEdition(entry, {lang:"ar"});
+  const [stringKey, sumKey] = blocks.flatMap((block,index) => block.question ?
+    [readingQuizKey(entry.id, editionId, block, index)] : []);
+  const sharedKey = "quiz/py-0-1-3-arabic-v1";
+  assert.equal(stringKey, "quiz/py-0-1-2-arabic-v1");
+  assert.equal(sumKey, "quiz/py-0-1-4-arabic-v1");
+  const stringDone = {wrong:[0,2], answer:1}, sumDone = {wrong:[0,1], answer:2};
+  for (const [first, second] of [[stringKey, sharedKey], [sharedKey, sumKey]]) {
+    const saved = storage();
+    const profile = open(saved);
+    profile.complete(entry.id);
+    profile.saveAttempt(first, stringDone);
+    profile.saveAttempt(second, sumDone);
+    await prepareStationMarks(profile);
+    assert.equal(marks(profile, station).system, false);
+    profile.saveAttempt("python/py-0-1-v1",{source:'print("Hallo Welt")', passed:true});
+    const restored = open();
+    restored.importProgress(profile.exportProgress());
+    for (const learner of [open(saved),restored]) {
+      assert.deepEqual(readReadingAttempt(learner, stringKey), stringDone);
+      assert.deepEqual(readReadingAttempt(learner, sumKey), sumDone);
+      assert.equal(marks(learner, station).system, true);
+    }
+  }
+  const learner = open();
+  learner.saveAttempt(sharedKey, sumDone);
+  assert.equal(readReadingAttempt(learner, stringKey), null);
+  learner.saveAttempt(stringKey, stringDone);
+  assert.deepEqual(learner.getAttempt(sharedKey), sumDone);
+  assert.deepEqual(readReadingAttempt(learner, sumKey), sumDone);
+  for (const wrong of [[0], [1,2], [4]]) {
+    learner.saveAttempt(sharedKey, {wrong, answer:null});
+    assert.equal(readReadingAttempt(learner, sumKey), null);
+    assert.deepEqual(readReadingAttempt(learner, stringKey), stringDone);
+  }
+  learner.saveAttempt(sharedKey, {wrong:[1],answer:null});
+  assert.deepEqual(readReadingAttempt(learner, sumKey), {wrong:[1],answer:null});
+  learner.saveAttempt(sumKey, {wrong:[0],answer:2});
+  assert.deepEqual(readReadingAttempt(learner, sumKey), {wrong:[0,1],answer:2});
 });
 
 test("course hubs require a whole validated course and preserve separate notes and personal checks for the local workshops", () => {

@@ -4,6 +4,7 @@ import { makeReadingTask, mountReadingLab } from "./reading-lab.mjs";
 import { mountPythonDesk } from "./python-desk.mjs";
 import { makePracticeDialog } from "./lesson-practice.mjs";
 import { readingPractice } from "./catalog/praxis-lesen.mjs";
+import { readingQuizKey, readReadingAttempt } from "./workbench-records.mjs";
 import { mountCopy, word } from "./campus-tools.mjs";
 import { arabicText, arabicTextByLesson, arabicEditions, completeArabicLessons } from "./arabic-archive.mjs";
 
@@ -75,7 +76,7 @@ export async function readingEdition(entry, {lang, original = false, arabic = la
     const r=replacement;
     blocks=[{text:[{literal:local(r.intro)}]},...r.questions.map(q=>({question:[{literal:local(q.prompt)}],choices:q.choices.map(c=>[{literal:local(c)}]),correct:q.correct,explanation:[{literal:local(q.explanation)}]}))];
   }else if(ar){
-    blocks=[{text:[{literal:ar.intro}]},...ar.sections.map(x=>x.text?{text:[{literal:x.text}]}:{question:[{literal:x.question}],choices:x.choices.map(c=>[{literal:c}]),correct:x.correct,explanation:[{literal:x.explanation}]})];
+    blocks=[{text:[{literal:ar.intro}]},...ar.sections.map(x=>x.text?{text:[{literal:x.text}]}:{question:[{literal:x.question}],choices:x.choices.map(c=>[{literal:c}]),correct:x.correct,explanation:[{literal:x.explanation}],quizSlot:x.quizSlot})];
     if(entry.track==="matheanfassen"){
       const plots=(await load(entry.track)).entries[entry.id].filter(b=>b.plot);
       blocks.push(...plots);
@@ -116,6 +117,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     }
     if(!root.isConnected||current!==generation)return;
     const ar=editionId==="arabic";
+    const quizKey=index=>readingQuizKey(entry.id,editionId,blocks[index],index);
     const flavour=replacement?L("adapted"):ar?L("arEdition"):original?t("original"):L("theory");
     const parts=(values,wrap="span")=>{
       const node=el(wrap,de?{lang:"de",dir:"ltr"}:{dir:"auto"});
@@ -246,8 +248,8 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       }
       else if(block.question){
         const group=el("div",{class:"reader-quiz"}), feedback=el("div",{"aria-live":"polite"}), buttons=[];
-        const key="quiz/"+entry.id+"-"+sourceIndex+(editionId==="standard"?"":"-"+editionId)+"-v1";
-        const saved=profile.getAttempt(key);
+        const key=quizKey(sourceIndex);
+        const saved=readReadingAttempt(profile,key);
         if(saved)known.add(blockIndex);
         const attempt=saved||{wrong:[],answer:null};
         const answered=()=>attempt.answer===block.correct;
@@ -358,7 +360,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
         const mountRound=task=>mountReadingLab(root,task,labLang,{
           el,profile,leave:showSource,practice:guide,transferControl,rehearse,round,
           plotTarget:practicePlot,
-          quizKey:i=>"quiz/"+entry.id+"-"+i+(editionId==="standard"?"":"-"+editionId)+"-v1",
+          quizKey,
           accepted:(sourceIndex,index)=>{
             const pageIndex=pages.findIndex(item=>item.sourceIndex===sourceIndex && item.block.question);
             steps[pageIndex]?.querySelectorAll(".reader-quiz .choice")[index]?.click();

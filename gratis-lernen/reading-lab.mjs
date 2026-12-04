@@ -1,4 +1,5 @@
 import { readingPractice } from "./catalog/praxis-lesen.mjs";
+import { readReadingAttempt } from "./workbench-records.mjs";
 import { readingModel, mountModelView, modelPrediction } from "./reading-models.mjs";
 import { checkpointTrail, setCheckpoint, sentences } from "./lesson-checkpoints.mjs";
 import { replacementFor } from "./catalog/index.mjs";
@@ -310,7 +311,7 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
       for (const pick of picks.children) pick.setAttribute("aria-pressed",String(Number(pick.dataset.preview)===index));
     }
     observation=()=>task.choices[task.correct];
-    const saved = round===0 ? profile.getAttempt(quizKey(task.sourceIndex)) : null;
+    const saved = round===0 ? readReadingAttempt(profile,quizKey(task.sourceIndex)) : null;
     const show = () => {
       solved = true;
       for (const b of rack.querySelectorAll("button")) {

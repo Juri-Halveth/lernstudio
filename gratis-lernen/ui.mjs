@@ -9,8 +9,8 @@ import { mountClassroom } from "./classroom.mjs";
 import { mountLearningSpace } from "./universe-view.mjs";
 import { mountProfileNotes } from "./universe-station.mjs";
 import { mountOffline } from "./offline.mjs";
-import { mountProfileCard } from "./profile-card.mjs";
-import { avatars, drawPortrait, maxBackupBytes } from "./profile-data.mjs";
+import { avatarSymbol, mountProfileCard, paintPortrait } from "./profile-card.mjs";
+import { maxBackupBytes } from "./profile-data.mjs";
 import { createProfile } from "./profile.mjs";
 import { createWalletProviders } from "./wallet-directory.mjs";
 import { languages, label } from "./copy.mjs";
@@ -536,13 +536,9 @@ function atlas() {
   main.append(section);
   draw();
 }
-const profileGlyphs=["🪐","🦊","🦉","🐋","⭐","🍃","🌙","🤖"];
 function profilePortrait(identity) {
   const picture=el("span",{class:"profile-portrait","aria-hidden":"true"});
-  if(identity?.image){
-    try{const canvas=el("canvas");drawPortrait(canvas,identity.image);picture.append(canvas);return picture;}catch{}
-  }
-  picture.textContent=profileGlyphs[avatars.indexOf(identity?.avatar)] ?? profileGlyphs[0];
+  paintPortrait(picture,identity);
   return picture;
 }
 function discoverWallets(refresh=false) {
@@ -597,7 +593,7 @@ function profileView() {
   },"button simple"):null;
   const panel=el("section",{class:"section profile-panel"});
   const copy=el("div",{class:"profile-stage-copy"});
-  const art=el("div",{class:"profile-stage-art","aria-hidden":"true"},el("span",{},profileGlyphs[avatars.indexOf(state.identity?.avatar)] ?? profileGlyphs[0]));
+  const art=el("div",{class:"profile-stage-art","aria-hidden":"true"},el("span",{},avatarSymbol(state.identity?.avatar)));
   const stage=el("div",{class:"profile-stage"},copy,art);
   if(needsCharacter){panel.classList.add("is-creating");stage.classList.add("is-creating");}
   let editorDisclosure;

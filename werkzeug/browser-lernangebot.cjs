@@ -63,6 +63,31 @@ async function checkBreakEven(page, url, lang) {
   await checkWidth(page,lang + " model practice");
 }
 
+async function checkArabicPythonUpgrade(page, url) {
+  url.hash = "read/py-0-1";
+  await page.goto(url.href);
+  const lab = page.locator('.reading-lab[data-lesson="py-0-1"]');
+  await lab.waitFor();
+  // The old second question used index 3. Its valid answer was 2.
+  await page.evaluate(async () => {
+    const [{createProfile}, {workbenchRecords}] = await Promise.all([
+      import("/gratis-lernen/profile.mjs"), import("/gratis-lernen/workbench-records.mjs")
+    ]);
+    const guest = createProfile({workbench:workbenchRecords});
+    try { guest.saveAttempt("quiz/py-0-1-3-arabic-v1", {wrong:[0,1], answer:2}); }
+    finally { guest.dispose(); }
+  });
+  await page.reload();
+  await lab.locator(".reading-lab-start").click();
+  const shop = lab.locator('[data-answer="1"]');
+  assert.ok(await shop.isEnabled(), "Old arithmetic mistakes must not disable the correct Shop answer");
+  await shop.press("Enter");
+  assert.ok(await lab.locator(".reading-lab-result-button").isEnabled());
+  await page.reload();
+  await lab.locator(".reading-lab-start").click();
+  assert.equal(await shop.getAttribute("data-picked"), "true");
+}
+
 async function checkMasterQuiz(page, url) {
   const lesson = "js-master-quiz";
   const edition = require("../gratis-lernen/reading/js.json");
@@ -236,6 +261,7 @@ async function checkCatalog(browser, campus, lang, width, catalog) {
     await checkWidth(page, lang + " reader");
     await checkBreakEven(page, url, lang);
     if (lang==="de") await checkMasterQuiz(page,url);
+    if (lang==="ar") await checkArabicPythonUpgrade(page,url);
     assert.deepEqual(errors, [], lang + " page errors");
   } finally {
     await context.close();

@@ -26,6 +26,34 @@ const boundedText = (value, limit) => typeof value === "string" && value.length 
   !/[\p{Cc}\p{Cs}\u202a-\u202e\u2066-\u2069]/u.test(value);
 const shapes = ["", "up-wide", "up-narrow", "down-wide", "down-narrow"];
 
+export function readingQuizKey(lesson, edition, block, index) {
+  const suffix = edition === "standard" ? "" : "-" + edition;
+  return "quiz/" + lesson + "-" + (block.quizSlot ?? index) + suffix + "-v1";
+}
+
+// Before the Python desk was inserted, slot 3 held the sum. Afterwards it
+// held the string. Slots 2 (string) and 4 (sum) have always been unambiguous.
+const arabicPrintAnswers = new Map([
+  ["quiz/py-0-1-2-arabic-v1", 1],
+  ["quiz/py-0-1-4-arabic-v1", 2]
+]);
+function fitsPrintQuestion(attempt, correct) {
+  return attempt && (attempt.answer === null || attempt.answer === correct) &&
+    attempt.wrong.every(i => i >= 0 && i < 3 && i !== correct);
+}
+export function readReadingAttempt(profile, key) {
+  const stored = profile.getAttempt(key);
+  if (!arabicPrintAnswers.has(key)) return stored;
+  const correct = arabicPrintAnswers.get(key);
+  const direct = fitsPrintQuestion(stored, correct) ? stored : null;
+  const shared = profile.getAttempt("quiz/py-0-1-3-arabic-v1");
+  if (!fitsPrintQuestion(shared, correct) || fitsPrintQuestion(shared, correct === 1 ? 2 : 1)) return direct;
+  return {
+    wrong:[...new Set([...(direct?.wrong ?? []), ...shared.wrong])],
+    answer:direct?.answer ?? shared.answer
+  };
+}
+
 function entryForAttempt(key) {
   if (typeof key !== "string" || key.length > 160) return null;
   if (key === "python/py-0-1-v1") return "read/py-0-1";
