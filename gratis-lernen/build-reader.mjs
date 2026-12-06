@@ -7,6 +7,7 @@ import vm from "node:vm";
 import { JSDOM } from "jsdom";
 import { library, revisions, replacementFor } from "./catalog/index.mjs";
 import { compileFormula } from "./plot-formula.mjs";
+import { predictionAnswer } from "./prediction-answer.mjs";
 
 const here=dirname(fileURLToPath(import.meta.url));
 const portal=process.argv[2];
@@ -96,7 +97,7 @@ function extract(lesson,dict,words){
   // The curricular beat order is authoritative. Theory and task fields can mirror those beats.
   for(const beat of lesson.beats||[]){
     paragraph(beat.html);
-    if(beat.kind==="predict")quiz(beat.frage,beat.optionen,beat.answer,beat.enthuellung);
+    if(beat.kind==="predict")quiz(beat.frage,beat.optionen,predictionAnswer(beat),beat.enthuellung);
     if(beat.kind==="check"&&Array.isArray(beat.items))result.push({check:beat.items.map(parts)});
     if(["live","do","dom","xray","verify"].includes(beat.kind))code(beat.start||beat.code);
     if(beat.kind==="terminal")paragraph(beat.intro);
