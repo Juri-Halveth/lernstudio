@@ -12,7 +12,7 @@ const dependencyRoot = path.resolve(process.env.EVE_DEPENDENCY_ROOT || root);
 const dependencyRequire = createRequire(path.join(dependencyRoot, 'package.json'));
 const readJson = file => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
-const expected = { solc: '0.8.39', ethers: '6.17.0', hardhat: '3.22.0', openzeppelin: '5.6.1' };
+const expected = { solc: '0.8.39', ethers: '6.17.0', hardhat: '3.24.0', openzeppelin: '5.6.1' };
 
 function packageDirectory(name) {
   let directory = path.dirname(dependencyRequire.resolve(name));
