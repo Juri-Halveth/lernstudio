@@ -25,6 +25,10 @@ export function circuitSignal(stage,high,low){
   return {output,correct:output===circuitGoals[stage]};
 }
 const phrases={
+  unavailable:T('Der Raum ist nicht verfügbar. Öffne die Lektion direkt oder lade die Seite neu.',
+    'Room unavailable. Open the lesson directly or reload the page.',
+    'الغرفة غير متاحة. افتح الدرس مباشرة أو أعد تحميل الصفحة.',
+    'Комната недоступна. Откройте урок напрямую или перезагрузите страницу.'),
   door:T('Schleuse öffnen','Open airlock','افتح البوابة','Открыть шлюз'),
   exit:T('Raum verlassen','Leave room','مغادرة الغرفة','Выйти из комнаты'),
   screen:T('Lernbildschirm öffnen','Open learning screen','فتح شاشة الدرس','Открыть учебный экран'),
@@ -255,13 +259,18 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
   const cancel=button(L('cancel'),()=>cancelFlight(true),'room-button room-cancel');
   cancel.hidden=true;
   const circuitPanel=el('section',{class:'signal-panel','aria-label':C('station')});circuitPanel.hidden=true;
-  const ctx=canvas.getContext('2d',{alpha:false});
+  // Keep the drawing surface measurable, even if the room stylesheet fails.
+  canvas.style.visibility='hidden';
+  canvas.inert=true;
+  let ctx;
+  try { ctx=canvas.getContext('2d',{alpha:false}); } catch { ctx=null; }
   const label=el('span',{class:'room-status',role:'status'}),intro=el('p',{class:'room-instructions'},L('controls'));
   const doorPanel=side=>{
     const face=el('div',{class:'room-armour'},el('span',{class:'room-bolts'}),el('i',{class:'room-vents'}));
     return el('div',{class:'room-door '+side,'aria-hidden':'true'},face);
   };
   const release=button('',openAirlock,'room-release');
+  release.disabled=true;
   release.setAttribute('aria-label',L('door'));release.append(el('span',{'aria-hidden':'true',class:'release-lamp'}),el('strong',{},L('door')));
   const gate=el('div',{class:'room-airlock'},el('div',{class:'room-frame'},doorPanel('port'),doorPanel('starboard'),el('i',{class:'room-locking-bars','aria-hidden':'true'})),release);
   const actions=el('div',{class:'room-actions'});
@@ -343,8 +352,13 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     leave(onScreen);
   }
   function openAirlock(){
-    if(opened)return;opened=true;gate.classList.add('unlocked');root.classList.add('entered');
-    gate.setAttribute('aria-hidden','true');gate.inert=true;paint();canvas.focus({preventScroll:true});
+    if(opened || release.disabled || disposed || root.hidden)return;
+    opened=true;
+    gate.classList.add('unlocked');root.classList.add('entered');
+    gate.setAttribute('aria-hidden','true');gate.inert=true;
+    canvas.style.visibility='visible';
+    canvas.inert=false;
+    canvas.focus({preventScroll:true});
   }
   function paint(){
     if(disposed)return;
@@ -358,12 +372,30 @@ export function renderRoom(container,{lang='de',entry,onScreen,onExit,onTerminal
     if(circuitButton.hidden!==hideCircuit)circuitButton.hidden=hideCircuit;
   }
   function resize(){
-    if(disposed||root.hidden||!circuitPanel.hidden)return;
+    if(!ctx||disposed||root.hidden||!circuitPanel.hidden)return;
     const r=canvas.getBoundingClientRect(),size=roomCanvasSize(r.width,r.height,w.devicePixelRatio);
     if(canvas.width!==size.width)canvas.width=size.width;
     if(canvas.height!==size.height)canvas.height=size.height;
-    paint();
+    if(opened){paint();return;}
+    // The top bar still offers exit and direct lesson access on failure.
+    try {
+      if(w.getComputedStyle(gate).position!=='absolute')throw Error('room.css');
+      paint();
+      if(!canvas.width || !canvas.height || ctx.isContextLost?.())throw Error('Canvas');
+      release.disabled=false;
+    } catch {
+      unavailable();
+    }
   }
+  function unavailable(){
+    ctx=null;
+    release.disabled=true;
+    gate.hidden=true;
+    scene.replaceWith(el('p',{role:'status'},L('unavailable')));
+    nav.remove();actions.remove();intro.remove();
+    enlarge.hidden=true;
+  }
+  if(!ctx)unavailable();
   const observer=typeof w.ResizeObserver==='function'?new w.ResizeObserver(resize):null;
   observer?.observe(scene);w.addEventListener('resize',resize,opt);
   function watchPixelRatio(){

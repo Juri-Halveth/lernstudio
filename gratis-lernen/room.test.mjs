@@ -84,6 +84,7 @@ test('real signal room camera cancels and drops a pending station approach on di
     const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{
       get:(obj,key)=>obj[key]??(()=>{})
     });
+    const style=d.createElement('style');style.textContent='.room-airlock{position:absolute}';d.head.append(style);
     window.HTMLCanvasElement.prototype.getContext=()=>ctx;
     const advance=time=>{
       now=time;
@@ -94,7 +95,10 @@ test('real signal room camera cancels and drops a pending station approach on di
       onScreen:()=>{lessons++;},onExit(){}});
     const click=selector=>main.querySelector(selector).click();
     let dispose=mount();
-    click('.room-release');click('.room-actions .room-button:not([hidden])');
+    assert.equal(main.querySelector('canvas').style.visibility,'hidden');
+    click('.room-release');
+    assert.equal(main.querySelector('canvas').style.visibility,'visible');
+    click('.room-actions .room-button:not([hidden])');
     assert.equal(frames.size,1);advance(200);
     assert.equal(main.querySelector('.room-cancel').hidden,false);
     main.querySelector('.room-cancel').dispatchEvent(new window.KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
@@ -164,4 +168,24 @@ test('walking, strafing and turning use real bounded world coordinates',()=>{
   assert.equal(end.x,-3.05);assert.equal(end.z,.8);
   const diag=moveInRoom(start,1,1,0,.1);
   assert.ok(Math.abs(Math.hypot(diag.x-start.x,diag.z-start.z)-(next.z-start.z))<1e-8);
+});
+
+test('missing room CSS, failed canvas and draw errors preserve the direct lesson route',()=>{
+  for(const failure of ['css','canvas','draw']){
+    const {window}=new JSDOM('<main></main>');
+    try{
+      const d=window.document,main=d.querySelector('main');
+      if(failure!=='css'){
+        const style=d.createElement('style');style.textContent='.room-airlock{position:absolute}';d.head.append(style);
+      }
+      window.HTMLCanvasElement.prototype.getContext=()=>failure==='canvas'?null:{fillRect(){throw Error('draw');}};
+      let direct=0;
+      const dispose=renderRoom(main,{lang:'en',entry:{id:'binary',title:'Test'},onScreen:()=>direct++,onExit(){}});
+      assert.equal(main.querySelector('canvas,.room-release,.entered'),null);
+      assert.match(main.querySelector('[role=status]').textContent,/unavailable/);
+      main.querySelector('.room-top button:last-child').click();
+      assert.equal(direct,1);
+      dispose();
+    }finally{window.close();}
+  }
 });
