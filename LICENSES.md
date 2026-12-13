@@ -7,6 +7,8 @@
 | `HALVETH-RIGHTS.md` and `HALVETH-RIGHTS.json` | [HALVETH Public-Interest Research License 2.0](LICENSE-HALVETH-PIRL-2.0.md) |
 | EVE, contracts and files with their own notice | Their file-specific license |
 | Third-party material | Its respective notice in `THIRD_PARTY_NOTICES.txt` or the source file |
+| `gratis-lernen/vendor/satellite.mjs` | [MIT, satellite.js 6.0.2](gratis-lernen/vendor/satellite-LICENSE.txt) |
+| Planetary reference data and visual assets | [Data provenance and separate terms](SOURCES.md) |
 | License texts | Their own copying terms |
 
 Learners retain free access to all published lessons. The historical ISC grant

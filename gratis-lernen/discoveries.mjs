@@ -283,7 +283,7 @@ export function mountDiscovery(host,{el,button,link,lang,library,id}){
   const bench=el("div",{class:"idea-bench"},cue,figure,controls,reading,milestone,
     el("div",{class:"idea-actions"},model.play?play:null,next,why));
   const deck=el("section",{class:"idea-atlas","data-discovery":topic.id},
-    el("div",{class:"idea-top"},back,menu),bench,book.dialog);
+    el("div",{class:"idea-top"},back,link(T("Planetenlabor","Planet lab","مختبر الكوكب","Лаборатория планеты")[lang],"#planet/orbit","button violet"),menu),bench,book.dialog);
   const fields=[];
   for(const [index,c] of model.controls.entries()){
     const {key,title,min,max,step:increment}=c;

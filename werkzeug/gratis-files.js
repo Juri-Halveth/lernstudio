@@ -47,6 +47,8 @@ module.exports = Object.freeze([
   "gratis-lernen/profile-card.mjs", "gratis-lernen/profile-data.mjs", "gratis-lernen/profile.mjs", "gratis-lernen/wallet-directory.mjs", "gratis-lernen/catalog/index.mjs",
   "gratis-lernen/catalog/missions.mjs", "gratis-lernen/catalog/heritage.mjs",
   "gratis-lernen/catalog/exact-percent.mjs", "gratis-lernen/catalog/LICENSE-APACHE-2.0.txt",
+  "gratis-lernen/vendor/satellite.mjs", "gratis-lernen/vendor/satellite-LICENSE.txt",
+  ...["orbit.mjs","radio.mjs","network.mjs","experiments.mjs","globe.mjs","earth.mjs","sources.mjs","lessons.mjs","lab.mjs","lab.css"].map(id=>"gratis-lernen/planet/"+id),
   "gratis-lernen/vendor/wallet-verifier.mjs", "gratis-lernen/vendor/wallet-verifier-LICENSE.txt",
   "ath/index.html", "ath/app.js", "ath/style.css", "ath/technical-receipt.json",
   "ath/ATH_BASH_EXPERIMENT.sh", "ath/ATH_BASH_START.md", "ath/ATH_EINFACH_ERKLAERT.pptx",
