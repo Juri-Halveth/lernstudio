@@ -152,6 +152,10 @@
   color:#e7f9ff; background:none; text-align:left; overflow-wrap:anywhere; white-space:pre-wrap;
 }
 .chapter-study .chapter-readout {text-align:center; color:#ffd595}
+.chapter-study .chapter-finding {
+  display:block;margin-block-start:.4rem;color:#c5f8e9;white-space:normal;
+  font:500 1rem/1.35 var(--sans,system-ui);
+}
 .chapter-stack,.chapter-frame,.chapter-scale {display:grid;gap:.45rem;max-width:100%}
 .chapter-frame,.chapter-chip {border:1px solid #78a5b6;padding:.38rem .55rem;border-radius:.45rem;background:#0d2b3b}
 .chapter-row {display:flex;align-items:center;justify-content:center;gap:.65rem;max-width:100%;flex-wrap:wrap}

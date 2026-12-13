@@ -226,6 +226,12 @@ async function checkReaders({lang,variant,base}) {
         if(control.type==="range")input(control,control.value===control.max?control.min:control.max);
         else control.click();
         guard(view()!==before && !done(),"Chapter experiment inert or awarded unearned credit");
+        if(control.type==="range"){
+          for(let n=Number(control.min);n<=Number(control.max)+1e-8 && !study.querySelector(".chapter-finding");n+=Number(control.step)){
+            input(control,+n.toFixed(5));
+          }
+        }
+        guard(study.querySelector(".chapter-finding")?.textContent.trim() && !done(),"Missing observation or premature credit");
         row.chapterStudy=study.dataset.study;
       }
       for(let intro=0;lab.dataset.checkpoint==="0" && intro<32;intro++) lab.querySelector(".reading-lab-start").click();

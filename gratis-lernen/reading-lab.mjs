@@ -6,8 +6,8 @@ import { checkpointTrail, setCheckpoint, sentences } from "./lesson-checkpoints.
 import { replacementFor } from "./catalog/index.mjs";
 
 const copy = {
-  sharedPractice:["Weitere Übung aus mehreren Kapiteln","More practice shared across chapters","تمرين إضافي مشترك بين فصول","Общее упражнение нескольких глав"],
-  practiceMore:["Zur weiteren Übung","Further practice","تمرين إضافي","Ещё упражнение"],
+  sharedPractice:["Frühere Übung aus mehreren Kapiteln","Earlier exercise shared across chapters","تمرين سابق مشترك بين فصول","Общее упражнение из прежних глав"],
+  practiceMore:["Frühere Übung öffnen","Open the earlier exercise","افتح التمرين السابق","Открыть прежнее упражнение"],
   setting:["Einstellung prüfen","Check these settings","تحقّق من الإعدادات","Проверить настройки"],
   allowedNumbers:["{min} bis {max} in Schritten von {step}","{min} to {max} in steps of {step}","من {min} إلى {max} بخطوة {step}","От {min} до {max} с шагом {step}"],
   enterNumber:["Gib eine ganze Zahl im angegebenen Bereich und Schritt ein.","Enter a whole number using the range and step shown.","أدخل عددًا صحيحًا ضمن النطاق وبالخطوة الموضّحة.","Введи целое число в указанном диапазоне с указанным шагом."],
@@ -218,11 +218,11 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
     status.textContent=kind==="retry" ? w("retry") : kind==="correct" ? w("right") : kind==="recorded" ? w("self") : w("updated");
   }
   const openAction=w(opening ? (task.model?.shared ? "sharedPractice" : "practiceMore") : task.kind+"Start");
-  const action=control(scenePrompts.length>1 ? w("continueBrief") : openAction,()=>{
+  const action=control(!opening && scenePrompts.length>1 ? w("continueBrief") : openAction,()=>{
     if (opening && !situationIndex) approach.querySelector(".chapter-study")?.remove();
     if (situationIndex+1>=scenePrompts.length) {display(1);return;}
     situationIndex++;
-    if (situationIndex+1===scenePrompts.length) action.textContent=openAction;
+    action.textContent=situationIndex+1===scenePrompts.length ? w(task.kind+"Start") : w("continueBrief");
     display(0);
   },"button reading-lab-start");
   if (task.contextIndex !== undefined) section.dataset.contextIndex=String(task.contextIndex);

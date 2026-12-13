@@ -1,6 +1,7 @@
 // A chapter opens on a concrete change the learner can make. These small
 // models never evaluate lesson strings, write progress or replace a source quiz.
 import { graphStudies } from "./chapter-graphs.mjs";
+import { finding } from "./chapter-findings.mjs";
 const probes=new Map();
 const index={de:0,en:1,ar:2,ru:3};
 function add(id,lines,range,draw){
@@ -42,6 +43,8 @@ export function openingScene(el,id,lang){
     const [picture,readout]=item.draw(n,ctx);
     scene.replaceChildren(picture);
     result.textContent=String(readout);
+    const insight=finding(id,lang,n,start);
+    if(insight)result.append(el("span",{class:"chapter-finding",dir:"auto"},insight));
     root.dataset.value=String(n);
   }
   if(min===0&&max===1&&step===1){

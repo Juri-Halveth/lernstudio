@@ -220,8 +220,15 @@ test("each of the 108 chapter experiments changes its visible example in every l
       change(control.max===original?control.min:control.max);
       assert.doesNotMatch(sample(),/NaN|undefined|Infinity/,id);
       assert.notEqual(sample(),before,id);
+      if(control.type==="range"){
+        for(let i=Number(control.min);i<=Number(control.max)+1e-8 && !root.querySelector(".chapter-finding");i+=Number(control.step)){
+          change(+i.toFixed(5));
+        }
+      }
+      assert(root.querySelector(".chapter-finding")?.textContent.trim(),id+" · "+lang);
       change(original);
       assert.equal(sample(),before,id);
+      assert(!root.querySelector(".chapter-finding"),id);
       assert(!root.querySelector("script,iframe,[onclick]"));
     }
     assert.equal(prompts.size,108);
