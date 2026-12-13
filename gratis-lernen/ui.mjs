@@ -324,7 +324,7 @@ function game(container,lesson) {
   const section=el("section",{class:"stage game-checkpoints","data-question":q.id});
   const body=el("div",{class:"game-focus","data-checkpoint-surface":""});
   const heading=el("h1",{tabindex:"-1"});
-  const chip=lesson.workshop ? null : el("span",{class:"game-position"},number(round.at+1)+" / "+number(round.questions.length));
+  const chip=lesson.workshop ? null : el("span",{class:"game-position",dir:"ltr"},number(round.at+1)+" / "+number(round.questions.length));
   const tools=el("details",{class:"game-tools"},el("summary",{},word(["Werkzeuge","Tools","أدوات","Инструменты"],lang)));
   mountCopy(tools,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),
     attempt:lesson.workshop ? round.attempt??"" : [...round.wrong,...(round.checkpoint===3?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
@@ -361,8 +361,8 @@ function game(container,lesson) {
         body.append(createBench(lesson,lang,el,round.bench??={},ok=>answer.disabled=!ok),discover(),answer);
       } else {
         answer.disabled=!round.explored;
-        body.append(gameWorkbench(lesson,q,lang,el,{value:round.sample,onMove:value=>{
-          if (value!==round.sample) round.explored=true;
+        body.append(gameWorkbench(lesson,q,lang,el,{value:round.sample,onMove:(value,reached)=>{
+          round.explored=reached;
           round.sample=value; answer.disabled=!round.explored;
         }}),answer);
       }

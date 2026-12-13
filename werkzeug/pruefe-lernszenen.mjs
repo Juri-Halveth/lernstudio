@@ -14,7 +14,7 @@ import {QUEST_TRACK_IDS, checkQuestStep, getQuestCampaign} from "../gratis-lerne
 import {computer} from "../gratis-lernen/catalog/quest-computer.mjs";
 import {fusion} from "../gratis-lernen/catalog/quest-fusion.mjs";
 import {bash} from "../gratis-lernen/catalog/quest-bash.mjs";
-import {library, lessons, revisions, replacementFor} from "../gratis-lernen/catalog/index.mjs";
+import {library, lessons, revisions, replacementFor, earlierIds} from "../gratis-lernen/catalog/index.mjs";
 import {languages} from "../gratis-lernen/copy.mjs";
 import {arrival} from "../gratis-lernen/arrival.mjs";
 import {practical} from "../gratis-lernen/practical.mjs";
@@ -217,6 +217,23 @@ async function checkReaders({lang,variant,base}) {
       row.kind=lab.dataset.kind;row.sourceIndex=Number(lab.dataset.sourceIndex);
       row.open=Boolean(host.querySelector(".reading-lab-active"));guard(row.open,"Workshop not on initial surface");
       guard(lab.dataset.checkpoint==="0","Reader must open at the first checkpoint");
+      row.opening=lab.querySelector("h2").textContent;
+      const study=lab.querySelector(".chapter-study");
+      if(study){
+        const view=()=>study.querySelector(".chapter-scene").innerHTML+" "+study.querySelector("output").textContent;
+        const before=view();
+        const control=study.querySelector("button,input");
+        if(control.type==="range")input(control,control.value===control.max?control.min:control.max);
+        else control.click();
+        guard(view()!==before && !done(),"Chapter experiment inert or awarded unearned credit");
+        if(control.type==="range"){
+          for(let n=Number(control.min);n<=Number(control.max)+1e-8 && !study.querySelector(".chapter-finding");n+=Number(control.step)){
+            input(control,+n.toFixed(5));
+          }
+        }
+        guard(study.querySelector(".chapter-finding")?.textContent.trim() && !done(),"Missing observation or premature credit");
+        row.chapterStudy=study.dataset.study;
+      }
       for(let intro=0;lab.dataset.checkpoint==="0" && intro<32;intro++) lab.querySelector(".reading-lab-start").click();
       guard(lab.dataset.checkpoint==="1","Original interaction not opened");
       row.prompt=lab.querySelector("h2").textContent;
@@ -417,8 +434,16 @@ async function checkGameRoutes({lang,base}) {
           else workbench.querySelectorAll(".bench-controls button")[step].click();
         }
       } else {
+        const qid=shell.querySelector(".game-checkpoints").dataset.question;
+        const {gameExperiment}=await import(new URL("game-experiment.mjs",base));
+        const {target,max}=gameExperiment(entry.id,{id:qid},lang);
         const control=workbench.querySelector('input[type="range"]');
-        slide(control,control.max);
+        const scene=workbench.querySelector(".case-picture");
+        const before=scene.innerHTML;
+        if(qid==="arrival-signal-order" || qid==="optics-3")workbench.querySelector('[data-sample="1"]').click();
+        if(control)slide(control,target??max);
+        else workbench.querySelector('[data-sample="'+(target??max)+'"]').click();
+        if(scene.innerHTML===before)throw Error("Diagram did not change");
       }
       if(entry.workshop && workbench.querySelector(".bench-insight").textContent!==entry.insight[lang])throw Error("Missing experiment explanation");
       row.interaction=initial!==output.textContent;
@@ -649,6 +674,12 @@ async function main() {
   const {engine,rows}=await browserRun();
   const readings=rows.flatMap(row=>row.read), gameChecks=rows.flatMap(row=>row.games);
   const primary=readings.filter(row=>row.variant==="standard");
+  const visibleStarts=Object.fromEntries(languages.map(lang=>{
+    const active=primary.filter(row=>row.lang===lang && !earlierIds.has(row.id));
+    const titles=active.map(row=>row.opening?.replace(/\s+/gu," ").trim());
+    const chapterStudies=active.filter(row=>row.chapterStudy).length;
+    return [lang,{readers:active.length,chapterStudies,distinctPrompts:new Set(titles.filter(Boolean)).size}];
+  }));
   const variants=library.filter(entry=>entry.variant).length;
   assert.equal(primary.length,library.length*languages.length);
   assert.equal(readings.length-primary.length,variants*languages.length);
@@ -662,6 +693,7 @@ async function main() {
   const additional=rows.flatMap(row=>row.additional);
   const errors=[...readings,...gameChecks,...additional].filter(row=>row.error);
   const summary={
+    visibleStarts,
     readingIDs:library.length,portalVariations:variants,primaryLanguageRuns:primary.length,
     replacementIDs:Object.values(replacementGroups).flat().length,replacementGroups:Object.keys(replacementGroups).length,
     primaryKindsByLanguage:Object.fromEntries(languages.map(lang=>[lang,totals(primary.filter(row=>row.lang===lang),"kind")])),
@@ -704,6 +736,9 @@ async function main() {
   ].join("\n");
   await writeFile(path.join(destination,"Lernkatalog-Pruefstand.md"),markdown);
   console.log(JSON.stringify(summary,null,2));
+  for(const [lang,rows] of Object.entries(visibleStarts)){
+    assert.equal(rows.distinctPrompts,rows.readers,"Repeated or missing opening in "+lang);
+  }
   if(errors.length)console.error(errors.slice(0,8).map(({id,lang,variant,error})=>({id,lang,variant,error})));
   if(changedDuring || errors.length || summary.browserErrors.length || summary.gamePathsWithChangedWorkbench!==gameChecks.length)process.exitCode=1;
 }

@@ -15,7 +15,7 @@
 .observation-bench button {cursor:pointer; touch-action:manipulation}
 .observation-bench button:focus-visible {outline:3px solid #ffe58d;outline-offset:2px;z-index:1}
 .observation-bench button:disabled {opacity:.55;cursor:default}
-.observation-model-reset {position:absolute;inset-block-start:5px;inset-inline-end:3px;width:36px;height:36px;text-align:center;border:0;background:transparent;color:#cdeddf;font:1.38rem/1 sans-serif}
+.observation-model-reset {position:absolute;inset-block-start:4px;inset-inline-end:6px;width:44px;height:44px;text-align:center;border:0;background:transparent;color:#cdeddf;font:1.38rem/1 sans-serif}
 .observation-model-controls {display:flex;flex-wrap:wrap;gap:.28rem .4rem}
 .observation-model-controls>button,.obs-object[type=button] {
   border:1px solid #567a78; border-radius:5px; background:#183842; color:#e5fff2;
@@ -94,3 +94,100 @@ button.obs-token {width:36px;height:36px;font-weight:800;font-size:1.15rem}
 
 .observation-template {display:block;width:fit-content;margin-block:.4rem;color:#c6efd9;font:1rem/1.35 var(--mono);}
 .observation-manual summary {width:fit-content;cursor:pointer;color:#cde4e4;}
+
+/* Keep the room in view. Inside the experiment, the cue and the object are
+   the two visual anchors. The course title stays available to navigation. */
+.quest-room[data-track=beobachtung] .quest-console[data-checkpoint] {
+  text-align:center;
+  --obs-accent:#83edd5;
+}
+.quest-room[data-track=beobachtung] .quest-console[data-checkpoint]:not([data-checkpoint="3"]) :is(.quest-eyebrow,.quest-title) {
+  position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;margin:0;
+}
+.quest-room[data-track=beobachtung] .quest-console[data-checkpoint] .quest-narration {
+  font:650 clamp(1.35rem,2.1vw,2.1rem)/1.28 var(--sans,sans-serif);
+  margin:.6rem auto 1rem;max-width:34ch;text-wrap:balance;color:#f1fcfc;
+}
+.quest-room[data-track=beobachtung] .quest-console[data-checkpoint="1"] .quest-narration {
+  font-size:clamp(1.25rem,1.8vw,1.67rem);line-height:1.45;
+}
+.quest-room[data-track=beobachtung] .quest-console :is(.quest-lesson-tools,.observation-manual,.observation-source) {
+  text-align:start;
+}
+.quest-room[data-track=beobachtung] .quest-console :is(.observation-manual,.observation-source)>summary {
+  color:#cee3e8;border:none;background:none;padding:.32rem 0;font-size:.95rem;
+}
+.quest-room[data-track=beobachtung] .quest-console .observation-source {margin-top:1.4rem}
+.quest-room[data-track=beobachtung] .observation-comparison {display:block}
+.quest-room[data-track=beobachtung] .observation-comparison:empty {display:none}
+.quest-room[data-track=beobachtung] .quest-console :is(.quest-revisit, .quest-button) {margin-inline:auto}
+.quest-room[data-track=beobachtung] .quest-console [hidden] {display:none!important}
+.quest-room[data-track=beobachtung] .observation-bench {
+  /* The 44px reset control has its own strip, even when focused objects
+     gain a stacking layer or a narrow RTL layout wraps the instruments. */
+  padding:52px .65rem 1rem;
+  background:radial-gradient(ellipse at 50% 30%,#174554,#0b2531 85%);border:0;
+  border-radius:1.2rem;margin-block:1rem;
+}
+.quest-room[data-track=beobachtung] .observation-model-board {
+  justify-content:center;align-items:center;
+  min-height:7.25rem;padding:0;gap:.9rem;direction:ltr;
+}
+.quest-room[data-track=beobachtung] .obs-object {justify-items:center;gap:.55rem;align-self:center}
+.quest-room[data-track=beobachtung] .obs-object-label {font-size:.98rem}
+.quest-room[data-track=beobachtung] .obs-object-body {font-size:1.08rem;justify-content:center}
+.quest-room[data-track=beobachtung] .obs-card .obs-object-body {font-size:2rem;width:3.3rem;min-height:4rem}
+.quest-room[data-track=beobachtung] .obs-card[type=button] {background:transparent;border-color:transparent}
+.quest-room[data-track=beobachtung] .obs-card[type=button]:hover .obs-object-body {transform:rotate(3deg)}
+.quest-room[data-track=beobachtung] .obs-terminal .obs-object-body {min-height:4.2rem;min-width:6.25rem;font-size:1.35rem}
+.quest-room[data-track=beobachtung] .obs-sheet-stack {width:9rem;min-height:5rem}
+.quest-room[data-track=beobachtung] .obs-sheets .obs-object-body {height:auto}
+.quest-room[data-track=beobachtung] .obs-vessel:not(button) .obs-vessel-body {
+  width:clamp(5.25rem,10vw,8rem);height:clamp(7.5rem,15vw,12rem);
+  border-radius:6px 6px 18px 18px;
+}
+.quest-room[data-track=beobachtung] .obs-vessel:not(button)::after {display:none}
+.quest-room[data-track=beobachtung] .obs-vessel-body b {font-size:1rem}
+.quest-room[data-track=beobachtung] .obs-thermo-tube {width:1.8rem;height:7.75rem}
+.quest-room[data-track=beobachtung] .observation-model-controls {justify-content:center;gap:.55rem}
+.quest-room[data-track=beobachtung] .observation-model-controls:not(:empty) {margin-block-start:.9rem}
+.quest-room[data-track=beobachtung] .observation-model-controls button {
+  min-height:44px;background:#133e4a;border-radius:1.5rem;padding:.58rem 1rem;text-align:center;
+  font:600 1rem/1.26 var(--sans,sans-serif);
+}
+.quest-room[data-track=beobachtung] .observation-model-controls .obs-record {
+  color:#09262b;background:var(--obs-accent);border:1px solid transparent;
+}
+.quest-room[data-track=beobachtung] .observation-model-output {margin-top:.8rem;font-size:1.06rem}
+.quest-room[data-track=beobachtung] .observation-model-output:empty {margin:0}
+.quest-room[data-track=beobachtung] .obs-object[aria-pressed=true] {outline:2px solid var(--obs-accent)}
+.obs-rail {display:grid;max-width:24rem;margin:.75rem auto 0;gap:.18rem;text-align:center;font-size:.94rem}
+.obs-rail input {min-height:44px;min-width:0;width:100%;margin:0;accent-color:var(--obs-accent);cursor:pointer}
+.obs-rail input:focus-visible {outline:2px solid #ffdc7f;outline-offset:1px}
+.observation-model-board meter {height:1.45rem;width:min(17rem,85%)}
+.obs-verdict {font-size:.875rem;line-height:1.2;color:#fff4c4}
+.obs-verdict[data-verdict="YES"] {color:#bffae3}
+.obs-verdict[data-verdict="UNKNOWN"] {color:#e1dcff}
+.obs-origin {border-top:2px solid #99e4db;border-radius:.75rem;background:#061c2690;padding:.6rem}
+.obs-origin + .obs-origin {border-color:#ffce86}
+.obs-copies {display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem}
+.obs-document {display:grid;place-items:center;min-width:2.1rem;height:2.7rem;color:#1c2330;background:#f7e6be;
+  clip-path:polygon(0 0,68% 0,100% 24%,100% 100%,0 100%)}
+.observation-bench .obs-revision {box-sizing:border-box;min-width:0;width:min(42%,10rem);
+  border:2px solid #536a74;padding:.6rem .25rem;border-radius:.95rem;text-align:center}
+.observation-bench .obs-revision[data-active],.observation-bench button.obs-revision {
+  border-color:#8ae8cf;background:#164150}
+.observation-bench button.obs-revision:hover {background:#205869}
+.obs-revision .obs-object-body {width:100%}
+.obs-level {display:grid;place-items:center;box-sizing:border-box;width:92%;min-height:5rem;
+  padding:.25rem;color:white;font-size:.95rem;text-shadow:0 1px 3px #001c29;overflow-wrap:anywhere;
+  background:linear-gradient(to bottom,transparent 19%,#ffd486 19% 21%,transparent 21%),
+    linear-gradient(to top,#286979 var(--fill),#091f2c var(--fill));border-radius:.5rem}
+.obs-level.obs-unknown {background:repeating-linear-gradient(130deg,#172e41 0 6px,#22384f 6px 12px);
+  outline:1px dashed #c3bdd5}
+@media (max-width:540px),(max-height:600px){
+  .quest-room[data-track=beobachtung] .observation-bench {padding:52px .45rem .75rem;margin:.5rem auto}
+  .quest-room[data-track=beobachtung] .observation-model-board {min-height:5.75rem;gap:.35rem}
+  .quest-room[data-track=beobachtung] .obs-object-label {font-size:.88rem}
+  .quest-room[data-track=beobachtung] .observation-model-controls button {font-size:.94rem;padding:.45rem .72rem}
+}

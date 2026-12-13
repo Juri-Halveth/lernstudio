@@ -224,6 +224,7 @@ async function check(browser, canonical) {
     await page.goto(offlineURL.replace("#home","#room/py-0-1"));
     assert.equal(await page.locator(".room-entrance").count(),1);
     await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".game-start").click();
+    await page.locator('.game-adjust [data-sample="1"]').click();
     await page.locator(".game-adjust button").last().click();await page.locator(".game-answer").click();
     await page.locator(".choices button").first().waitFor();
     await page.goto(offlineURL.replace("#home","#atlas/library"));

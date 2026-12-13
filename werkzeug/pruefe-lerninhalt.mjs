@@ -229,7 +229,11 @@ const additionalEntries=[...labEntries.map(l=>({id:"lab/"+l.id,title:l.title.de}
   {id:"workshop/wallet-lab",title:"Buchungen und Signaturen"}];
 const atlas=discoveries.map(t=>({id:"wissen/"+t.id,title:t.title.de,tryIt:t.tryIt.de,idea:t.idea.de,depth:t.depth.de,formula:t.formula,source:t.source,next:t.next,reading:t.read}));
 deepStrictEqual(new Set(primary.map(row=>row.id)),new Set(library.map(row=>row.id)));
+const activeIDs=new Set(primary.filter(row=>!redirects.has(row.id)).map(row=>row.id));
+const currentQuestions=questions.filter(q=>activeIDs.has(q.id.split("#")[0]));
 const summary={readings:primary.length,portal:readings.length-primary.length,games:play.length,
+  activeReadingQuestionsDE:currentQuestions.length,
+  repeatedActiveReadingQuestionsDE:Object.keys(group(currentQuestions,q=>normalized(q.prompt))).length,
   courseSteps:paths.length,questionRecordsDE:questions.length,langs,pairs,
   exactGroups:Object.keys(exact).length,extraFullCopies:Object.values(exact).reduce((n,g)=>n+g.length-1,0),
   modelGroups:Object.keys(models).length,templateGroups:Object.keys(template).length,

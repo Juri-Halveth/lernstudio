@@ -13,7 +13,8 @@ const track = "beobachtung";
 const copy = {
   tools:["Hilfe und Dateien","Help and files","المساعدة والملفات","Помощь и файлы"],
   material:["Ausprobieren","Explore","جرّب","Попробуй"],
-  predict:["Ergebnis vorhersagen","Predict the result","توقّع النتيجة","Предсказать результат"],
+  predict:["Was ist passiert?","What happened?","ماذا حدث؟","Что произошло?"],
+  trace:["Am Beispiel nachprüfen","Check the example","تحقّق من المثال","Проверить на примере"],
   test:["Selbst lösen","Solve it","حلّ بنفسك","Реши сам"],
   earned:["Ergebnis","Result","النتيجة","Итог"],
   manual:["Antwort selbst eingeben","Type my answer","أدخل إجابتي بنفسي","Ввести ответ вручную"],
@@ -104,8 +105,10 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
       draft.phase="predict";
       lookAt(1);
     });
-    advance.disabled=!draft.explored;
-    const instrument=bench(false,undefined,() => {draft.explored=true;advance.disabled=false;});
+    const instrument=bench(false,undefined,ready=>{
+      draft.explored=ready;
+      advance.hidden=advance.disabled=!ready;
+    });
     panel.append(writeText(observationCues(current.step.id,lang).explore),instrument,advance);
   }
   function bench(transfer,onRecord,onExplore) {
@@ -114,28 +117,26 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
   }
   function prediction() {
     const {step:lesson} = current;
-    if (draft.phase === "example") {
-      const comparison = el("dl",{class:"observation-comparison"},
-        el("div",{},el("dt",{},t("predict")),el("dd",{},el("bdi",{},draft.prediction))),
-        el("div",{},el("dt",{},t("example")),el("dd",{},el("samp",{class:"quest-output",dir:"auto"},lesson.output))));
-      panel.append(comparison,writeText(observationCues(lesson.id,lang).insight),
-        primary(w("toTest"),() => {draft.phase="transfer";lookAt(2);}));
-      return;
-    }
     const prompt = local(lesson.prediction);
     const example = el("pre",{class:"quest-scene",dir:"ltr","aria-label":t(lesson.operationKind === "bash" ? "bashExample" : "modelExample")},lesson.operation);
+    // The source forecast is optional. Only the transfer checks a new answer.
+    const extra=el("details",{class:"observation-source"},el("summary",{},w("trace")));
     const {input,field} = question(prompt,"prediction",example);
-    panel.append(form(field,w("compare"),() => {
+    const output=el("div",{class:"observation-comparison",role:"status"});
+    extra.append(form(field,w("compare"),()=>{
       if (!input.value.trim()) {input.focus();return;}
-      draft.phase="example";draft.invalid=false;draw(true);
-    }));
+      output.replaceChildren(el("samp",{class:"quest-output",dir:"auto"},lesson.output),
+        el("p",{},local(lesson.explanation)));
+    }),output);
+    panel.append(writeText(observationCues(lesson.id,lang).insight),
+      primary(w("toTest"),()=>{draft.phase="transfer";lookAt(2);}),extra);
     help(local(lesson.situation)+" "+prompt,"prediction");
   }
   function test() {
     const {step:lesson} = current;
     const prompt = observationCues(lesson.id,lang).transfer;
     const command=lesson.id==="stage-01-a";
-    const {input,field}=question(t("answer"),"answer");
+    const {input,field}=question(command?t("answer"):local(lesson.transfer.prompt),"answer");
     const status=el("p",{role:"status",class:"quest-feedback","data-ok":"false"});
     function check(answer) {
       draft.answer=answer;
@@ -161,9 +162,16 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
       panel.append(el("code",{class:"observation-template",dir:"ltr"},"printf '…\\n'"),manual);
     } else {
       const instrument=bench(true,value=>{input.value=String(value);check(input.value);});
+      instrument.addEventListener("click",event=>{
+        if(event.target.closest(".obs-record"))return;
+        draft.invalid=false;status.textContent="";input.removeAttribute("aria-invalid");
+      },true);
+      instrument.addEventListener("input",()=>{
+        draft.invalid=false;status.textContent="";input.removeAttribute("aria-invalid");
+      });
       panel.append(instrument,el("details",{class:"observation-manual"},el("summary",{},w("manual")),manual));
     }
-    panel.append(status,button(w("previous"),()=>{draft.phase="example";lookAt(1);},"quest-text-link quest-revisit"));
+    panel.append(status,button(w("previous"),()=>{draft.phase="predict";lookAt(1);},"quest-text-link quest-revisit"));
     help(local(lesson.situation)+" "+prompt,"answer");
   }
   function transferReason(step) {
@@ -223,7 +231,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     else panel.removeAttribute("data-checkpoint");
     [material,prediction,test,log][station]();
     if (current && !reviewing) {
-      panel.querySelector(".observation-bench,.observation-comparison,.quest-action,.observation-earned")?.setAttribute("data-checkpoint-surface","");
+      panel.querySelector(".observation-bench,.quest-narration,.observation-comparison,.quest-action,.observation-earned")?.setAttribute("data-checkpoint-surface","");
       setCheckpoint(panel,checkpoint);
     }
     if (focus) panel.querySelector("h1").focus({preventScroll:true});

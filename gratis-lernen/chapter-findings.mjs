@@ -1,0 +1,128 @@
+// Short in-place feedback belongs to the change just made. It never writes
+// progress or claims that a learner understood a model.
+const findings=new Map();
+function see(id,when,de,en,ar,ru){
+  if(findings.has(id))throw new Error("Repeated feedback "+id);
+  findings.set(id,{when,words:{de,en,ar,ru}});
+}
+const changed=()=>true;
+export function finding(id,lang,value,start){
+  const item=findings.get(id);
+  if(!item)throw new Error("Missing observation "+id);
+  return value!==start && item.when(value) ? item.words[lang] : "";
+}
+
+see("machine-1-1",changed,"Ein Bit unterscheidet zwei Zustände.","One bit distinguishes two states.","يميّز البتّ بين حالتين.","Бит различает два состояния.");
+see("machine-1-2",n=>n===4,"Bei 4 wechseln alle drei Stellen auf einmal.","At 4 all three bits flip at once.","عند 4 تتغيّر الخانات الثلاث معًا.","При переходе к 4 меняются все три бита.");
+see("machine-1-3",n=>n>=5,"Ab 5 liefert der Schalter immer dieselbe 1.","Every input from 5 up gives the same 1.","ابتداءً من 5 يعطي المفتاح 1 دائمًا.","Начиная с 5 выход всегда равен 1.");
+see("machine-1-quiz",n=>n>2,"Mit jedem weiteren Bit verdoppelt sich die Zahl der Muster.","Each extra bit doubles the number of patterns.","كل بتّ إضافي يضاعف عدد الأنماط.","Каждый новый бит удваивает число комбинаций.");
+see("machine-2-1",changed,"Nur die ausgewählte Zelle ändert ihren Inhalt.","Only the selected cell changes.","يتغيّر محتوى الخلية المحددة وحدها.","Меняется содержимое выбранной ячейки.");
+see("machine-2-2",n=>n===3,"Die 7 liegt an Adresse 3. Die erste Adresse ist 0.","The 7 is at address 3. Addresses start at 0.","القيمة 7 في العنوان 3. يبدأ العدّ من 0.","Число 7 лежит по адресу 3. Первый адрес равен 0.");
+see("machine-2-quiz",changed,"A und B tauschen Plätze. Die Adressen bleiben fest.","A and B trade places. The addresses stay put.","تتبادل A وB المكان وتبقى العناوين ثابتة.","A и B меняются местами. Адреса остаются.");
+see("machine-master-1",n=>n===3,"Die Multiplikation verwendet das Zwischenergebnis 5.","Multiplication uses the previous result, 5.","يستخدم الضرب الناتج الوسيط 5.","Умножение использует промежуточный результат 5.");
+see("machine-master-quiz",n=>n>=3,"Der Sprung führt wieder zu x++. Der Wert bleibt erhalten.","The jump returns to x++ with the previous value.","تعود القفزة إلى x++ مع الاحتفاظ بالقيمة.","Переход возвращает к x++ с сохранённым значением.");
+see("math-4-1",changed,"Das Vorzeichen bestimmt die Richtung ab 2.","The sign sets the direction from 2.","تحدّد الإشارة الاتجاه بدءًا من 2.","Знак задаёт направление от 2.");
+see("math-4-4",n=>n===5,"Fünf zurück bringt dich zum Ausgangspunkt 3.","Five steps back return you to 3.","تعيدك خمس خطوات إلى 3.","Пять шагов назад возвращают к 3.");
+see("math-4-2",changed,"Jede weitere Gruppe erhöht die Summe um drei.","Each extra group adds three.","كلّ مجموعة إضافية تزيد المجموع بثلاثة.","Каждая новая группа добавляет три.");
+see("math-4-quiz",n=>n===5,"Nach zwei Fünfergruppen bleiben zwei übrig.","Two groups of five leave two over.","بعد مجموعتين من خمسة يتبقّى اثنان.","После двух пятёрок остаётся два.");
+see("math-8-1",changed,"„Höchstens“ schließt den Grenzwert ein.","“At most” includes the upper bound.","تشمل «على الأكثر» الحدّ نفسه.","«Не больше» включает граничное значение.");
+see("math-8-2",changed,"Beide Anteile ergänzen sich zu 100 %.","The two shares add up to 100%.","مجموع الاحتمالين 100٪.","Обе доли в сумме дают 100 %.");
+see("math-8-quiz",n=>n===7,"Sechs Paare ergeben 7. Nur ein Paar ergibt 2.","Six pairs give 7. Only one gives 2.","ستة أزواج مجموعها 7، وزوج واحد فقط مجموعه 2.","Шесть пар дают 7. Только одна даёт 2.");
+see("math-9-1",n=>n>=4,"Die erste ganze Zahl größer als 3 ist 4.","The first integer above 3 is 4.","أول عدد صحيح أكبر من 3 هو 4.","Первое целое число больше 3 — это 4.");
+see("math-9-2",n=>n===1||n===2,"Für ODER reicht eine 1. UND braucht beide.","OR needs one 1. AND needs both.","تكفي 1 واحدة لـ «أو». تحتاج «و» إلى الاثنتين.","Для ИЛИ достаточно одной единицы. Для И нужны обе.");
+see("math-9-quiz",changed,"Die Verneinung kehrt den Wahrheitswert um.","Negation flips the truth value.","يعكس النفي قيمة الصدق.","Отрицание меняет значение на противоположное.");
+
+see("mktg-5-1",n=>n===2,"Acht von hundert Besuchen führen hier zur Bestellung.","Eight visits in a hundred lead to orders here.","هنا تؤدي ثماني زيارات من مئة إلى طلبات.","Здесь восемь из ста посещений приводят к заказу.");
+see("mktg-5-2",changed,"Die 80 Abgänge verteilen sich anders auf die zwei Stufen.","The same 80 exits are split differently between stages.","تتوزّع المغادرات الثمانون بشكل مختلف على المرحلتين.","Те же 80 уходов распределяются между этапами иначе.");
+see("mktg-5-4",changed,"Das Formular kommt jetzt ohne Telefonnummer aus.","The form now works without a phone number.","يعمل النموذج الآن دون رقم هاتف.","Теперь форму можно заполнить без телефона.");
+see("mktg-5-quiz",changed,"Gleiche Bestellzahl, kleinere Bezugsgruppe, höhere Quote.","Same orders, smaller base, higher rate.","الطلبات نفسها ونسبة أكبر لأن المجموعة أصغر.","При том же числе заказов меньшая база даёт бо́льшую долю.");
+see("mktg-10-4",changed,"Wenn sich ein Faktor verdoppelt, verdoppelt sich das Produkt.","Doubling one factor doubles the product.","مضاعفة أحد العاملين تضاعف الناتج.","Удвоение одного множителя удваивает произведение.");
+see("mktg-9-1",n=>n>=15,"Bei 15 € ist der Rest aufgebraucht.","At €15 the remaining margin is used up.","عند 15 يورو ينفد الهامش المتبقّي.","При 15 € остаток исчерпан.");
+see("mktg-9-quiz",n=>n>=3,"Der dritte Kauf deckt die letzten 6 €.","The third purchase covers the last €6.","تغطّي العملية الثالثة آخر 6 يورو.","Третья покупка покрывает последние 6 €.");
+see("seo-1-3",changed,"Zwei weitere Klicks erhöhen die Quote um einen Prozentpunkt.","Two more clicks add one percentage point.","نقرتان إضافيتان ترفعان النسبة نقطة مئوية.","Два дополнительных клика дают один процентный пункт.");
+see("seo-1-4",changed,"Bei festen Klickzahlen sinkt die Quote mit mehr Einblendungen.","With clicks fixed, more impressions lower the rate.","عند ثبات النقرات تقلّ النسبة مع زيادة الظهور.","При тех же кликах больше показов даёт меньшую долю.");
+see("seo-1-quiz",n=>n>10&&n<20,"A hat mehr Klicks, B die höhere Quote.","A has more clicks, B the higher rate.","لدى A نقرات أكثر، ولدى B نسبة أعلى.","У A больше кликов, у B выше доля.");
+see("seo-6-4",changed,"Der Quotient misst Umsatz je Werbe-Euro.","The ratio is revenue per euro of ad spend.","النسبة هي الإيراد لكل يورو إعلاني.","Отношение показывает выручку на евро рекламы.");
+see("seo-6-quiz",changed,"Die doppelte Meldung stand für dieselbe Bestellung.","The two events referred to one order.","يشير التسجيلان إلى الطلب نفسه.","Обе записи относились к одному заказу.");
+see("seo-10-2",changed,"Beide Einträge nennen jetzt Hausnummer 14.","Both records now give house number 14.","يشير السجلّان الآن إلى المنزل 14.","В обеих записях теперь дом 14.");
+see("seo-10-quiz",n=>n===5,"In der Mitte sind beide Wege gleich lang.","At the midpoint the two distances match.","في المنتصف تتساوى المسافتان.","В середине оба расстояния равны.");
+see("proj-4-1",n=>n===4,"Zeile 1 und Spalte 1 treffen sich in der Mitte.","Row 1 and column 1 meet in the centre.","يلتقي الصف 1 والعمود 1 في الوسط.","Строка 1 и столбец 1 пересекаются в центре.");
+see("proj-4-4",changed,"Auf einem Feld mit O lässt sich kein X setzen.","An occupied O square rejects X.","لا يمكن وضع X في خانة فيها O.","В клетку с O нельзя поставить X.");
+see("proj-5-1",changed,"C kommt ans Ende. A und B behalten ihren Platz.","C goes last. A and B keep their positions.","تُضاف C في النهاية وتبقى A وB في موضعيهما.","C добавляется в конец. A и B остаются на месте.");
+see("proj-5-2",changed,"Offen und erledigt ergeben zusammen fünf.","Open and done still total five.","مجموع المفتوح والمكتمل خمس مهام.","Открытых и завершённых задач по-прежнему пять.");
+see("proj-5-3",changed,"Der Status wechselt. Die Aufgabe behält ihre Nummer.","The status changes. The task keeps its ID.","تتغيّر الحالة ويبقى رقم المهمّة.","Статус изменился, номер задачи сохранился.");
+see("matheanfassen-3-1",n=>n===25,"25 von 100 Feldern sind ein Viertel.","25 out of 100 squares make a quarter.","25 خانة من 100 تساوي الربع.","25 из 100 клеток составляют четверть.");
+see("matheanfassen-3-4",changed,"Jeder Prozentpunkt Rabatt spart hier 80 Cent.","Each percentage point saves 80 cents here.","توفّر كل نقطة مئوية هنا 80 سنتًا.","Каждый процент скидки здесь экономит 80 центов.");
+see("matheanfassen-3-quiz",changed,"20 % von 120 sind 24. Du ziehst vier mehr ab, als du addiert hast.","20% of 120 is 24. You take away four more than you added.","20٪ من 120 تساوي 24. طرحت أربعة أكثر ممّا أضفت.","20 % от 120 равны 24. Вычли на четыре больше, чем прибавили.");
+
+const html=(suffix,...labels)=>see("html-"+suffix,changed,...labels);
+html("0-1","Die Markierung zeigt die Grenzen des Absatzes.","The outline shows the paragraph boundary.","يحدّد الإطار حدود الفقرة.","Рамка показывает границы абзаца.");
+html("0-2","Die erste Zeile hat jetzt die Rolle einer Überschrift.","The first line now serves as a heading.","السطر الأول عنوان الآن.","Первая строка стала заголовком.");
+html("0-3","Nur das eingeschlossene Wort bekommt mehr Gewicht.","Only the enclosed word gains emphasis.","يبرز فقط ما بين الوسمين.","Выделено лишь слово внутри тегов.");
+html("0-5","Bei einer geordneten Liste zählt die Reihenfolge.","Order matters in an ordered list.","الترتيب مهمّ في القائمة المرقّمة.","В нумерованном списке важен порядок.");
+html("1-2","Der Tab wechselt seinen Namen. Die Sonne bleibt auf der Seite.","The tab name changes. The sun stays on the page.","يتغيّر اسم التبويب وتبقى الشمس في الصفحة.","Имя вкладки изменилось, солнце осталось на странице.");
+html("1-3","Kopf, Hauptteil und Fuß liegen alle im body.","Header, main and footer all sit inside body.","توجد الترويسة والمحتوى والتذييل داخل body.","Шапка, основная часть и подвал находятся в body.");
+html("1-4","Der Kommentar bleibt im Quelltext erhalten.","The comment stays in the source.","يبقى التعليق في المصدر.","Комментарий остался в исходном коде.");
+html("2-1","Der Name kennzeichnet die Region für Vorlesesoftware.","The name identifies this region to a screen reader.","يميّز الاسم المنطقة لقارئ الشاشة.","Название помогает программе чтения распознать область.");
+html("2-2","Titel und Bild bilden hier einen eigenständigen Beitrag.","Title and picture form a standalone article here.","يشكّل العنوان والصورة مقالًا مستقلًا.","Заголовок и рисунок образуют отдельную статью.");
+html("2-4","Die Beschriftung gehört zur Abbildung.","The caption belongs to its figure.","الوصف جزء من الشكل.","Подпись относится к рисунку.");
+html("6-1","Die Farbe steht direkt am Element.","The colour is set on the element itself.","يُضبط اللون على العنصر نفسه.","Цвет задан в самом элементе.");
+html("6-2","Der Selektor p erreicht beide Absätze und lässt h2 in Ruhe.","The p selector affects both paragraphs and leaves h2 alone.","يتغيّر لون الفقرتين ويبقى h2 كما هو.","Селектор p меняет оба абзаца, сохраняя цвет h2.");
+html("6-3","Die Schrift wandert im gleich breiten Rahmen.","The text moves within a frame of fixed width.","يتحرّك النصّ داخل إطار ثابت العرض.","Текст движется внутри рамки постоянной ширины.");
+html("6-4","Die Regel für .stern greift nur bei B.","Only B matches .stern.","تنطبق ‎.stern على B وحده.","Только B соответствует .stern.");
+html("8-1","Passt die Seitenbreite zum Gerät, entfällt das Verkleinern im Modell.","Matching the device width removes scaling here.","تطابق العرضين يلغي التصغير في النموذج.","При совпадении ширины уменьшать страницу не нужно.");
+html("9-1","Beide Seiten teilen sich den freien Platz.","Both margins share the spare space.","يتقاسم الهامشان المساحة الفارغة.","Свободное место делится между полями.");
+html("9-2","Der freie Platz liegt zwischen Logo und Menü.","The free space is between the logo and menu.","الفراغ الآن بين الشعار والقائمة.","Свободное место оказалось между логотипом и меню.");
+html("9-3","Die Hauptachse verläuft jetzt senkrecht.","The main axis now runs vertically.","المحور الرئيسي عمودي الآن.","Главная ось теперь вертикальна.");
+html("9-4","Der Abstand wächst in beiden Lücken zugleich.","Both gaps change together.","تتغيّر الفجوتان معًا.","Оба промежутка меняются вместе.");
+see("html-9-5",n=>n<=60,"Bei 60 % wechselt dieses Beispiel zur Spalte.","At 60% this example switches to a column.","عند 60٪ يتحوّل المثال إلى عمود.","При 60 % в примере включается колонка.");
+html("master-1","Zwei Elemente beziehen ihre Farbe aus derselben Variable.","Two elements read the same colour variable.","يستمد العنصران اللون من المتغيّر نفسه.","Два элемента берут цвет из одной переменной.");
+html("master-2","Die Fläche hebt sich beim Überfahren ab.","The button lifts on hover.","يرتفع الزر عند مرور المؤشر.","При наведении кнопка приподнимается.");
+html("master-3","Der Ersatztext beschreibt das fehlende Bild.","The alternative text describes the missing image.","يصف النص البديل الصورة الغائبة.","Альтернативный текст описывает отсутствующее изображение.");
+see("html-master-4",n=>n===3,"Der Fuß schließt die Seite unter dem Hauptinhalt ab.","The footer follows the main content.","يأتي التذييل بعد المحتوى الرئيسي.","Подвал завершает страницу после основного содержимого.");
+
+see("py-0-1",changed,"Jeder print-Aufruf beginnt hier eine neue Zeile.","Each print call starts a separate line here.","تظهر كل طباعة هنا في سطر مستقل.","Каждый вызов print здесь даёт отдельную строку.");
+see("py-0-3",changed,"Die Klammer zieht die Addition vor.","Parentheses make addition happen first.","يفرض القوسان تنفيذ الجمع أولًا.","В скобках сначала выполняется сложение.");
+see("py-2-2",n=>n<=0,"Auch bei genau 0 trifft die Bedingung zu.","Exactly zero also satisfies the condition.","الصفر نفسه يحقّق الشرط.","Сам ноль тоже подходит.");
+see("py-2-3",n=>n>=5,"Mit fünf Punkten wechselt der Zweig.","The branch switches at five points.","يتغيّر الفرع عند خمس نقاط.","При пяти баллах ветвь меняется.");
+see("py-2-4",n=>n>=2&&n<5,"B gilt für 2, 3 und 4. Beide Bedingungen müssen stimmen.","B covers 2, 3 and 4. Both conditions must hold.","تظهر B عند 2 و3 و4 لتحقّق الشرطين.","B появляется при 2, 3 и 4. Выполнены оба условия.");
+see("py-5-1",changed,"Erst der Aufruf setzt 4 für x ein.","The call supplies 4 as x.","الاستدعاء يمرّر 4 مكان x.","При вызове вместо x подставляется 4.");
+see("py-6-2",n=>n===0,"Bei Division durch null übernimmt except.","At zero the exception handler takes over.","عند القسمة على صفر يعمل except.","При делении на ноль срабатывает except.");
+see("py-master-5",n=>n===4,"Figur und Ziel haben dieselbe Position.","The figure and target now coincide.","يتطابق موضع الرمز والهدف.","Позиции фигуры и цели совпали.");
+see("js-0-1",changed,"Erst console.log zeigt den gespeicherten Text an.","console.log displays the stored text.","يعرض console.log النصّ المحفوظ.","console.log выводит сохранённый текст.");
+see("js-0-3",changed,"Die 2 ist jetzt Text. Das Plus hängt die 3 an.","The 2 is now text, so plus appends 3.","صارت 2 نصًا، فألحق الجمع بها 3.","2 стала строкой, и плюс приписал 3.");
+see("js-2-2",changed,"Bei true erscheint die Sonne.","true selects the sun.","تظهر الشمس مع true.","При true появляется солнце.");
+see("js-2-3",n=>n===0,"Null ist weder positiv noch negativ. Es bleibt der letzte Zweig.","Zero is neither positive nor negative. The last branch runs.","الصفر ليس موجبًا ولا سالبًا فيعمل الفرع الأخير.","Ноль не имеет знака. Выполняется последняя ветвь.");
+see("js-4-1",changed,"Gegenüberliegende Zahlen haben dasselbe Quadrat.","Opposite numbers have equal squares.","للعدد ومعكوسه الجمعي المربّع نفسه.","У противоположных чисел одинаковые квадраты.");
+see("js-7-4",changed,"Der Klick wird verarbeitet und der Ort bleibt gleich.","The click is handled and the location stays the same.","تُعالج النقرة ويبقى الموضع ثابتًا.","Клик обработан, адрес остался прежним.");
+see("js-7-5",changed,"Das Ziel wechselt. Der Listener bleibt am Panel.","The target changes. The listener stays on the panel.","يتغيّر الهدف ويبقى المستمع في اللوحة.","Цель меняется, обработчик остаётся на панели.");
+see("js-8-1",changed,"Auch bei null Millisekunden wartet B, bis der laufende Code fertig ist.","Even at zero milliseconds B waits for the current code to finish.","حتى مع تأخير صفري تنتظر B انتهاء الشيفرة الحالية.","Даже с нулевой задержкой B ждёт завершения текущего кода.");
+see("js-8-2",changed,"Die Eingabe bleibt 4. Die übergebene Funktion verdoppelt sie.","The input stays 4. The new callback doubles it.","تبقى القيمة 4 وتضاعفها الدالة الجديدة.","На входе всё ещё 4, но новая функция удваивает её.");
+see("js-8-3",changed,"Die Ablehnung erreicht catch.","The rejection reaches catch.","يصل الرفض إلى catch.","Отклонение попадает в catch.");
+see("js-master-1",changed,"Hier folgt die Microtask M auf S und läuft vor dem Timer T.","Here microtask M follows S and runs before timer T.","تأتي المهمّة المصغّرة M بعد S وقبل المؤقّت T.","Микрозадача M идёт после S и перед таймером T.");
+
+const graph=(suffix,...labels)=>see("matheanfassen-"+suffix,...labels);
+graph("0-2",changed,"Bei x = 0 verschwindet der Anteil mx. Die Höhe bleibt 1.","At x = 0 the mx term vanishes. The height stays 1.","عند x = 0 يختفي الحدّ mx ويبقى الارتفاع 1.","При x = 0 слагаемое mx исчезает. Высота равна 1.");
+graph("0-3",changed,"Die Höhe ändert sich doppelt so stark wie x.","The vertical change is twice the horizontal change.","التغيّر الرأسي ضعف التغيّر الأفقي.","По вертикали изменение вдвое больше.");
+graph("0-4",changed,"Der Abschnitt b ist die Höhe auf der y-Achse.","The intercept b is the height on the y-axis.","يمثّل b الارتفاع عند محور y.","Число b задаёт высоту на оси y.");
+graph("0-5",changed,"Auch das Quadrat einer negativen Zahl ist positiv.","A negative number also has a positive square.","مربّع العدد السالب موجب أيضًا.","Квадрат отрицательного числа тоже положителен.");
+graph("1-2",n=>n<0&&n>-1,"Das Minus kippt die Parabel. Der kleine Betrag macht sie breiter.","The minus turns it down. A magnitude below one makes it wider.","تعكس الإشارة السالبة الاتجاه وتوسّعها القيمة المطلقة الأصغر من واحد.","Минус переворачивает параболу, а модуль меньше единицы расширяет.");
+graph("1-3",changed,"Hier liegt der Scheitel bei x = −b/2.","Here the vertex lies at x = −b/2.","هنا يقع الرأس عند x = −b/2.","Здесь вершина лежит при x = −b/2.");
+graph("1-4",n=>n===0,"Die Parabel berührt die Achse nur noch im Ursprung.","The parabola touches the axis only at the origin.","يمسّ المنحنى المحور عند الأصل فقط.","Парабола касается оси только в начале координат.");
+graph("1-5",n=>n===2,"Bei x = 2 wird die Klammer null. Übrig bleibt −1.","At x = 2 the bracket becomes zero, leaving −1.","عند x = 2 يساوي ما بين القوسين صفرًا فيبقى ‎−1.","При x = 2 в скобках ноль. Остаётся −1.");
+graph("2-1",n=>n===0,"Am tiefsten Punkt ist die Steigung null.","At the lowest point the slope is zero.","الميل صفر عند أدنى نقطة.","В нижней точке наклон равен нулю.");
+graph("2-2",n=>n===1,"Gleiche Höhe ergibt eine waagerechte Sekante.","Equal heights give a horizontal secant.","ينتج عن تساوي الارتفاعين قاطع أفقي.","При равных высотах секущая горизонтальна.");
+graph("2-3",n=>n<=.1,"Die Steigung 2 + h nähert sich 2, solange h gegen null geht.","The slope 2 + h approaches 2 as h approaches zero.","يقترب الميل 2 + h من 2 عندما تقترب h من الصفر.","При стремлении h к нулю наклон 2 + h стремится к 2.");
+graph("2-4",changed,"Grün zeigt x², Orange die zugehörige Steigung 2x.","Green shows x² and orange its slope 2x.","الأخضر يمثّل x² والبرتقالي ميله 2x.","Зелёный график показывает x², оранжевый — наклон 2x.");
+graph("2-5",changed,"Die alte Hochzahl wird zum Faktor. Der Exponent sinkt um eins.","The old exponent becomes a factor. The power drops by one.","يصبح الأسّ السابق معاملًا وينقص الأسّ واحدًا.","Старый показатель становится множителем, а степень уменьшается на один.");
+graph("3-2",n=>n===10,"Auch die Zinsen der Vorjahre bringen jetzt Zinsen.","Interest from earlier years earns interest too.","تحقّق فوائد الأعوام السابقة فوائد إضافية.","Проценты за прошлые годы тоже приносят проценты.");
+graph("3-3",n=>n>=2,"Beim Verdoppeln wächst auch der Zuwachs selbst.","With doubling, the increment itself grows.","عند المضاعفة يزداد مقدار الزيادة نفسه.","При удвоении растёт и сама прибавка.");
+graph("4-1",n=>n===360||n===720,"Nach 360° beginnt dieselbe Bewegung von vorn.","After 360° the same motion starts again.","تتكرّر الحركة نفسها بعد 360°.","Через 360° движение повторяется.");
+graph("4-2",changed,"Mehr Schwingungen passen in dieselbe Breite. Die Amplitude bleibt 2.","More cycles fit the same width. Amplitude stays 2.","تتّسع المسافة نفسها لدورات أكثر وتبقى السعة 2.","На той же ширине больше циклов. Амплитуда остаётся равной 2.");
+graph("4-3",n=>n===90,"Eine Vierteldrehung versetzt den Sinus genau auf den Cosinus.","A quarter turn shifts sine exactly onto cosine.","ربع دورة يجعل الجيب يطابق جيب التمام.","Сдвиг на четверть оборота совмещает синус с косинусом.");
+graph("5-1",n=>n===2,"Bei x = 2 treffen sich Gerade und x-Achse.","The line crosses the x-axis at x = 2.","يتقاطع المستقيم مع محور x عند 2.","Прямая пересекает ось x при x = 2.");
+graph("5-2",n=>n>0,"Jetzt liegt sogar der tiefste Punkt über der Achse.","Even the lowest point is now above the axis.","أصبحت أدنى نقطة فوق المحور.","Теперь даже нижняя точка выше оси.");
+graph("5-3",n=>n===1,"Am Schnittpunkt haben beide Funktionen den Wert 1.","At the intersection both functions equal 1.","عند التقاطع تساوي الدالّتان 1.","В точке пересечения обе функции равны 1.");
+graph("master-1",n=>n===3,"Nur 2ˣ liegt bei x = 0 auf Höhe 1.","Only 2ˣ has height 1 at x = 0.","فقط 2ˣ تساوي 1 عند x = 0.","Только 2ˣ при x = 0 даёт 1.");
+graph("master-2",changed,"Das Plus in der Klammer verschiebt den Tiefpunkt nach links.","The plus inside the brackets shifts the minimum left.","الجمع داخل القوسين ينقل أدنى نقطة يسارًا.","Плюс внутри скобок сдвигает минимум влево.");
+graph("master-3",n=>n===2,"Zwei Schritte nach rechts und vier nach oben ergeben Steigung 2.","Two steps right and four up give slope 2.","خطوتان يمينًا وأربع للأعلى تعطي ميلًا قدره 2.","Два шага вправо и четыре вверх дают наклон 2.");

@@ -102,3 +102,35 @@ jeweils verschiedene Ziele. Für 24 bestehende Kapitel wurden die praktischen
 Versuche überarbeitet. Bei 37 Leseeinstiegen ist ein mehrfach verwendetes
 Recheninstrument gekennzeichnet. Die Zahl der IDs wird nicht als Zahl
 eigenständiger Erkenntnisse ausgegeben.
+
+## Versuche im Lernuniversum
+
+Im Kurs „Daten und Ergebnisse prüfen“ beginnt jede der 24 Aufgaben mit einem
+Gegenstand oder einer konkreten Beobachtung. Beim Wasser verteilt der Regler
+eine feste Menge auf zwei Becher. Beim Dateivergleich lässt sich die Herkunft
+getrennt vom Inhalt prüfen. Zurücksetzen verwirft den Versuch. Erst die
+gesonderte Antwort kann den bisherigen Lernstand erweitern.
+
+An jeder geprüften Probe bleibt erkennbar, ob sie den Grenzwert erreicht
+oder ob die Messung fehlt. Dateikopien liegen bei ihrer ursprünglichen
+Messung. Beim Neustart im letzten Versuch wählt man zwischen zwei Versionen.
+Eine falsche Wahl zeigt einen Hinweis und lässt beide Versionen zum Vergleich
+stehen. Die Rücknahme ist ein eigener Schritt.
+
+In 108 vorhandenen Lesekapiteln öffnet sich ein kurzer Versuch. Der Regler
+einer Tangente verändert etwa den Berührpunkt, der einer Sekante den zweiten
+Punkt. Die weitere Übung und die Lesefassung sind getrennt erreichbar.
+Manche Folgeübungen verwenden dasselbe Rechenmodell. Für Quizfragen bleiben
+die Positionen der Antworten und die Schlüssel für gespeicherte Versuche
+erhalten. Tags in der Frage erscheinen als Text.
+
+Die 38 Übungsstationen mit Auswahlfragen verwenden 53 Vergleiche. Bei der
+zweiten Spiegelung kommt der Punkt zum Start zurück. Der erste Weg bleibt
+eingezeichnet. Die 13 anderen Stationen mit eigenen Werkstätten behalten ihre
+Rechenziele.
+
+Mit `node werkzeug/pruefe-lernszenen.mjs <Ausgabeordner>` prüft der
+Browserlauf den sichtbaren Arbeitsauftrag, die Änderung im Versuch, die
+bisherige Folgeaufgabe und das Wiederöffnen. Die Auswertung trennt aktuelle
+Einstiege, frühere Kennungen und Portalvarianten. Unterschiedliche Einstiege
+belegen allein weder unterschiedliche Lernziele noch Lernerfolg.

@@ -350,15 +350,13 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     refresh();showStep(projection?frontier:stepIndex,false);
     if (projection && !browse) {
       const labLang = de ? "de" : lang;
-      const taskForRound=round=>makeReadingTask(entry,blocks,values=>parts(values).textContent,labLang,round);
+      const taskForRound=round=>makeReadingTask(entry,blocks,values=>{
+        const text=parts(values);
+        for (const br of text.querySelectorAll("br")) br.replaceWith("\n");
+        return text.textContent;
+      },labLang,round);
       const firstTask=taskForRound(0);
       if (firstTask) {
-        if(firstTask.model?.shared)tools.append(el("small",{},word([
-          "Diese Übung kommt in mehreren Kapiteln vor. „Frei lesen“ führt direkt zum Thema.",
-          "This exercise appears in several chapters. Choose “Read freely” to explore the topic directly.",
-          "يظهر هذا التمرين في فصول متعددة. اختر «قراءة حرة» لاستكشاف الموضوع مباشرة.",
-          "Это упражнение встречается в нескольких главах. «Свободное чтение» открывает саму тему."
-        ],lang)));
         let lab,round=0;
         const showSource=()=>{
           if (transferHome) transferHome.append(transferControl);
@@ -412,4 +410,3 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
   }
   display();
 }
-

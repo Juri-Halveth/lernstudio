@@ -188,3 +188,97 @@ test("a longer source question reveals its complete situation in up to two sente
   start();assert.equal(shown(),"Was tust du?");
   assert.equal(host.querySelector(".reading-lab").dataset.checkpoint,"1");
 });
+
+test("each of the 108 chapter experiments changes its visible example in every language",async t=>{
+  const {library,earlierIds}=await import("./catalog/index.mjs");
+  const {openingScene,openingPrompt}=await import("./chapter-workshop.mjs");
+  const dom=new JSDOM("<main></main>");
+  t.after(()=>dom.window.close());
+  function el(tag,attrs,...children){
+    const node=dom.window.document.createElement(tag);
+    for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+    node.append(...children.flat().filter(x=>x!=null));
+    return node;
+  }
+  for(const lang of ["de","en","ar","ru"]){
+    const prompts=new Set();
+    for(const {id} of library){
+      const prompt=openingPrompt(id,lang);
+      if(!prompt)continue;
+      assert(!earlierIds.has(id) && prompt.trim() && !prompts.has(prompt),id);
+      prompts.add(prompt);
+      const root=openingScene(el,id,lang);
+      const control=root.querySelector("button,input");
+      assert.equal(control.getAttribute("aria-label"),prompt);
+      const sample=()=>root.querySelector(".chapter-scene").innerHTML+" "+root.querySelector("output").textContent;
+      const before=sample();
+      const change=value=>{
+        if(control.type==="button")control.click();
+        else {control.value=value;control.dispatchEvent(new dom.window.Event("input"));}
+      };
+      const original=control.value;
+      change(control.max===original?control.min:control.max);
+      assert.doesNotMatch(sample(),/NaN|undefined|Infinity/,id);
+      assert.notEqual(sample(),before,id);
+      if(control.type==="range"){
+        for(let i=Number(control.min);i<=Number(control.max)+1e-8 && !root.querySelector(".chapter-finding");i+=Number(control.step)){
+          change(+i.toFixed(5));
+        }
+      }
+      assert(root.querySelector(".chapter-finding")?.textContent.trim(),id+" · "+lang);
+      change(original);
+      assert.equal(sample(),before,id);
+      assert(!root.querySelector(".chapter-finding"),id);
+      assert(!root.querySelector("script,iframe,[onclick]"));
+    }
+    assert.equal(prompts.size,108);
+  }
+  const percent=openingScene(el,"matheanfassen-3-quiz","de");
+  percent.querySelector("button").click();
+  assert.match(percent.querySelector("output").textContent,/120 × 0.8 = 96/);
+});
+
+test("quiz operands survive as inert text with unchanged answer positions",async()=>{
+  const {readFile}=await import("node:fs/promises");
+  const {literalOutputs}=await import("./reading-outputs.mjs");
+  for(const track of ["html","python"]){
+    const {entries,words}=JSON.parse(await readFile(new URL("./reading/"+track+".json",import.meta.url)));
+    for(const lang of ["de","en","ar","ru"]){
+      for(const [id,blocks] of Object.entries(entries).filter(([id])=>id.endsWith("-quiz"))){
+        const copy=literalOutputs(id,blocks,words,lang);
+        assert.deepEqual(copy.map(b=>[b.correct,b.choices?.length]),blocks.map(b=>[b.correct,b.choices?.length]));
+        if(id==="html-0-quiz")assert.match(copy[0].question[0].literal,/<h1>/);
+        if(id==="html-2-quiz")assert.match(copy[0].question[0].literal,/<div>.*<section>/);
+        if(id==="html-6-quiz")assert.match(copy[3].question[0].literal,/<style>/);
+        if(id==="py-8-quiz")assert.match(copy[3].question[0].literal,/<Hund object/);
+      }
+    }
+  }
+});
+
+test("current chapter questions do not repeat verbatim in a second chapter or review",async()=>{
+  const {readFile}=await import("node:fs/promises");
+  const {library,earlierIds}=await import("./catalog/index.mjs");
+  const {readingEdition,translatedPart}=await import("./reader.mjs");
+  const packs=new Map();
+  async function readTrack(track){
+    if(!packs.has(track))packs.set(track,JSON.parse(await readFile(new URL("./reading/"+track+".json",import.meta.url))));
+    return packs.get(track);
+  }
+  for(const lang of ["de","en","ar","ru"]){
+    const first=new Map();
+    for(const entry of library){
+      if(earlierIds.has(entry.id))continue;
+      const {blocks,words}=await readingEdition(entry,{lang,readTrack});
+      for(const block of blocks){
+        if(!block.question)continue;
+        const text=block.question.map(p=>typeof p==="number"?
+          translatedPart(words[p],lang,entry.id)||words[p][0] : p.code??p.literal??p)
+          .join(" ").normalize("NFC").replace(/\s+/gu," ").trim();
+        assert(text && !first.has(text),lang+" · "+entry.id+" / "+first.get(text));
+        first.set(text,entry.id);
+      }
+    }
+    assert(first.size>1200);
+  }
+});

@@ -130,3 +130,45 @@
 .reader .read-freedom {display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:center;margin:.45rem 0 1rem}
 .read-freedom a {display:inline-flex;align-items:center;min-height:40px;color:var(--ink);font-weight:650;font-size:.92rem;text-decoration:underline;text-underline-offset:.2rem}
 .read-solution summary {cursor:pointer;padding-block:.85rem;font-weight:650}
+
+/* Each chapter presents a single object before its optional source exercise. */
+.chapter-study {
+  width:min(100%,32rem); min-width:0; justify-self:center; box-sizing:border-box;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.45rem;
+  padding:.65rem; background:#0b2230; border-radius:.9rem; color:#e7f9ff;
+}
+.chapter-scene {display:grid; place-items:center; min-height:5rem; grid-template-columns:minmax(0,1fr); font-size:1.04rem}
+.chapter-study .chapter-flip {
+  display:block; min-width:0; padding:.45rem; border:1px solid #7fd8cb; color:inherit;
+  font:inherit; border-radius:.65rem; background:#163847; cursor:pointer;
+}
+.chapter-study .chapter-flip:hover {background:#205064}
+.chapter-study :focus-visible {outline:3px solid #ffce7b;outline-offset:3px}
+.chapter-study input[type=range] {width:100%; min-width:0; accent-color:#85f1d4; height:44px; margin:0; cursor:pointer}
+.chapter-scene svg {display:block; width:100%; max-height:clamp(7.5rem,22svh,12rem);overflow:hidden}
+.chapter-study .chapter-scene code,.chapter-study .chapter-readout {
+  display:block; margin:0; padding:.25rem; max-width:100%; box-sizing:border-box;
+  font:600 clamp(.86rem,2.7vw,1.05rem)/1.4 ui-monospace,monospace;
+  color:#e7f9ff; background:none; text-align:left; overflow-wrap:anywhere; white-space:pre-wrap;
+}
+.chapter-study .chapter-readout {text-align:center; color:#ffd595}
+.chapter-study .chapter-finding {
+  display:block;margin-block-start:.4rem;color:#c5f8e9;white-space:normal;
+  font:500 1rem/1.35 var(--sans,system-ui);
+}
+.chapter-stack,.chapter-frame,.chapter-scale {display:grid;gap:.45rem;max-width:100%}
+.chapter-frame,.chapter-chip {border:1px solid #78a5b6;padding:.38rem .55rem;border-radius:.45rem;background:#0d2b3b}
+.chapter-row {display:flex;align-items:center;justify-content:center;gap:.65rem;max-width:100%;flex-wrap:wrap}
+.chapter-scale,.chapter-strip {display:block;width:94%;margin-inline:auto}
+.chapter-mid {display:block;margin:auto;width:min-content}
+.chapter-strip {height:1rem;background:#2c5361;border-radius:.3rem;overflow:hidden;margin-block:.4rem}
+.chapter-strip>span {display:block;height:100%}
+.chapter-hundred {display:grid;grid-template-columns:repeat(10,1fr);width:min(10rem,100%);gap:.12rem}
+.chapter-hundred span {aspect-ratio:1;background:#2b5869;border-radius:.15rem}
+.chapter-hundred .on,.chapter-cells .is-hot {background:#8ff0d4;color:#082330;font-weight:800}
+.chapter-cells {display:grid;gap:.18rem;width:100%;font-variant-numeric:tabular-nums}
+.chapter-cells span {text-align:center;background:#214555;min-width:0;overflow-wrap:anywhere;padding-block:.16rem;border-radius:.23rem}
+.chapter-scene :is(.bulb,.chapter-symbol) {font-size:3.25rem;line-height:1.2}
+.reading-lab-moment:has(.chapter-study) {justify-items:center}
+.reading-lab-moment .chapter-study + .reading-lab-start {background:transparent;color:#bcf5de;min-height:44px;border:0;text-decoration:underline;text-underline-offset:.2rem}
+.reading-lab h2.reading-lab-listing {white-space:pre-wrap;overflow-wrap:anywhere;font-size:clamp(1rem,2vw,1.3rem)}

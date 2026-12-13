@@ -87,11 +87,15 @@ function extract(lesson,dict,words){
     }
   }
   function paragraph(html){const runs=parts(html);if(runs.length)result.push({text:runs});}
-  function quiz(q,a,correct,why){
+  function quiz(q,a,correct,why,plain=false){
     if(!q||!Array.isArray(a)||!Number.isInteger(correct)||correct<0||correct>=a.length)return;
     const choices=a.map(x=>typeof x==="string"?[phrase(x)].filter(i=>i!==null):[]);
     if(choices.some(c=>!c.length))return;
-    result.push({question:parts(q),choices,correct,explanation:parts(why)});
+    // Standalone quiz text can literally ask about <title> or <h1>.
+    // Only the authored HTML in a teaching beat goes through the template.
+    const runs=value=>plain && typeof value==="string" && /<[a-z!/][^>]*>/i.test(value)
+      ? [phrase(value)] : parts(value);
+    result.push({question:runs(q),choices,correct,explanation:runs(why)});
   }
   function code(s){if(typeof s==="string"&&s.trim())result.push({sample:s});}
   // The curricular beat order is authoritative. Theory and task fields can mirror those beats.
@@ -109,7 +113,7 @@ function extract(lesson,dict,words){
   }
   if(!result.length)paragraph(lesson.theory);
   if(lesson.task){paragraph(lesson.task.prompt);code(lesson.task.starter);}
-  for(const q of lesson.questions||[])quiz(q.q,q.options,q.answer,q.why);
+  for(const q of lesson.questions||[])quiz(q.q,q.options,q.answer,q.why,true);
   if(!result.length)throw Error("No lesson contents: "+lesson.id);
   return result;
 }

@@ -55,3 +55,48 @@ test("Model probes reuse the geometry, percentage and scale behavior of the orig
   assert.equal(at("botany-1",0)[1],at("botany-1",2)[1]);
   assert.equal(at("botany-3",2)[1],"50 µm");
 });
+
+test("each comparison has a visible change and targeted trials can't skip the required observation",async t=>{
+  const {JSDOM}=await import("jsdom");
+  const {gameWorkbench}=await import("./game-experiment.mjs");
+  const dom=new JSDOM("<main></main>");
+  t.after(()=>dom.window.close());
+  function el(tag,attrs,...children){
+    const node=dom.window.document.createElement(tag);
+    for(const [k,v] of Object.entries(attrs)){
+      if (k==="click")node.addEventListener("click",v);
+      else node.setAttribute(k,v);
+    }
+    node.append(...children.flat().filter(c=>c!=null));
+    return node;
+  }
+  for(const [questionId,{id,q}] of byId){
+    const {max,target}=gameExperiment(id,q,"de");
+    let ready=false;
+    const bench=gameWorkbench({id},q,"de",el,{onMove:(_,reached)=>{ready=reached;}});
+    const slider=bench.querySelector("input");
+    const picture=()=>bench.querySelector(".case-picture").innerHTML;
+    const change=n=>{
+      if(!slider)return bench.querySelector('[data-sample="'+n+'"]').click();
+      slider.value=n;
+      slider.dispatchEvent(new dom.window.Event("input"));
+    };
+    const initial=picture();
+    if(["arrival-signal-order","optics-3"].includes(questionId)){
+      change(2);
+      assert.equal(picture(),initial);
+      assert(!ready);
+    }
+    if(target>1){
+      change(1);
+      assert(!ready,questionId);
+    }
+    change(target??max);
+    assert(ready,questionId);
+    assert.notEqual(picture(),initial,questionId);
+    // Number('4 m') deliberately shows NaN as text. SVG coordinates must stay finite.
+    for (const shape of bench.querySelectorAll("svg *"))
+      for (const attr of shape.attributes) assert.doesNotMatch(attr.value,/NaN|undefined|Infinity/,questionId);
+    if(questionId==="lab-big-bang-01")assert.match(bench.querySelector("output").textContent,/NaN/);
+  }
+});

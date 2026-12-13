@@ -12,23 +12,63 @@ const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
 const {staged,landed,checkFutureAbsent,watchDepartures,flightCount,checkNext} = require("./quest-journey-check.cjs");
 // Drive the visible instruments with the operations in each transfer prompt.
-const repeat=(part,count)=>Array(count).fill(part);
+const explorations={
+  "stage-01-a":["print"], "stage-01-b":["token-0","token-2","token-1"],
+  "stage-02-a":["add"], "stage-02-b":[2],
+  "stage-03-a":[2], "stage-03-b":[2500],
+  "stage-04-a":[2], "stage-04-b":[1,"units"],
+  "stage-05-a":["open","open","open"], "stage-05-b":["saveB","saveA","readA"],
+  "stage-06-a":["lower","upper"], "stage-06-b":["C"],
+  "stage-07-a":["1","2","3"], "stage-07-b":["Q"],
+  "stage-08-a":["read","tail","tail"], "stage-08-b":["run"],
+  "stage-09-a":["copy"], "stage-09-b":["cmp","author"],
+  "stage-10-a":["20|CLASS","21|CLASS"], "stage-10-b":["verify","approve"],
+  "stage-11-a":["update"], "stage-11-b":["write","abort","restart"],
+  "stage-12-a":["scan","size","scan"], "stage-12-b":["check","change","restart","restore"]
+};
 const experiments={
   "stage-01-b":["token-0","token-1","token-2","token-3"],
-  "stage-02-a":["remove","remove","remove","add"],
-  "stage-02-b":repeat("move",3),
-  "stage-03-a":repeat("deal",3),
-  "stage-03-b":[...repeat("a",7),...repeat("b",7)],
-  "stage-04-a":repeat("cut",3), "stage-04-b":["cut","cut","units"],
-  "stage-05-a":repeat("open",3), "stage-05-b":["saveA","saveB","readB"],
+  "stage-02-a":["remove","add"], "stage-02-b":[3],
+  "stage-03-a":[3], "stage-03-b":[3500],
+  "stage-04-a":[3], "stage-04-b":[2,"units"],
+  "stage-05-a":["open","open","open"], "stage-05-b":["saveA","saveB","readB"],
   "stage-06-a":["lower","upper"], "stage-06-b":["E"],
   "stage-07-a":["1","2","3"], "stage-07-b":["C"],
-  "stage-08-a":repeat("read",5), "stage-08-b":repeat("run",3),
+  "stage-08-a":["read"], "stage-08-b":["run","pipe-1"],
   "stage-09-a":["copy","measure"], "stage-09-b":["cmp","author"],
   "stage-10-a":["31|PUBLIC","31|CLASS"], "stage-10-b":["verify","name","approve"],
   "stage-11-a":["update","S"], "stage-11-b":["write","activate","restart","restore"],
-  "stage-12-a":repeat("scan",24), "stage-12-b":["check","control","change","restart","restore"]
+  "stage-12-a":[2], "stage-12-b":["check","control","change","restart","restore"]
 };
+async function useModel(bench,recipe){
+  for(const part of recipe){
+    if(part==="restart" && await bench.getAttribute("data-model")==="stage-12-b"){
+      const choose=bench.locator("button.obs-revision");
+      const feedback=bench.locator(".observation-model-output");
+      const prompt=await feedback.textContent();
+      assert.equal(await choose.count(),2);
+      await choose.first().click();
+      assert.notEqual(await feedback.textContent(),prompt,"A restart is not a rollback");
+      assert.equal(await choose.count(),2);
+      assert.equal(await bench.locator('.obs-record,[data-part="restore"]').count(),0);
+    }
+    if(typeof part==="number")await bench.locator(".obs-rail input").fill(String(part));
+    else await bench.locator('button[data-part="'+part+'"]').press("Enter");
+  }
+  switch(await bench.getAttribute("data-model")){
+    case "stage-07-a":
+      assert.deepEqual(await bench.locator(".obs-verdict").evaluateAll(nodes=>nodes.map(n=>n.dataset.verdict)),["NO","UNKNOWN","YES"]);
+      break;
+    case "stage-09-a":
+      assert.deepEqual(await bench.locator(".obs-copies").allTextContents(),recipe.includes("measure")?["PQR","U"]:["PQ"]);
+      break;
+    case "stage-12-b":
+      assert.equal(await bench.locator(".obs-revision[data-active]").getAttribute("data-version"),recipe.includes("control")?"v7":"v1");
+      assert.equal(await bench.locator(".obs-unknown").count(),Number(recipe.includes("control")));
+      assert.doesNotMatch(await bench.locator(".observation-model-output").textContent(),/YES · NO/);
+      break;
+  }
+}
 const root = new URL("../", import.meta.url);
 const temporary = await mkdtemp(join(tmpdir(), "halveth-course-browser-"));
 const server = spawn(process.execPath, ["werkzeug/serve.js"], {cwd:root,windowsHide:true,stdio:["ignore","pipe","inherit"]});
@@ -54,7 +94,7 @@ try {
       await page.goto(base + "?lang=" + lang + "#course/beobachtung");
       const room = page.locator('.quest-room[data-track="beobachtung"]');
       const panel = room.locator(".quest-console"), heading = panel.locator("h1");
-      const action = panel.locator(".quest-primary");
+      const action = panel.locator(":scope > .quest-primary");
       const titles = lessons.map(lesson=>courseText(lesson.id,lang));
       const stages = getJourneyStages("beobachtung",lang);
       const stageIds = COURSE_STAGES.flatMap(chapter =>
@@ -77,10 +117,19 @@ try {
         const initial=await snapshot();
         const reset=bench.locator(".observation-model-reset");
         assert.equal(await reset.isDisabled(),true,lesson.id);
-        const first=bench.locator("button[data-part]:not(:disabled)").first();
+        const first=bench.locator("button[data-part]:not(:disabled), .obs-rail input").first();
         await first.focus();
-        await page.keyboard.press("Enter");
+        await page.keyboard.press(await first.evaluate(el=>el.matches("input")?"ArrowRight":"Enter"));
         assert.equal(await reset.isEnabled(),true,lesson.id);
+        assert.equal(await bench.evaluate(node=>{
+          const button=node.querySelector(".observation-model-reset");
+          const box=button.getBoundingClientRect();
+          return box.width>=44 && box.height>=44 && [...node.querySelectorAll("button,input")].every(part=>{
+            if(part===button || !part.getClientRects().length)return true;
+            const rect=part.getBoundingClientRect();
+            return rect.top>=box.bottom || rect.bottom<=box.top || rect.left>=box.right || rect.right<=box.left;
+          });
+        }),true,lesson.id+" reset overlaps "+lang);
         assert.notDeepEqual(await snapshot(),initial,lesson.id);
         assert.equal(await bench.evaluate(node => node.scrollWidth<=node.clientWidth+1),true,lesson.id+" layout "+lang);
         if(process.env.QUEST_MODEL_SCREENSHOTS && lesson.id==="stage-03-b" && await room.getAttribute("data-view")==="2") {
@@ -101,16 +150,22 @@ try {
         assert.equal(await room.getAttribute("data-view"),"0");
         assert.equal(await heading.textContent(),courseText(lesson.id,lang));
         await checkFutureAbsent(room,titles.slice(lessons.indexOf(lesson)+1));
-        assert.equal(await panel.locator("input").count(),0);
+        assert.equal(await panel.locator("input:not([type=range])").count(),0);
         await expectCheckpoint(0);
         assert.equal(await action.isDisabled(),true,lesson.id);
         await manipulate(lesson);
+        assert.equal(await action.isVisible(),false,"Reset must revoke the observation");
+        assert.equal(await action.isDisabled(),true,lesson.id);
+        const workspace=panel.locator(".observation-bench");
+        await useModel(workspace,explorations[lesson.id]);
         assert.equal(await action.isEnabled(),true,lesson.id);
         await action.click();
         await expectCheckpoint(1);
         assert.equal(await room.getAttribute("data-view"),"1");
         assert.equal(await room.locator('.quest-station-link[data-station="2"]').count(),0);
         assert.equal(await panel.locator("samp").count(),0);
+        assert.equal(await panel.locator(".quest-scene").isVisible(),false);
+        await panel.locator(".observation-source > summary").click();
         assert.equal(await panel.locator(".quest-scene").textContent(),lesson.operation);
         assert.equal(await panel.getByLabel(lesson.prediction[lang],{exact:true}).isVisible(),true);
         await panel.locator(".quest-editor").fill("A");
@@ -118,7 +173,7 @@ try {
         assert.equal(await room.getAttribute("data-view"),"1");
         await expectCheckpoint(1);
         assert.equal(await panel.locator("samp").textContent(),lesson.output);
-        assert.equal(await panel.locator(".quest-editor").count(),0);
+        assert.equal(await panel.locator(".quest-editor").inputValue(),"A");
         await action.click();
         await expectCheckpoint(2);
         assert.equal(await panel.locator("samp").count(),0);
@@ -155,7 +210,7 @@ try {
         const recipe=experiments[lesson.id];
         if(recipe) {
           const bench=panel.locator(".observation-bench");
-          for(const part of recipe) await bench.locator('button[data-part="'+part+'"]').press("Enter");
+          await useModel(bench,recipe);
           await bench.locator(".obs-record").click();
         } else {
           assert.equal(lesson.id,"stage-01-a");
@@ -180,7 +235,7 @@ try {
       await landed(room);
       assert.equal(await flightCount(page),0);
       if (lang==="de") {
-        await panel.locator(".observation-bench button[data-part]:not(:disabled)").first().click();
+        await useModel(panel.locator(".observation-bench"),explorations["stage-01-b"]);
         await action.click();
         await room.locator("details.quest-lesson-tools > summary").click();
         await room.getByRole("button",{name:"Gespeicherte Antworten ansehen",exact:true}).click();

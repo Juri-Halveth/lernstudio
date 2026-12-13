@@ -332,6 +332,11 @@ async function checkStationJourney(browser, campus) {
       assert.equal(await page.locator(".choices button").count(),0);
       await page.locator(".game-start").click();
       assert(await page.locator(".game-answer").isDisabled());
+      if(q.id==="arrival-signal-order"){
+        assert(await page.locator('[data-sample="2"]').isDisabled());
+        await page.locator('[data-sample="1"]').click();
+        assert(await page.locator(".game-answer").isDisabled());
+      }
       await page.locator(".game-adjust button").last().click();
       await page.locator(".game-answer").click();
       const buttons = page.locator(".choices button");
