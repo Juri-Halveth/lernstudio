@@ -49,3 +49,18 @@ No mainnet deployment, endorsement, token price or production audit is implied.
 
 The historical VERACHEL creator-persona files, Lumi-Pet artwork and private
 research archives are not part of the website or its source release.
+
+Planet lab
+----------
+Satellite.js 6.0.2 (MIT) from https://github.com/shashwatak/satellite-js
+The ES build and its full notice are shipped together in gratis-lernen/vendor/
+as satellite.mjs and satellite-LICENSE.txt. No CDN is used by this lab.
+
+Land mask derived from Natural Earth 1:110m, public domain.
+Basic orbital data courtesy of USSPACECOM via CelesTrak. The archived TLEs
+were provided in the V3 educational example, attributed there to Brahe and
+CelesTrak. These records are dated and do not give current spacecraft positions.
+Regional GloTEC subset derived from NOAA / NWS Space Weather Prediction Center
+model output. Interpolation and visualization are educational adaptations.
+No connection, approval or endorsement by the data providers is implied.
+Source and time details in SOURCES.md in the repository.

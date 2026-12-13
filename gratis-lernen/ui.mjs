@@ -1,3 +1,4 @@
+import { mountPlanet } from "./planet/lab.mjs";
 import { mountDiscovery, showArchive, atlasName, archiveName } from "./discoveries.mjs";
 import { topics, topicForWorkshop } from "./catalog/discoveries.mjs";
 import { lessons as catalogLessons, library, sources, readingSubjects, earlierStations, earlierIds } from "./catalog/index.mjs";
@@ -777,6 +778,8 @@ async function render(focus=false) {
   }
   if(inFlight) {
     mountFlightRoute(id==="station" ? sub : null);
+  } else if(view==="planet") {
+    disposeView=mountPlanet(main,{el,button,link,lang,id});
   } else if(view==="wissen") {
     disposeView=mountDiscovery(main,{el,button,link,lang,library,id});
   } else if(view==="archiv") {

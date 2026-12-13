@@ -15,6 +15,7 @@ Deutsch, English, العربية und Русский. Im Computerraum schreibst u
 **HALVETH authorship and participation:** Juri Janovski (Projekt HALVETH) claims the rights in original platform design, lesson selection and arrangement, original prose, models, diagrams and new code contributions. Evidence or teaching boundaries are not rights waivers. Historical ISC permissions remain effective; protected new HALVETH contributions require a written commercial license and participation agreement.
 
 - [Lernstudio öffnen](https://gratis-lernen.de/)
+- [Planetenlabor im Wissensatlas](https://gratis-lernen.de/#planet/orbit) · [Modelle und Quellen](SOURCES.md)
 - [Community](https://github.com/Juri-Halveth/lernstudio/discussions)
 - [EVE-Forschung](contracts/README.md)
 - [Öffentliche HALVETH-Forschungsbeispiele: Quellen und Entscheidungen](https://juri-halveth.github.io/halveth-forschungslabor/wissen/) — die früher verlinkte Archivnotiz wurde am 28.10.2026 als privat festgestellt; die öffentliche Übersicht ist keine Kopie davon.
@@ -36,6 +37,28 @@ npm run build
 ```
 
 Der Build erzeugt `dist/` und `website/` aus einer expliziten Dateiliste. `curriculum.js` ist die Quelle für Inhalte und automatisch abgeleitete Mengenangaben. Neue Zahlenstellen gehören in `werkzeug/zahlen-aktualisieren.js`.
+
+## Planetenlabor
+
+![Eine prognostizierte ISS-Bahn über dem drehbaren Voxelglobus mit Höhe, Elevation und Bahngeschwindigkeit](docs/planet-lab.png)
+
+Im [Wissensatlas](https://gratis-lernen.de/#wissen) führt **Planetenlabor** zu drei Versuchen. Drehe die Erde mit den Pfeiltasten oder per Finger. Der blaue Punkt am Satellitensymbol ist die berechnete Projektion. Das Symbol wird für bessere Sicht versetzt.
+
+1. **Umlaufbahn** zeigt eine datierte SGP4-Prognose. Vergleiche Kepler, verschiebe die Zeit und verstelle den Scanner.
+2. **Funk** benutzt einen eigenen Kreisbahnversuch. Starte mit 30 GHz und wähle Starkregen. Prüfe, wie sich beide Reserven verändern. Unter Antenne und Atmosphäre lässt sich ein regionaler NOAA-Zeitschnitt zuschalten.
+3. **Internet** übernimmt die Funkeinstellungen. Setze sie zurück, simuliere das 16-Byte-Paket und verschiebe den Kontaktbeginn hinter die Lebensdauer. Wechsle separat die DNS- und BGP-Einstellungen. Frankfurt ist ein dokumentierter Austauschpunkt. Der tatsächliche Weg zur Website bleibt offen.
+
+Im Checkout mit Node 24 und Git Bash genügen diese Befehle.
+
+```bash
+npm ci --ignore-scripts
+node --test gratis-lernen/planet.test.mjs
+npm start
+```
+
+Hänge an die ausgegebene lokale Adresse `/gratis-lernen/#planet/orbit` an. Das Labor lädt seine Rechenbibliothek und Beispieldaten lokal. Für die Offline-Ausgabe auf der Website zuerst im Profil die Offline-Kopie speichern und anschließend dieselbe Adresse offline öffnen. Das Exportjournal bleibt im aktuellen Browserprofil. Wer es aufbewahren will, lädt JSON oder NDJSON herunter. Der Hash schützt vor unbemerkten Abweichungen innerhalb einer erhaltenen Kette. Eine vollständige Neuschreibung oder Löschung erkennt er ohne externen Anker nicht.
+
+[Modellgrenzen, Katalogimport, Quellen und Reproduktion](SOURCES.md)
 
 ## Frühere Lernstudio-Ausgabe und Werkzeuge im Quellbestand
 
