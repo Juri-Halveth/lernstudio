@@ -30,7 +30,7 @@ export function lightLoss(radius,d){
 }
 const range=(key,title,start,min,max,step=1)=>({key,title,start,min,max,step});
 const toggled=(key,title,start=false)=>({key,title,start,toggle:true});
-const angle=range("angle",T("Winkel","Angle","الزاوية","Угол"),45,0,360);
+const angle=range("angle",T("Winkel","Angle","الزاوية","Угол"),0,0,360);
 
 const grid="#34505f",light="#e6f4f4",mint="#6de5ce",gold="#ffcb70",blue="#86bfff",paper="#0d2430";
 export function drawing(doc,label){
@@ -71,38 +71,79 @@ export function drawing(doc,label){
     line(x,y,a,b,color,5);
     for(const sign of [-1,1])line(a,b,a-15*Math.cos(angle+sign*.55),b-15*Math.sin(angle+sign*.55),color,5);
   }
-  return {svg,line,circle,rect,text,curve,arrow};
+  return {svg,paint,line,circle,rect,text,curve,arrow};
 }
 function axes(d,x,width,y,amp){
   for(const delta of [-amp,0,amp])d.line(x,y+delta,x+width,y+delta,delta?grid:"#708998");
   for(let i=0;i<=4;i++)d.line(x+width*i/4,y-amp,x+width*i/4,y+amp,grid,2,i%2?"5 6":"");
 }
 const clock=T("Drehwinkel","Rotation","الدوران","Поворот");
-export const instruments={
-  kreis:{
-    controls:[angle],play:"angle",
-    draw(d,{angle:a},l){
-      const [x,y]=point(a),cx=137,cy=143,r=105,u=cx+x*r,v=cy-y*r,w=298+390*a/360;
-      axes(d,298,390,cy,r);
-      d.circle(cx,cy,r,"none","#90a8b7",2.5);
-      d.line(cx-r-12,cy,cx+r+12,cy);d.line(cx,cy-r-12,cx,cy+r+12);
-      for(let i=0;i<12;i++){
-        const [dx,dy]=point(30*i);
-        d.circle(cx+r*dx,cy-r*dy,3,light);
+// The same geometry drives drawing and touch hit testing. The track is fixed
+// throughout a gesture. A second, explicit action opens the projection.
+export const orbit={cx:176,cy:176,r:128,start:365,width:440};
+export function turnAt(x,y,previous,trace){
+  const u=x-orbit.cx,v=orbit.cy-y;
+  if(Math.hypot(u,v)<orbit.r*.25)return previous;
+  let a=Math.round(Math.atan2(v,u)*360/tau);
+  if(!trace)return a>=86?90:Math.max(0,a);
+  if(a<0)a+=360;
+  if(previous>=340&&a<25)return 360;
+  if(previous<=20&&a>335)return 0;
+  if(a<4||a>356)return previous>180?360:0;
+  return a;
+}
+function drawTurn(d,{angle:a},l,trace=a>90){
+  const {cx,cy,r,start,width}=orbit;
+  const [x,y]=point(a),u=cx+x*r,v=cy-y*r,w=start+width*a/360;
+  d.svg.setAttribute("viewBox",trace?"0 0 846 352":"0 0 352 352");
+  const halo=(x,y,radius,color,opacity)=>{
+    d.paint("circle",{cx:x,cy:y,r:radius,fill:color,opacity});
+  };
+  if(trace){
+    d.line(start,cy,start+width,cy,"#597d89",1.5);
+    d.line(start,cy-r,start,cy+r,"#597d89",1.5);
+    for(let i=1;i<=4;i++)d.line(start+i*width/4,cy-5,start+i*width/4,cy+5,"#84aab5");
+    // Only the interval the learner has traversed is visible.
+    d.curve(start,width,t=>cy-r*Math.sin(t*tau),mint,4,a/360);
+    d.line(u,v,w,v,"#ffe1a3",2,"5 6");
+    d.circle(w,v,8,mint,paper,2);
+  }
+  halo(cx,cy,r,"#276c78",.09);
+  d.circle(cx,cy,r,"none","#79b9bf",1.8);
+  for(let i=0;i<12;i++){
+    const [dx,dy]=point(30*i);
+    if(i%3===0)d.line(cx+dx*(r-5),cy+dy*(r-5),cx+dx*(r+5),cy+dy*(r+5),"#a3d8d9",2);
+    else d.circle(cx+dx*(r-10),cy+dy*(r-10),1.7,"#76aeb6");
+  }
+  if(a>0){
+    d.paint("path",{d:"M "+(cx+r)+" "+cy+" A "+r+" "+r+" 0 0 0 "+(a>=180?cx-r:u)+" "+(a>=180?cy:v)
+      +(a>180?" A "+r+" "+r+" 0 0 0 "+u+" "+v:""),stroke:mint,"stroke-width":3,fill:"none"});
+    d.line(u,cy,u,v,mint,3);
+  }
+  if(trace||a>0)d.line(cx-r,cy,cx+r,cy,"#618b9a",1.3,"3 5");
+  d.line(cx,cy,u,v,"#e8c786",2);
+  d.circle(cx,cy,5,"#eefbf9",paper,2);
+  if(!trace&&a<90){
+    d.paint("circle",{cx,cy:cy-r,r:14,fill:"#0b2333",stroke:gold,"stroke-width":2,"stroke-dasharray":"4 3",class:"idea-target"});
+    if(a<45){
+      for(let deg=13;deg<=63;deg+=5){
+        const [dx,dy]=point(deg);
+        if(deg>a+9)halo(cx+r*dx,cy-r*dy,2.4,gold,.34+deg/100);
       }
-      d.curve(298,390,t=>cy-r*Math.sin(t*tau),"#466575",2.5);
-      d.curve(298,390,t=>cy-r*Math.sin(t*tau),mint,5,a/360);
-      d.line(u,v,w,v,gold,2.4,"6 6");
-      d.line(u,cy,u,v,mint,4);d.line(cx,cy,u,cy,blue,4);
-      d.line(cx,cy,u,v,gold,4);d.circle(cx,cy,5,light);
-      d.circle(u,v,10,gold,paper,3);d.circle(w,v,9,gold,paper,3);
-      d.text(137,289,a+"°",gold,26);
-      [0,90,180,270,360].forEach((value,i)=>d.text(298+97.5*i,288,value+"°",light,21));
-      return [["cos θ",n(x,3)],["sin θ",n(y,3)],[T("Drehung","Turn","دورة","Оборот")[l],n(a/360,3)]];
+      d.paint("path",{d:"M 228 49 L 217 54 L 222 65",fill:"none",stroke:gold,"stroke-linecap":"round","stroke-linejoin":"round","stroke-width":3});
     }
-  },
+  }
+  const size=trace?14:12;
+  for(const [scale,opacity] of [[2.55,.055],[1.73,.14]])halo(u,v,size*scale,gold,opacity);
+  d.paint("circle",{cx:u,cy:v,r:size,fill:"#ffbe57",stroke:"#ffe5a7","stroke-width":2,class:"idea-bead"});
+  halo(u-3,v-4,4,"#fff4c9",.81);
+  return [["cos θ",n(x,3)],["sin θ",n(y,3)],[T("Drehung","Turn","دورة","Оборот")[l],n(a/360,3)]];
+}
+export const instruments={
+  kreis:{controls:[angle],play:"angle",draw:drawTurn},
   rad:{
-    controls:[{...angle,title:clock,start:180},range("r",T("Radius (m)","Radius (m)","نصف القطر (m)","Радиус (м)"),1,1,3)],play:"angle",
+    drag:(x,y,{r})=>(x-89)*360/(tau*26*r),
+    controls:[{...angle,title:clock,start:0},range("r",T("Radius (m)","Radius (m)","نصف القطر (m)","Радиус (м)"),1,1,3)],play:"angle",
     draw(d,{angle:a,r},l){
       const rad=26*r,dist=rad*radians(a),x=89+dist,y=246-rad;
       d.line(16,246,700,246);d.line(89,246,x,246,gold,7);
@@ -160,7 +201,8 @@ export const instruments={
     }
   },
   transit:{
-    controls:[range("pos",T("Position (% R)","Position (% R)","الموضع (% R)","Положение (% R)"),-60,-150,150,5),
+    drag:x=>(x-165)/.9,
+    controls:[range("pos",T("Position (% R)","Position (% R)","الموضع (% R)","Положение (% R)"),-150,-150,150,5),
       range("size",T("Radius (% R)","Radius (% R)","نصف القطر (% R)","Радиус (% R)"),10,5,30)],play:"pos",
     draw(d,{pos,size},l){
       const r=size/100,x=342+(pos+150)*1.13;
@@ -178,6 +220,7 @@ export const instruments={
     }
   },
   bindung:{
+    drag:(x,y)=>Math.atan2(Math.abs(x-360),Math.max(0,256-y))*720/tau,
     controls:[range("angle",T("Bindungswinkel","Bond angle","زاوية الروابط","Угол связи"),180,60,180,.5)],
     draw(d,{angle:a},l){
       const [x,y]=point(a/2);
@@ -242,6 +285,7 @@ export const instruments={
     }
   },
   lernen:{
+    drag:x=>(x-40)/66,
     controls:[range("x",T("Testwert","Test value","قيمة الاختبار","Проверочное число"),3,1,9)],
     draw(d,{x},l){
       for(const [j,label] of ["A","B"].entries()){
@@ -263,6 +307,7 @@ export const instruments={
     }
   },
   denken:{
+    drag:x=>2*Math.abs(x-360)/53,
     controls:[range("width",T("Breite","Width","العرض","Ширина"),3,1,7),
       toggled("reverse",T("Umkehren","Reverse","اعكس","Обратить"))],
     draw(d,{width,reverse},l){

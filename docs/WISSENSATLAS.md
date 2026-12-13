@@ -9,6 +9,22 @@ Fragen an einem konkreten Gegenstand beantworten. Das langfristige Ziel von
 
 ## Vom Beobachten zum Erklären
 
+Die erste Ansicht zeigt einen kurzen Auftrag und genau einen Versuch.
+Auf dem Kreis lässt sich der Punkt mit Finger oder Maus bewegen. Ein Tipp
+auf den gestrichelten Ring genügt ebenfalls. Mit den Pfeiltasten bewegt
+man sich um ein Grad, mit Bild auf und Bild ab um 15 Grad. Pos1 und Ende
+springen zu den Grenzen des aktuellen Schritts. Bis zur Vierteldrehung
+bleibt die Kurve verborgen. Erst „Höhe aufzeichnen“ öffnet die Spur.
+Abspielen ist freiwillig und lässt sich jederzeit anhalten.
+
+Bei Versuchen mit mehreren Größen wechselt „Weiter“ die aktive Größe.
+Ein kurzer Hinweis im Bild hängt vom tatsächlichen Modellzustand ab.
+„Warum?“ öffnet die Erklärung. „Genauer hinschauen“ zeigt anschließend
+Formel und Quelle. Im Menü sind Fachwechsel, Vergleichswerte, eigene Frage,
+Anschlussversuche, Archiv und die gewohnte Navigation jederzeit zugänglich.
+Ein Themenwechsel verwirft den temporären Vergleich und die eigene Frage.
+Dieser Versuch schreibt weder Abschlüsse noch Notizen in ein Profil.
+
 Unter `#wissen/kreis` bleiben der Punkt und die Kurve durch dieselbe Höhe
 verbunden. Nach 360° fällt die Position mit dem Anfang zusammen. Die Spur
 behält trotzdem den Verlauf. Bei 30° und 150° reichen gleiche Höhen nicht,
