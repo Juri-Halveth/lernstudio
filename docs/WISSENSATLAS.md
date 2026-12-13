@@ -111,6 +111,12 @@ eine feste Menge auf zwei Becher. Beim Dateivergleich lässt sich die Herkunft
 getrennt vom Inhalt prüfen. Zurücksetzen verwirft den Versuch. Erst die
 gesonderte Antwort kann den bisherigen Lernstand erweitern.
 
+An jeder geprüften Probe bleibt erkennbar, ob sie den Grenzwert erreicht
+oder ob die Messung fehlt. Dateikopien liegen bei ihrer ursprünglichen
+Messung. Beim Neustart im letzten Versuch wählt man zwischen zwei Versionen.
+Eine falsche Wahl zeigt einen Hinweis und lässt beide Versionen zum Vergleich
+stehen. Die Rücknahme ist ein eigener Schritt.
+
 In 108 vorhandenen Lesekapiteln öffnet sich ein kurzer Versuch. Der Regler
 einer Tangente verändert etwa den Berührpunkt, der einer Sekante den zweiten
 Punkt. Die weitere Übung und die Lesefassung sind getrennt erreichbar.

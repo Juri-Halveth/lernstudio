@@ -41,6 +41,12 @@ const captions = {
   gate:["Grenze","Threshold","الحد","Порог"],
   sample:["Probe","Sample","عيّنة","Образец"],
   missing:["keine Messung","no reading","لا يوجد قياس","нет измерения"],
+  current:["Aktiv","Active","نشطة","Активна"],
+  chooseVersion:["Welche Version liest der Neustart? Wähle sie aus.","Which version will restart load? Select it.","أي نسخة تُقرأ عند إعادة التشغيل؟ اخترها.","Какую версию прочитает перезапуск? Выбери её."],
+  retryVersion:["Die ältere Version kommt erst bei der Rücknahme zurück. Wähle noch einmal.","The older version returns only after a rollback. Choose again.","لا ترجع النسخة السابقة إلا عند التراجع. اختر مجددًا.","Прежняя версия вернётся только при откате. Выбери ещё раз."],
+  YES:["Ja","Yes","نعم","Да"],
+  NO:["Nein","No","لا","Нет"],
+  UNKNOWN:["Offen","Unknown","غير معروف","Неизвестно"],
   test:["Prüfen","Check","افحص","Проверить"],
   scale:["Waage","Scale","ميزان","Весы"],
   bytes:["Zeichen einzeln lesen","Read characters one at a time","اقرأ المحارف واحدًا تلو الآخر","Читать символы по одному"],
@@ -144,7 +150,7 @@ export function observationModel({el,lang,lessonId,transfer=false,state={},onRec
     if(!transfer)onExplore?.(observationMade(lessonId,x));
     const target = focusKey && Array.from(host.querySelectorAll("button")).find(b => b.dataset.part === focusKey && !b.disabled);
     if (target) target.focus({preventScroll:true});
-    else if (focusKey) reset.focus({preventScroll:true});
+    else if (focusKey) (host.querySelector("button.obs-revision,.observation-model-controls button:enabled")??reset).focus({preventScroll:true});
   }
   reset.onclick = () => {
     for (const key of Object.keys(x)) delete x[key];
@@ -187,7 +193,7 @@ export function observationModel({el,lang,lessonId,transfer=false,state={},onRec
   }
   function vessel(label,value,max,options) {
     const water=el("span",{class:"obs-water"});water.style.height=(100*value/max)+"%";
-    object("vessel",label,el("span",{class:"obs-vessel-body"},water,el("b",{},fmt(value)+" mL")),options);
+    return object("vessel",label,el("span",{class:"obs-vessel-body"},water,el("b",{},fmt(value)+" mL")),options);
   }
   const set = (key,n) => () => {x[key]=n;};
   const line = str => { result.textContent=str; };
@@ -316,12 +322,16 @@ export function observationModel({el,lang,lessonId,transfer=false,state={},onRec
             x.open=i;
             x.samples=[...(x.samples??[]).filter(n=>n!==i),i];
           };
-          if (volume && value!==null) vessel(label,value,25,{id:ids[i],action:pick,selected:x.samples?.includes(i)});
-          else object("sample",label,value==null?t("missing"):fmt(value)+" "+unit,{id:ids[i],action:pick,selected:x.samples?.includes(i)});
+          const opts={id:ids[i],action:pick,selected:x.samples?.includes(i)};
+          const sample=volume && value!==null?vessel(label,value,25,opts):
+            object("sample",label,value==null?t("missing"):fmt(value)+" "+unit,opts);
+          if(x.samples?.includes(i)){
+            sample.append(el("span",{class:"obs-verdict",dir:"auto","data-verdict":verdict(value)},t(verdict(value))));
+          }
         });
         const val=values[x.open];
-        line(t("gate")+" "+(!volume&&transfer?"≤":"≥")+" "+fmt(limit)+" "+unit+
-          (x.open==null?"":"   ·   "+ids[x.open]+": "+verdict(val)));
+        line(t("gate")+" "+(!volume&&transfer?"≤":"≥")+" "+fmt(limit)+" "+unit);
+        if(x.open!=null)result.append(el("span",{class:"quest-sr-only"}," "+t("sample")+" "+ids[x.open]+" "+t(verdict(val))));
         if(volume&&x.samples?.length===values.length)record(x.samples.map(i=>verdict(values[i])).join(" "));
         if(!volume && x.open!=null) record(verdict(val)+" "+ids[x.open]);
         break;
@@ -355,10 +365,15 @@ export function observationModel({el,lang,lessonId,transfer=false,state={},onRec
       case "stage-09-a": {
         const files=transfer?[["P","S1"],["Q","S1"]]:[["P","S1"]];
         if(x.copy)files.push([transfer?"R":"Q","S1"]);if(x.measured)files.push(["U","S2"]);
-        files.forEach(([id,src])=>object("file",id,src));
+        // A copy joins an existing measurement. A new measurement starts its own group.
+        const origins=new Set(files.map(([,src])=>src));
+        for(const src of origins){
+          const copies=files.filter(([,id])=>id===src).map(([name])=>el("span",{class:"obs-document"},name));
+          object("origin",t("source")+" "+src,el("span",{class:"obs-copies"},...copies));
+        }
         act("copy",t("copy")+" · "+(transfer?"Q → R":"P → Q"),set("copy",true),x.copy);
         if(transfer)act("measure",t("measure")+" · U",set("measured",true),x.measured);
-        record(files.length+" "+new Set(files.map(([,source])=>source)).size);
+        if(x.copy&&x.measured)record(files.length+" "+origins.size);
         break;
       }
       case "stage-09-b": {
@@ -451,23 +466,42 @@ export function observationModel({el,lang,lessonId,transfer=false,state={},onRec
         const observations={[old]:transfer?20:22,[candidate]:transfer?null:18};
         const active=x.changed?candidate:old;
         const reading=value=>value===null?"UNKNOWN":value>=20?"YES":"NO";
-        object("file","HEAD",active);
-        object("sample",t("source"),observations[active]===null?t("missing"):fmt(observations[active])+" mL");
         const order=transfer?["check","control","change","restart","restore"]:["check","change","restart","restore"];
         const next=order[x.events?.length??0];
         const inspect=(key,value)=>{
           x.events=[...(x.events??[]),key];
           x.readings=[...(x.readings??[]),value];
         };
+        const choosing=next==="restart";
+        for(const [version,value] of Object.entries(observations)){
+          const current=version===active;
+          const label=(!choosing&&current?t("current")+" · ":"")+version;
+          // A missing measurement must never be shown as an empty vessel.
+          const level=el("span",{class:"obs-level"},value===null?t("missing"):fmt(value)+" mL");
+          if(value!==null)level.style.setProperty("--fill",(value/25*100)+"%");
+          else level.classList.add("obs-unknown");
+          const tile=object("revision",label,level,choosing?{
+            id:current?"restart":"restart-other",action:()=>{
+              if(current)inspect("restart",reading(value));
+              else x.retry=true;
+            }
+          }:{});
+          tile.dataset.version=version;
+          if(!choosing&&current)tile.dataset.active="true";
+        }
         const actions={
           check:[t("test"),()=>inspect("check",reading(observations[active]))],
           control:[t("control")+" · 19 mL",()=>inspect("control",reading(19))],
-          change:[t("update"),()=>{x.changed=true;inspect("change",reading(observations[candidate]));}],
-          restart:[t("restart"),()=>inspect("restart",reading(observations[active]))],
+          change:[t("update")+" · "+candidate,()=>{x.changed=true;inspect("change",reading(observations[candidate]));}],
           restore:[t("restore"),()=>{x.changed=false;inspect("restore",reading(observations[old]));}]
         };
-        if(next)act(next,...actions[next]);
-        if(x.readings)line(x.readings.join(" · "));
+        if(choosing)line(t(x.retry?"retryVersion":"chooseVersion"));
+        else {
+          if(next)act(next,...actions[next]);
+          const last=x.events?.at(-1);
+          const origin=last==="control"?t("control")+" · 19 mL":last==="restart"?t("restart")+" · "+active:active;
+          line((last?origin+" · ":"")+t("gate")+" ≥ 20 mL"+(last?" · "+t(x.readings.at(-1)):""));
+        }
         if(!next)record([...x.readings,active].join(" "));
         break;
       }

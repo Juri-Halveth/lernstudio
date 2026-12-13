@@ -42,8 +42,31 @@ const experiments={
 };
 async function useModel(bench,recipe){
   for(const part of recipe){
+    if(part==="restart" && await bench.getAttribute("data-model")==="stage-12-b"){
+      const choose=bench.locator("button.obs-revision");
+      const feedback=bench.locator(".observation-model-output");
+      const prompt=await feedback.textContent();
+      assert.equal(await choose.count(),2);
+      await choose.first().click();
+      assert.notEqual(await feedback.textContent(),prompt,"A restart is not a rollback");
+      assert.equal(await choose.count(),2);
+      assert.equal(await bench.locator('.obs-record,[data-part="restore"]').count(),0);
+    }
     if(typeof part==="number")await bench.locator(".obs-rail input").fill(String(part));
     else await bench.locator('button[data-part="'+part+'"]').press("Enter");
+  }
+  switch(await bench.getAttribute("data-model")){
+    case "stage-07-a":
+      assert.deepEqual(await bench.locator(".obs-verdict").evaluateAll(nodes=>nodes.map(n=>n.dataset.verdict)),["NO","UNKNOWN","YES"]);
+      break;
+    case "stage-09-a":
+      assert.deepEqual(await bench.locator(".obs-copies").allTextContents(),recipe.includes("measure")?["PQR","U"]:["PQ"]);
+      break;
+    case "stage-12-b":
+      assert.equal(await bench.locator(".obs-revision[data-active]").getAttribute("data-version"),recipe.includes("control")?"v7":"v1");
+      assert.equal(await bench.locator(".obs-unknown").count(),Number(recipe.includes("control")));
+      assert.doesNotMatch(await bench.locator(".observation-model-output").textContent(),/YES · NO/);
+      break;
   }
 }
 const root = new URL("../", import.meta.url);

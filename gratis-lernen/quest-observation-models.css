@@ -165,6 +165,26 @@ button.obs-token {width:36px;height:36px;font-weight:800;font-size:1.15rem}
 .obs-rail input {min-height:44px;min-width:0;width:100%;margin:0;accent-color:var(--obs-accent);cursor:pointer}
 .obs-rail input:focus-visible {outline:2px solid #ffdc7f;outline-offset:1px}
 .observation-model-board meter {height:1.45rem;width:min(17rem,85%)}
+.obs-verdict {font-size:.875rem;line-height:1.2;color:#fff4c4}
+.obs-verdict[data-verdict="YES"] {color:#bffae3}
+.obs-verdict[data-verdict="UNKNOWN"] {color:#e1dcff}
+.obs-origin {border-top:2px solid #99e4db;border-radius:.75rem;background:#061c2690;padding:.6rem}
+.obs-origin + .obs-origin {border-color:#ffce86}
+.obs-copies {display:flex;flex-wrap:wrap;justify-content:center;gap:.45rem}
+.obs-document {display:grid;place-items:center;min-width:2.1rem;height:2.7rem;color:#1c2330;background:#f7e6be;
+  clip-path:polygon(0 0,68% 0,100% 24%,100% 100%,0 100%)}
+.observation-bench .obs-revision {box-sizing:border-box;min-width:0;width:min(42%,10rem);
+  border:2px solid #536a74;padding:.6rem .25rem;border-radius:.95rem;text-align:center}
+.observation-bench .obs-revision[data-active],.observation-bench button.obs-revision {
+  border-color:#8ae8cf;background:#164150}
+.observation-bench button.obs-revision:hover {background:#205869}
+.obs-revision .obs-object-body {width:100%}
+.obs-level {display:grid;place-items:center;box-sizing:border-box;width:92%;min-height:5rem;
+  padding:.25rem;color:white;font-size:.95rem;text-shadow:0 1px 3px #001c29;overflow-wrap:anywhere;
+  background:linear-gradient(to bottom,transparent 19%,#ffd486 19% 21%,transparent 21%),
+    linear-gradient(to top,#286979 var(--fill),#091f2c var(--fill));border-radius:.5rem}
+.obs-level.obs-unknown {background:repeating-linear-gradient(130deg,#172e41 0 6px,#22384f 6px 12px);
+  outline:1px dashed #c3bdd5}
 @media (max-width:540px),(max-height:600px){
   .quest-room[data-track=beobachtung] .observation-bench {padding:52px .45rem .75rem;margin:.5rem auto}
   .quest-room[data-track=beobachtung] .observation-model-board {min-height:5.75rem;gap:.35rem}
