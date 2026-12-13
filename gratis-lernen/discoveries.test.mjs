@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { earlierIds, earlierStations, lessons, library } from "./catalog/index.mjs";
 import { discoveries, topics, topicForWorkshop } from "./catalog/discoveries.mjs";
-import { drawing, initialState, instruments, lightLoss, point, sampleGaps, series } from "./discovery-models.mjs";
+import { drawing, initialState, instruments, lightLoss, orbit, turnAt, point, sampleGaps, series } from "./discovery-models.mjs";
 import { mountDiscovery, showArchive } from "./discoveries.mjs";
 import { readingEdition } from "./reader.mjs";
 import { readingModel } from "./reading-models.mjs";
@@ -14,7 +14,8 @@ const langs=["de","en","ar","ru"];
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-9, a+" ≠ "+b);
 function page(){
   const dom=new JSDOM("<!doctype html><main></main>",{url:"https://example.test/",pretendToBeVisual:true});
-  const doc=dom.window.document;
+  const doc=dom.window.document,errors=[];
+  dom.window.addEventListener("error",event=>errors.push(event.message));
   const el=(name,attrs,...children)=>{
     const node=doc.createElement(name);
     for(const [attr,value] of Object.entries(attrs)){
@@ -24,7 +25,7 @@ function page(){
     node.append(...children.flat().filter(c=>c!=null));
     return node;
   };
-  return {doc,host:doc.querySelector("main"),el,library,
+  return {doc,errors,host:doc.querySelector("main"),el,library,
     button:(label,click,cls)=>el("button",{click,class:cls},label),
     link:(label,href,cls)=>el("a",{href,class:cls},label)};
 }
@@ -121,19 +122,33 @@ test("Every discovery is reachable, has a model and offers another question and 
       assert.ok(entry && !earlierIds.has(entry.id));
       for(const field of ["world","title","tryIt","idea","depth"])assert.ok(t[field][lang].trim());
       const dispose=mountDiscovery(host,{...ui,lang,id:t.id});
-      assert.equal(find("h1").textContent,t.title[lang]);
+      assert.ok(doc.title.startsWith(t.title[lang]));
+      assert.ok(find("h1").textContent.trim());
+      assert.equal(find("dialog").open,false);
+      assert.equal(find(".idea-bench").querySelectorAll("a,aside,textarea,p,details,select,.idea-readings,.idea-formula").length,0);
+      assert.equal(find(".idea-why").hidden,true);
+      assert.equal(find(".idea-next").hidden,true);
+      assert.equal(find(".idea-run:not([hidden])"),null);
+      assert.equal([...host.querySelectorAll(".idea-controls > *")].filter(e=>!e.hidden).length,t.id==="kreis"?0:1);
       assert.equal(find("svg").getAttribute("aria-label"),t.title[lang]);
       assert.equal(find(".idea-reading").hash,entry.url+"/frei");
       assert.equal(find(".idea-source a").protocol,"https:");
       const before=find(".idea-readings").textContent;
+      find(".idea-menu").click();
+      assert.equal(find("dialog").open,true);
+      find(".idea-nav .idea-item:nth-of-type(2)").click();
+      assert.equal(find(".idea-values").hidden,false);
       find(".idea-save").click();
+      find(".idea-close").click();
+      assert.equal(find("dialog").open,false);
       assert.ok(find(".idea-compare").textContent);
-      for(const input of host.querySelectorAll(".idea-controls input")){
+      for(const input of host.querySelectorAll(".idea-controls input,.idea-precision input")){
         assert.ok(input.getAttribute("aria-label"));
         for(const v of [input.min,input.max]){
           input.value=v;
           input.dispatchEvent(new doc.defaultView.Event("input"));
           assert.doesNotMatch(find(".idea-bench").innerHTML,/NaN|undefined|Infinity/);
+          assert.doesNotMatch(find(".idea-readings").textContent,/NaN|undefined|Infinity/);
         }
       }
       for(const button of host.querySelectorAll(".idea-switch")){
@@ -142,14 +157,69 @@ test("Every discovery is reachable, has a model and offers another question and 
         assert.notEqual(button.getAttribute("aria-pressed"),from);
       }
       if(t.id==="kreis")assert.ok(find(".idea-turn").textContent);
+      find(".idea-why").click();
+      assert.equal(find(".idea-guide").hidden,false);
+      find(".idea-depth").click();
+      assert.equal(find(".idea-guide").hidden,true);
+      assert.equal(find(".idea-formula").parentElement.hidden,false);
+      find(".idea-menu-back").click();
       find(".idea-reset").click();
       assert.equal(find(".idea-readings").textContent,before);
       assert.equal(find(".idea-compare").textContent,"");
-      find(".idea-run")?.click();
+      assert.equal(!!find(".idea-run"),!!instruments[t.id].play);
+      find(".idea-run:not([hidden])")?.click();
       dispose();
+      assert.equal(doc.body.classList.contains("in-discovery"),false);
       host.replaceChildren();
     }
     assert.equal(doc.defaultView.localStorage.length,0);
+    assert.deepEqual(ui.errors,[]);
+    doc.defaultView.close();
+  }
+});
+
+test("The circle responds to a tap or turn before any plot is visible",()=>{
+  const {cx,cy,r}=orbit;
+  assert.equal(turnAt(cx+r,cy,0,false),0);
+  assert.equal(turnAt(cx+r/2,cy-r/2,0,false),45);
+  assert.equal(turnAt(cx,cy-r,0,false),90);
+  assert.equal(turnAt(cx,cy,47,false),47);
+  assert.equal(turnAt(cx-r,cy,90,true),180);
+  assert.equal(turnAt(cx,cy+r,180,true),270);
+  assert.equal(turnAt(cx+r,cy,270,true),360);
+  assert.equal(turnAt(cx+r,cy,0,true),0);
+  for(const lang of langs){
+    const ui=page(),{host,doc}=ui;
+    const find=s=>host.querySelector(s);
+    const header=doc.createElement("header"),footer=doc.createElement("footer");
+    header.className="masthead";
+    doc.body.prepend(header);doc.body.append(footer);
+    const dispose=mountDiscovery(host,{...ui,lang});
+    assert.equal(find(".idea-site header"),header);
+    const handle=find('[role="slider"]');
+    const press=key=>handle.dispatchEvent(new doc.defaultView.KeyboardEvent("keydown",{key}));
+    assert.equal(handle.getAttribute("aria-valuenow"),"0");
+    assert.equal(find("polyline"),null);
+    press("PageUp");press("PageUp");
+    assert.equal(handle.getAttribute("aria-valuenow"),"30");
+    assert.ok(find(".idea-target"));
+    press("End");
+    assert.equal(handle.getAttribute("aria-valuenow"),"90");
+    assert.equal(find("polyline"),null);
+    assert.equal(find(".idea-next").hidden,false);
+    find(".idea-next").click();
+    const end=()=>find("polyline").getAttribute("points").split(" ").at(-1).split(",").map(Number);
+    assert.deepEqual(end(),[orbit.start+orbit.width/4,cy-r]);
+    press("End");
+    assert.deepEqual(end(),[orbit.start+orbit.width,cy]);
+    assert.equal(handle.getAttribute("aria-valuenow"),"360");
+    find(".idea-next").click();
+    assert.equal(find("polyline"),null);
+    find(".idea-menu").click();
+    dispose();
+    assert.equal(doc.body.firstElementChild,header);
+    assert.equal(doc.body.lastElementChild,footer);
+    assert.deepEqual(ui.errors,[]);
     doc.defaultView.close();
   }
 });
