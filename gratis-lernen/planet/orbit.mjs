@@ -309,6 +309,24 @@ export function records(text) {
     ? [JSON.parse(text)].flat().length
     : text.split(/\r?\n/).filter((x) => x.startsWith("1 ")).length;
   if (list.length !== count || list.length > 48) throw Error("duplicate or excess ID");
+  // Keep the orbital fields only. Other imported metadata is never part of a receipt.
+  for (const item of list)
+    if (item.omm) {
+      const keys = [
+        "EPOCH",
+        "NORAD_CAT_ID",
+        "MEAN_MOTION",
+        "ECCENTRICITY",
+        "INCLINATION",
+        "RA_OF_ASC_NODE",
+        "ARG_OF_PERICENTER",
+        "MEAN_ANOMALY",
+        "BSTAR",
+        "MEAN_MOTION_DOT",
+        "MEAN_MOTION_DDOT",
+      ];
+      item.omm = Object.fromEntries(keys.map((k) => [k, item.omm[k]]));
+    }
   return list;
 }
 export function station([lat, lon, h = 0]) {
@@ -346,6 +364,36 @@ export function ray(p, d) {
   const root = Math.sqrt(Math.max(0, delta));
   const t = [(-b - root) / a, (-b + root) / a].find((x) => x >= -1e-8);
   return t === undefined ? null : Math.max(0, t);
+}
+// Satellite scanner geometry. Look angles are relative to the Earth-centred nadir axis.
+export function footprint(s, target, tiltDeg = 0, halfAngleDeg = 3) {
+  if (
+    ![tiltDeg, halfAngleDeg].every(Number.isFinite) ||
+    halfAngleDeg <= 0 ||
+    halfAngleDeg >= 90 ||
+    Math.abs(tiltDeg) > 90
+  )
+    throw RangeError("FOV");
+  const centre = unit(sub(target, s)),
+    lateral = unit(cross(centre, Math.abs(centre[2]) > 0.99 ? [1, 0, 0] : [0, 0, 1]));
+  const axis = add(mul(centre, Math.cos(tiltDeg * DEG)), mul(lateral, Math.sin(tiltDeg * DEG)));
+  const u = unit(cross(axis, lateral)),
+    v = unit(cross(axis, u));
+  const rim = Array.from({ length: 73 }, (_, j) => {
+    const theta = j * 5 * DEG,
+      rimDir = add(mul(u, Math.cos(theta)), mul(v, Math.sin(theta)));
+    const d = unit(
+      add(mul(axis, Math.cos(halfAngleDeg * DEG)), mul(rimDir, Math.sin(halfAngleDeg * DEG))),
+    );
+    const t = ray(s, d);
+    return t === null ? null : add(s, mul(d, t));
+  });
+  return {
+    nadir: angle(mul(s, -1), axis),
+    error: angle(centre, axis),
+    rim,
+    inside: clear(s, target) && Math.abs(tiltDeg) <= halfAngleDeg,
+  };
 }
 export function clear(a, b) {
   const p = scale(a),

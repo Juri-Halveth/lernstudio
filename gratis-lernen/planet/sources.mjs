@@ -78,3 +78,21 @@ export function normalize(key, text) {
     avgMs: r.rcvd ? r.avg : null,
   };
 }
+
+// One pre-release observation of the project website, stripped of addresses.
+// These wall times do not identify a route or give segment propagation times.
+export const website = {
+  id: "web-20261213",
+  quality: "MEASURED",
+  observer: "test station",
+  family: 4,
+  start: "2026-12-13T18:29:18.218Z",
+  source: "https://gratis-lernen.de/gratis-lernen/release.json",
+  aMs: 2.592,
+  aaaa: "ENODATA",
+  status: 200,
+  headersMs: 108.893,
+  cache: "UNKNOWN",
+  echoMs: [32, 32],
+  route: "UNKNOWN",
+};

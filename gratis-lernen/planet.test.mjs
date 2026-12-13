@@ -316,3 +316,28 @@ test("real UDP payload confined to own loopback", { timeout: 3000 }, async () =>
     sock.close();
   }
 });
+import { footprint } from "./planet/orbit.mjs";
+import { bgpLesson } from "./planet/network.mjs";
+test("scanner footprint intersects WGS84 and separates aim from visibility", () => {
+  const g = station(RHINE),
+    s = swarm(120)[0],
+    f = footprint(s.pos, g.pos);
+  assert.ok(f.inside);
+  for (const p of f.rim) near(height(p), 0, 1e-6);
+  assert.equal(footprint(s.pos, g.pos, 8).inside, false);
+});
+test("policy can deliberately select longer AS paths and cannot establish a cable", () => {
+  assert.equal(bgpLesson(100).chosen.path.length, 2);
+  assert.equal(bgpLesson(120).chosen.path.length, 3);
+  assert.equal(bgpLesson(80, true).chosen.path.length, 3);
+  assert.equal(bgpLesson(120).physical, "UNKNOWN");
+});
+test("GP exports only orbit fields and an explicit time series", async () => {
+  const q = defaults();
+  q.record = records(JSON.stringify({ ...sample.gp[0], unexpected: "unused-metadata" }))[0];
+  const { result, input } = await inspect("orbit", q, orbitState(q), q.record.epoch);
+  assert.equal(JSON.stringify(input).includes("unused-metadata"), false);
+  assert.equal(result.series.length, 61);
+  assert.equal(result.series[1][0] - result.series[0][0], 20000);
+  near(result.series[30][1], result.look.el);
+});

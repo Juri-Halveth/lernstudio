@@ -12,11 +12,13 @@ import {
   swarm,
   dist,
   crossings,
+  footprint,
   MU,
   ARCHIVE,
 } from "./orbit.mjs";
 import { interpolate } from "./radio.mjs";
-import { demo, digest, resolve, route, transmit } from "./network.mjs";
+import { website } from "./sources.mjs";
+import { bgpLesson, demo, digest, resolve, route, transmit } from "./network.mjs";
 import { grids, sample } from "./earth.mjs";
 import { freshness } from "./sources.mjs";
 
@@ -29,6 +31,7 @@ export const defaults = () => ({
   source: "CelesTrak · ISS",
   rawHash: sample.sha256,
   dt: 1740,
+  scanner: 0,
   rain: 0,
   freq: 30,
   down: 20,
@@ -46,6 +49,8 @@ export const defaults = () => ({
   af: 4,
   physical: true,
   logical: true,
+  preference: 100,
+  withdraw: false,
   measured: true,
 });
 export function orbitState(q) {
@@ -77,6 +82,7 @@ export function orbitState(q) {
       satellite: s,
       ground: ground.pos,
       track,
+      scan: footprint(s.pos, ground.pos, q.scanner),
       swarm: circle ? swarm(q.dt) : [],
       visible: view.clear && view.el >= 0,
       mode: "orbit",
@@ -110,6 +116,7 @@ export function radioState(q) {
     r,
     tec,
     when,
+    bgp: bgpLesson(q.preference, q.withdraw),
     dns: resolve(q),
     scene: {
       ground: ground.pos,
@@ -117,6 +124,8 @@ export function radioState(q) {
       swarm: swarm(q.t),
       visible: g.views[0].clear && g.views[0].el >= 0,
       blocked: !up?.ok,
+      scan: footprint(g.sat.pos, ground.pos),
+      rain: q.rain,
       mode: "radio",
     },
   };
@@ -129,6 +138,7 @@ export async function inspect(mode, q, state, now, observation = null) {
     ? {
         model: q.model,
         seconds: q.dt,
+        scanner: q.scanner,
         station: RHINE,
         record: circle ? null : q.record,
         raw: circle ? null : q.rawHash,
@@ -139,7 +149,14 @@ export async function inspect(mode, q, state, now, observation = null) {
         grid: q.grid ? grids : null,
         gridTime: q.grid ? state.when : null,
         ttl: q.ttl,
-        observation,
+        observation: observation
+          ? { ...observation, freshness: freshness(observation.time, now, 3600000) }
+          : null,
+        website:
+          mode === "net" && q.measured
+            ? { ...website, freshness: freshness(Date.parse(website.start), now, 3600000) }
+            : null,
+        bgp: mode === "net" ? state.bgp : null,
         dns: state.dns,
       };
   const at = real ? q.record.epoch : q.grid && !orbit ? state.when : null;
@@ -160,17 +177,38 @@ export async function inspect(mode, q, state, now, observation = null) {
       route: orbit ? "UNKNOWN" : "SIMULATED",
       cable: "UNKNOWN",
       observed: observation?.quality ?? "UNKNOWN",
+      website: input.website ? "MEASURED" : "UNKNOWN",
+      bgp: input.bgp ? "SIMULATED" : "UNKNOWN",
+      dns: orbit ? "UNKNOWN" : "SIMULATED",
     },
     assumptions: orbit
       ? [q.model, "UTC ~ UT1", "WGS84", "window sampling + refinement"]
       : ["assumed RF hardware", "V3 fits", "DTN single-packet fixed contact", "no hardware access"],
   };
-  if (orbit)
+  if (orbit) {
+    const calc = circle ? (ms) => swarm(ms / 1000)[0] : propagator(q.record, q.model);
+    const start = Math.max(circle ? 0 : q.record.epoch, state.s.ms - 600000);
+    const series = Array.from({ length: 61 }, (_, i) => {
+      const ms = start + i * 20000,
+        sample = look(calc(ms), ground);
+      return [ms, sample.el, sample.range, sample.rate];
+    });
     return {
       meta,
       input,
-      result: { position: state.s, look: state.view, events: state.events, modelDifference: state.diff },
+      result: {
+        position: state.s,
+        look: state.view,
+        events: state.events,
+        modelDifference: state.diff,
+        scanner: state.scene.scan,
+        series,
+        columns: ["ms", "deg", "km", "km/s"],
+        stepMs: 20000,
+        coverage: "discrete",
+      },
     };
+  }
   const packet = await transmit(state.edges, "A", "B", {
     id: (await digest(input)).slice(0, 16),
     body: "0123456789ABCDEF",

@@ -255,9 +255,16 @@ export async function receipt(prior, input, result, meta) {
     seq: prior.length,
     previous: prior.at(-1)?.hash ?? null,
     ...context,
+    stateRef: { ...context },
     input,
     result,
-    links: (result.edges ?? []).map((e) => ({ ...context, ...e })),
+    links: (result.edges ?? []).map((e) => ({
+      ...context,
+      ...e,
+      source: context.source,
+      model: e.source,
+      dataFreshness: context.freshness,
+    })),
   };
   return { ...data, hash: await digest(data) };
 }
@@ -274,4 +281,26 @@ export async function verify(rows) {
       return false;
   }
   return true;
+}
+
+// Illustrative policies only, RFC 6996 private ASNs and RFC 5737 TEST-NET-1.
+export function bgpLesson(localPreference = 100, withdraw = false) {
+  if (![80, 100, 120].includes(localPreference) || typeof withdraw !== "boolean") throw Error("policy");
+  const offers = [
+    { path: [64513, 64516], preference: 100 },
+    { path: [64514, 64515, 64516], preference: localPreference },
+  ];
+  const available = withdraw ? offers.slice(1) : offers;
+  const [chosen] = available
+    .slice()
+    .sort((a, b) => b.preference - a.preference || a.path.length - b.path.length);
+  return {
+    quality: "SIMULATED",
+    prefix: "192.0.2.0/24",
+    observer: 64512,
+    offers,
+    withdraw,
+    chosen,
+    physical: "UNKNOWN",
+  };
 }

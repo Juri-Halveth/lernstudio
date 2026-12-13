@@ -179,6 +179,18 @@ async function check(browser, canonical) {
     assert.equal(await guide.textContent(),fs.readFileSync(path.join(tmp,"ath/quest/README.md"),"utf8"));
     await page.goto(offlineURL.replace("#home","#course/files"));
     await checkDownload(page.locator('a[download="leviathan-klasse.sh"]'),"ath/kursanfang/leviathan-klasse.sh");
+    await page.goto(offlineURL.replace("#home","#planet/orbit"));
+    await page.locator(".p-hud").filter({hasText:"PREDICTED"}).waitFor();
+    assert.match(await page.locator(".p-readout").innerText(),/CelesTrak/);
+    await page.locator('.p-nav [href="#planet/radio"]').click();
+    await page.locator('[data-field="rain"]').fill("50");
+    assert.equal(await page.locator(".p-badge.p-warn").count(),1);
+    await page.locator('.p-nav [href="#planet/net"]').click();
+    await page.locator(".p-evidence button").first().click();
+    await page.locator(".p-notes").filter({hasText:"EXPIRED"}).waitFor();
+    await page.locator('[data-field="rain"]').evaluate(el=>{el.value="0";el.dispatchEvent(new Event("input"));});
+    await page.locator(".p-evidence button").first().click();
+    await page.locator(".p-notes").filter({hasText:"DELIVERED"}).waitFor();
     await page.goto(offlineURL.replace("#home","#lab/inventar"));
     await page.locator('[data-inventory="amount"]').fill("3");
     await page.locator('[data-inventory="submit"]').click();
@@ -351,7 +363,7 @@ async function check(browser, canonical) {
     assert.deepEqual(walletErrors,[]);
     await walletPage.close();
     assert.deepEqual(errors,[]);
-    console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,bytes:first.assets.reduce((n,a)=>n+a[2],0),
+    console.log(JSON.stringify({layout:canonical?"domain":"pages",members:first.assets.length,planetOffline:true,bytes:first.assets.reduce((n,a)=>n+a[2],0),
       profileColorsChecked:6,savedPortraitAndPicture:true,
       freshConsent:true,offlineCourses:4,offlineNextLesson:"bash-list",offlineGame:true,offlineReader:true,offlineInventoryTransfer:true,offlineInventorySourceFiles:4,
       rejectedCorruption:true,corruptDownloads:corruptReads,laterEdition:true}));
