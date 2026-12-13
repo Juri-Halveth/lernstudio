@@ -217,6 +217,17 @@ async function checkReaders({lang,variant,base}) {
       row.kind=lab.dataset.kind;row.sourceIndex=Number(lab.dataset.sourceIndex);
       row.open=Boolean(host.querySelector(".reading-lab-active"));guard(row.open,"Workshop not on initial surface");
       guard(lab.dataset.checkpoint==="0","Reader must open at the first checkpoint");
+      row.opening=lab.querySelector("h2").textContent;
+      const study=lab.querySelector(".chapter-study");
+      if(study){
+        const view=()=>study.querySelector(".chapter-scene").innerHTML+" "+study.querySelector("output").textContent;
+        const before=view();
+        const control=study.querySelector("button,input");
+        if(control.type==="range")input(control,control.value===control.max?control.min:control.max);
+        else control.click();
+        guard(view()!==before && !done(),"Chapter experiment inert or awarded unearned credit");
+        row.chapterStudy=study.dataset.study;
+      }
       for(let intro=0;lab.dataset.checkpoint==="0" && intro<32;intro++) lab.querySelector(".reading-lab-start").click();
       guard(lab.dataset.checkpoint==="1","Original interaction not opened");
       row.prompt=lab.querySelector("h2").textContent;

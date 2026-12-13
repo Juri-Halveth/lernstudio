@@ -1,3 +1,4 @@
+import { openingPrompt, openingScene } from "./chapter-workshop.mjs";
 import { readingPractice } from "./catalog/praxis-lesen.mjs";
 import { readReadingAttempt } from "./workbench-records.mjs";
 import { readingModel, mountModelView, modelPrediction } from "./reading-models.mjs";
@@ -5,6 +6,8 @@ import { checkpointTrail, setCheckpoint, sentences } from "./lesson-checkpoints.
 import { replacementFor } from "./catalog/index.mjs";
 
 const copy = {
+  sharedPractice:["Weitere Übung aus mehreren Kapiteln","More practice shared across chapters","تمرين إضافي مشترك بين فصول","Общее упражнение нескольких глав"],
+  practiceMore:["Zur weiteren Übung","Further practice","تمرين إضافي","Ещё упражнение"],
   setting:["Einstellung prüfen","Check these settings","تحقّق من الإعدادات","Проверить настройки"],
   allowedNumbers:["{min} bis {max} in Schritten von {step}","{min} to {max} in steps of {step}","من {min} إلى {max} بخطوة {step}","От {min} до {max} с шагом {step}"],
   enterNumber:["Gib eine ganze Zahl im angegebenen Bereich und Schritt ein.","Enter a whole number using the range and step shown.","أدخل عددًا صحيحًا ضمن النطاق وبالخطوة الموضّحة.","Введи целое число в указанном диапазоне с указанным шагом."],
@@ -166,8 +169,12 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
   const labels=["look","act","effect","transfer"].map(w);
   const trail=checkpointTrail(el,lang,0,labels);
   const heading=el("h2",{tabindex:"-1",dir:"auto"});
-  const briefSource=task.why || practice?.why;
-  const request=sentences(task.prompt,lang);
+  const briefSource=task.contextIndex !== undefined && !task.lesson.startsWith("atelier-") ? task.why : task.prompt;
+  // Preserve multiline code as a unit. Splitting on line breaks can hide
+  // a changed assignment or separate the question from its expression.
+  const multiline=task.kind==="decision" && task.prompt.includes("\n");
+  if (multiline) heading.classList.add("reading-lab-listing");
+  const request=multiline ? [task.prompt] : sentences(task.prompt,lang);
   const scenePrompts=[];
   if (request.length>2) {
     // Preserve all of a longer source question. A learner reveals the situation
@@ -176,8 +183,10 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
   }
   const actionPrompt=request.join(" ");
   let situationIndex=0;
+  const opening=!round && openingPrompt(task.lesson,lang);
+  if (opening) scenePrompts.unshift(opening);
   const intro=task.kind==="output" ? w("observeCode") : task.kind==="markup" ? w("observeMarkup") :
-    task.kind==="plot" ? w("observeChart") : brief(briefSource || task.prompt,lang);
+    task.kind==="plot" ? w("observeChart") : multiline ? task.prompt : brief(briefSource || task.prompt,lang);
   const status=el("p",{class:"reading-lab-feedback",role:"status"});
   const advance=control(w("seeEffect"),()=>display(2),"button reading-lab-result-button");
   advance.disabled=true;
@@ -208,8 +217,9 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
     advance.disabled=kind==="retry";
     status.textContent=kind==="retry" ? w("retry") : kind==="correct" ? w("right") : kind==="recorded" ? w("self") : w("updated");
   }
-  const openAction=w(task.kind+"Start");
+  const openAction=w(opening ? (task.model?.shared ? "sharedPractice" : "practiceMore") : task.kind+"Start");
   const action=control(scenePrompts.length>1 ? w("continueBrief") : openAction,()=>{
+    if (opening && !situationIndex) approach.querySelector(".chapter-study")?.remove();
     if (situationIndex+1>=scenePrompts.length) {display(1);return;}
     situationIndex++;
     if (situationIndex+1===scenePrompts.length) action.textContent=openAction;
@@ -403,6 +413,7 @@ export function mountReadingLab(host,task,lang,{el,leave,profile,quizKey,accepte
     action.disabled=true;forecast.addEventListener("input",()=>{action.disabled=!forecast.value.trim();});
     bench.append(action);
   }
+  if (opening) approach.replaceChildren(openingScene(el,task.lesson,lang));
   approach.append(action);
   bench.append(status,advance);
   result.append(values,summary,control(w("apply"),()=>display(3),"button reading-lab-apply"));

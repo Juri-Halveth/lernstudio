@@ -1,3 +1,4 @@
+import { restoreQuizText } from "./quiz-literals.mjs";
 // Explanations can be translated. The exact output of the unchanged program cannot.
 // Use source text, not translated strings, to identify reviewed literal choices.
 const outputs = new Map([
@@ -38,6 +39,7 @@ const reason = {
 };
 
 export function literalOutputs(id,blocks,words,lang){
+  blocks=restoreQuizText(id,blocks,lang);
   const values=outputs.get(id);
   if(!values)return blocks;
   return blocks.map(block=>{
