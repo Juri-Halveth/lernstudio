@@ -20,7 +20,7 @@ module.exports = Object.freeze([
   "gratis-lernen/lesson-sound.mjs", "gratis-lernen/lesson-keys.wav", "gratis-lernen/lesson-wind.wav",
   "gratis-lernen/chapter-workshop.mjs", "gratis-lernen/chapter-graphs.mjs", "gratis-lernen/quiz-literals.mjs",
   "gratis-lernen/reading-lab.mjs", "gratis-lernen/reading-models.mjs", "gratis-lernen/game-experiment.mjs", "gratis-lernen/workshop-models.mjs",
-  "gratis-lernen/game-experiment.css", "gratis-lernen/game-cases.mjs",
+  "gratis-lernen/game-experiment.css", "gratis-lernen/game-cases.mjs", "gratis-lernen/game-diagram.mjs",
   "gratis-lernen/lesson-practice.mjs", "gratis-lernen/catalog/praxis-computer.mjs",
   "gratis-lernen/catalog/praxis-weitere.mjs", "gratis-lernen/catalog/praxis-lesen.mjs",
   "gratis-lernen/catalog/chapter-experiments.mjs",

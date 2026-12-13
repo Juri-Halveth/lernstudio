@@ -44,7 +44,7 @@ const cues = {
     ["Drei Halbierungen ergeben 2³ = 8 Schichten. Bei je 3 mm bleiben es zusammen 24 mm.", "Three halvings make 2³ = 8 layers. At 3 mm each the total stays 24 mm.", "ثلاث عمليات تنصيف تعطي 8 طبقات. سماكة كل منها 3 مم والمجموع 24 مم.", "После трёх делений пополам получаем 8 слоёв по 3 мм. Всего 24 мм."]
   ],
   "stage-04-b": [
-    ["Halbiere die Schicht. Wo steckt der halbe Millimeter? Wechsle zu µm.","Halve the layer. Switch to µm to find the missing half millimetre.","اقسم الطبقة نصفين. انتقل إلى µm لترى نصف المليمتر.","Раздели слой пополам. Найди половину миллиметра в µm."],
+    ["Halbiere die Schicht und wechsle zu µm. Wo steckt der halbe Millimeter?","Halve the layer. Switch to µm to find the missing half millimetre.","اقسم الطبقة نصفين. انتقل إلى µm لترى نصف المليمتر.","Раздели слой пополам. Найди половину миллиметра в µm."],
     ["Die ideale Hälfte ist 1,5 mm dick, die ganzzahlige Division in Bash liefert 1.", "The ideal half is 1.5 mm thick, while Bash integer division gives 1.", "السماكة المثالية 1.5 مم وتعطي القسمة الصحيحة في Bash العدد 1.", "Толщина половины равна 1,5 мм, а целочисленное деление в Bash даёт 1."],
     ["Halbiere zweimal. Lies die Dicke in µm ab.","Halve twice. Read the thickness in µm.","اقسم نصفين مرتين واقرأ السّمك بوحدة µm.","Раздели пополам дважды. Определи толщину в µm."],
     ["5 mm sind 5000 µm. Zweimal halbieren ergibt vier gleich dicke Schichten mit je 5000 ÷ 4 = 1250 µm.", "5 mm is 5000 µm. Two halvings give four equal layers of 5000 ÷ 4 = 1250 µm each.", "5 مم تساوي 5000 µm. التنصيف مرتين يعطي أربع طبقات متساوية، سماكة الواحدة ‎5000 ÷ 4 = 1250 µm‎.", "5 мм — это 5000 µm. Два деления пополам дают четыре слоя по 5000 ÷ 4 = 1250 µm каждый."]
