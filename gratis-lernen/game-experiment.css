@@ -37,44 +37,73 @@
 }
 .game-adjust button:disabled { opacity: .48; }
 .game-adjust :focus-visible { outline: 3px solid var(--violet); outline-offset: 3px; }
-.game-instrument {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  flex-wrap:wrap;
-  gap:.25rem;
-  color:#e7fff8;
-  background:#16363c;
-  border-radius:.5rem;
-  margin-block-end:.35rem;
-  min-height:2.7rem;
-  padding:.45rem;
-  box-sizing:border-box;
+/* Each station uses its own model. Shared controls and live readings. */
+.math-bench,.bench-preview {
+  box-sizing:border-box; width:100%; min-width:0; border-radius:1rem;
+  padding:clamp(.65rem,2vw,1.15rem); background:#103439; color:#f0fffa;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:.8rem;
 }
-.game-instrument i {
-  display:grid;
-  place-items:center;
-  min-width:1.55rem;
-  min-height:1.8rem;
-  padding-inline:.18rem;
-  border:1px solid #769999;
-  border-radius:.3rem;
-  font:700 .88rem/1.1 ui-monospace,monospace;
+.bench-preview { text-align:center; }
+.bench-preview samp,.bench-read { white-space:pre-wrap; overflow-wrap:anywhere; font:600 1rem/1.5 ui-monospace,monospace; }
+.math-bench .bench-task { font-weight:600; color:inherit; margin:0; line-height:1.4; }
+.bench-view:empty { display:none; }
+.bench-read,.bench-controls,.bench-footer,.bench-transfer { display:flex; flex-wrap:wrap; gap:.5rem; align-items:center; }
+.bench-read,.bench-footer { justify-content:space-between; }
+.bench-read { background:#08262c; border-radius:.6rem; padding:.65rem; }
+.bench-read span:last-child,.bench-state { color:#ffd481; }
+.bench-footer { font-size:.92rem; }
+.math-bench .bench-reset,.bench-transfer + .game-retry {
+  background:transparent; color:inherit; border:1px solid currentColor; padding:.45rem .75rem;
+  font:600 .92rem system-ui; border-radius:.6rem; min-height:44px; cursor:pointer;
 }
-.game-instrument .is-on { background:#90f3c6; color:#11312a; border-color:#caffdf; }
-.game-grid {
-  min-height:3.5rem;
-  background-color:#172e35;
-  background-image:linear-gradient(to bottom,transparent calc(100% - 1px),#527279 0),
-    linear-gradient(to right,transparent calc(100% - 1px),#527279 0),linear-gradient(to right,#64bbab,#90f3c6);
-  background-repeat:repeat,repeat,no-repeat;
-  background-size:100% calc(100% / var(--rows)),calc(100% / var(--columns)) 100%,100% var(--extent,0%);
+.math-bench .bench-reset { color:#cbede4; }
+.math-bench .bench-insight { margin:0; color:#e7fff5; line-height:1.45; }
+.bench-insight:empty { display:none; }
+.math-bench + .game-answer:disabled { background:transparent; color:var(--muted); box-shadow:none; border:1px dashed currentColor; }
+.solved .bench-state { color:#8ff6cc; font-weight:700; }
+.bench-controls button {
+  flex:1 0 auto; padding:.55rem; min-width:2.6rem; min-height:46px; font:700 1rem/1.2 system-ui;
+  color:#e7fffb; background:#20494f; border:1px solid #91bfc1; border-radius:.65rem; cursor:pointer;
 }
-.game-track { position:relative; min-height:1.8rem; background:linear-gradient(to right,#6bc9bc var(--extent,0%),#173337 0); }
-.game-track.with-cart { min-height:2.7rem; }
-.game-track.with-cart::after { content:"🚋"; position:absolute; font-size:1.45rem; inset-inline-start:clamp(0px,calc(var(--extent,0%) - .9rem),calc(100% - 2rem)); }
-.game-ring { position:relative; width:8.8rem; height:8.8rem; margin-inline:auto; border-radius:50%; }
-.game-ring i { position:absolute; transform:translate(-50%,-50%); min-width:1.35rem; min-height:1.35rem; border-radius:50%; font-size:.72rem; }
+.bench-controls button:hover { border-color:#ffdc91; }
+.bench-controls button[aria-pressed=true] { color:#0a2f31; background:#87ebc4; box-shadow:inset 0 -4px #40bd99; }
+.bench-controls label { display:grid; min-width:0; flex:1 1 11rem; color:#e2fff9; }
+.bench-controls input { height:44px; width:100%; margin:0; accent-color:#88edc6; cursor:pointer; }
+.math-bench :focus-visible { outline:3px solid #ffdc91; outline-offset:3px; }
+.bench-transfer { width:100%; }
+.bench-transfer input {
+  flex:1 1 8rem; min-width:0; max-width:100%; border:2px solid currentColor; border-radius:.65rem;
+  padding:.55rem .8rem; color:var(--ink); background:var(--paper); font:650 1.2rem system-ui;
+}
+.bench-transfer .feedback { flex-basis:100%; margin:0; }
+.garden-scene { display:flex; align-items:center; justify-content:center; gap:5%; }
+.garden-field {
+  position:relative; width:min(50%,12rem); aspect-ratio:1; border:1px solid #477969; border-radius:50%;
+  background:radial-gradient(ellipse,#487453,#285441 65%,#21483f);
+}
+.garden-plot {
+  box-sizing:border-box; position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  box-shadow:0 4px 0 #97683a,0 8px 14px #102e2899; border:3px solid #ffda8a;
+  background:repeating-linear-gradient(110deg,#83ca76 0 7px,#6fb463 7px 14px);
+}
+.garden-note { display:grid; text-align:start; gap:.2rem; font-variant-numeric:tabular-nums; }
+.garden-note strong { color:#ffd683; font-size:clamp(1.05rem,3vw,1.45rem); }
+.garden-note strong+span { margin-top:.4rem; }
+.measure-pair { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; }
+.measure-pair b { display:block; min-height:1.4em; color:#ffda8a; }
+.orbit-face { position:relative; margin:auto; width:min(12rem,100%); aspect-ratio:1; border:1px solid #84b5af; border-radius:50%; }
+.orbit-face span { position:absolute; transform:translate(-50%,-50%); display:grid; place-items:center; width:1.95rem; aspect-ratio:1; border-radius:50%; }
+.orbit-face .current,.route-map .used,.split-deck .left-set { background:#87ebc4; color:#08262c; }
+.orbit-face .goal { outline:2px dashed #ffd683; }
+.metric-lanes { display:grid; gap:.65rem; }
+.metric-lanes div { display:grid; gap:.3rem; }
+.metric-lanes span { display:block; background:#08262c; border-radius:2rem; }
+.metric-lanes i { display:block; height:.85rem; border-radius:2rem; background:#87ebc4; }
+.metric-lanes div:first-child i { background:#ffd683; }
+.route-map,.split-deck { display:flex; flex-wrap:wrap; gap:.35rem; justify-content:center; }
+.route-map span,.split-deck span { padding:.35rem; border:1px solid #88b8b2; border-radius:.45rem; white-space:pre; }
+.route-map span { font:600 1rem monospace; }
+.split-deck span { flex:1; text-align:center; }
 
 /* The reading workshops project the state of the current numerical model. */
 .rm-scene {

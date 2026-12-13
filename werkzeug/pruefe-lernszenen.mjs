@@ -110,6 +110,11 @@ function checkGameMaterial() {
     return {id:game.id,route:"#play/"+game.id,questions:ids.length,questionIds:ids,
       languages:Object.fromEntries(languages.map(lang=>{
         const material = game.questions.map(q=>{
+          if(game.workshop) {
+            const texts=[game.intro,game.task,game.insight,q.prompt,q.hint,q.explanation].map(t=>t[lang]);
+            assert(texts.every(t=>t?.trim()) && Number.isInteger(q.answer));
+            return [...texts,q.answer];
+          }
           const options = q.choices.map(choice=>choice[lang]);
           assert(q.prompt[lang]?.trim() && q.explanation[lang]?.trim() && Number.isInteger(q.correct));
           assert(options[q.correct]?.trim() && options.length>=2 && options.every(option=>option?.trim()));
@@ -266,7 +271,7 @@ async function checkReaders({lang,variant,base}) {
         selectAnswer(right);row.feedback=checkStatus("correct");
         const edition=variant==="portal"?"portal":lang==="ar" && !replacementFor(entry.id) &&
           (await bundle("arabic-archive.mjs")).arabicEditions[entry.id]?"arabic":"standard";
-        const key="quiz/"+entry.id+"-"+row.sourceIndex+(edition==="standard"?"":"-"+edition)+"-v1";
+        const key="quiz/"+entry.id+"-"+(original.quizSlot??row.sourceIndex)+(edition==="standard"?"":"-"+edition)+"-v1";
         const record = profile.getAttempt(key);
         guard(record?.answer===right && record.wrong.includes(wrong),"Both attempts missing from original reader");
         attemptKey=key;expectedAttempt=record;
@@ -383,6 +388,8 @@ async function checkGameRoutes({lang,base}) {
   const [{lessons},{arrival},{practical},{createProfile}]=await Promise.all(
     ["catalog/index.mjs","arrival.mjs","practical.mjs","profile.mjs"].map(bundle));
   const entries=[...lessons,arrival,...practical], rows=[];
+  const {workshopRequirements}=await bundle("workshop-models.mjs");
+  const actions={"area":[[0,5]],"binary":[0,1,3],"percent":[[0,25]],"interval":[[0,14],[1,12]],"rotation":[0,0,0,0],"distance":[2,3],"arrays":[1,3],"time":[[0,3]],"sets":[0,3,4],"paths":[0,0,0],"bytes":[1],"query":[[0,5]],"joker":[0,1,2]};
   const frame=()=>new Promise(resolve=>setTimeout(resolve,0));
   for(const entry of entries) {
     const row={id:entry.id,lang};
@@ -395,27 +402,49 @@ async function checkGameRoutes({lang,base}) {
       const setup=shell.querySelector(".game-scene-facts")?.textContent || "";
       shell.querySelector(".game-start").click();
       if(!shell.querySelector(".game-answer").disabled)throw Error("Answer already available before experimenting");
-      const workbench=shell.querySelector(".game-experiment");
-      const control=workbench.querySelector('input[type="range"]');
+      const workbench=shell.querySelector(".game-experiment,.math-bench");
       const output=workbench.querySelector("output");
       const initial=output.textContent;
-      control.value=control.max;
-      control.dispatchEvent(new Event("input",{bubbles:true}));
+      const slide=(control,value)=>{
+        control.value=value;
+        control.dispatchEvent(new Event("input",{bubbles:true}));
+      };
+      if(entry.workshop){
+        if(setup!==entry.intro[lang])throw Error("Missing experiment setup");
+        for(const step of actions[entry.id]){
+          if(Array.isArray(step))slide(workbench.querySelectorAll("input")[step[0]],step[1]);
+          else workbench.querySelectorAll(".bench-controls button")[step].click();
+        }
+      } else {
+        const control=workbench.querySelector('input[type="range"]');
+        slide(control,control.max);
+      }
+      if(entry.workshop && workbench.querySelector(".bench-insight").textContent!==entry.insight[lang])throw Error("Missing experiment explanation");
       row.interaction=initial!==output.textContent;
+      if(!row.interaction||shell.querySelector(".game-answer").disabled)throw Error("Experiment failed");
       shell.querySelector(".game-answer").click();
       const heading=shell?.querySelector("h1")?.textContent;
       const q=entry.questions.find(question=>question.id===shell.querySelector(".game-checkpoints").dataset.question);
-      if(q && [setup,heading].filter(Boolean).join(" ").replace(/\s+/gu," ")!==q.prompt[lang].trim().replace(/\s+/gu," "))throw Error("Setup and question lost part of the task");
+      if(q && [entry.workshop?"":setup,heading].filter(Boolean).join(" ").replace(/\s+/gu," ")!==q.prompt[lang].trim().replace(/\s+/gu," "))throw Error("Setup and question lost part of the task");
       if(!q)throw Error("Game question did not match routed edition");
       row.question=q.id;
-      const choices=shell.querySelectorAll(".choices button.choice");
-      choices[(q.correct+1)%choices.length].click();
-      if(!shell.querySelector(".choices .wrong")||!shell.querySelector(".feedback").textContent.trim()) throw Error("Missing retry response");
-      const settings={lessonRequirements:[{id:"game/"+entry.id,required:entry.questions.map(question=>question.id)}]};
+      function submit(correct){
+        if(entry.workshop){
+          const form=shell.querySelector(".bench-transfer");
+          form.querySelector("input").value=String(q.answer+(correct?0:1));
+          form.requestSubmit();
+        } else {
+          const choices=shell.querySelectorAll(".choices button.choice");
+          choices[correct?q.correct:(q.correct+1)%choices.length].click();
+        }
+      }
+      submit(false);
+      if(!shell.querySelector(".choices .wrong,.bench-transfer [aria-invalid=true]")||!shell.querySelector(".feedback").textContent.trim()) throw Error("Missing retry response");
+      const settings={lessonRequirements:[entry.workshop?workshopRequirements(entry):{id:"game/"+entry.id,required:entry.questions.map(question=>question.id)}]};
       const before=createProfile(settings);
       if(before.snapshot().completed.includes(q.id))throw Error("Marked after wrong answer");
       before.dispose();
-      shell.querySelectorAll(".choices button.choice")[q.correct].click();
+      submit(true);
       const reopened=createProfile(settings);
       row.reopenedMark=reopened.snapshot().completed.includes(q.id);
       reopened.dispose();
@@ -659,7 +688,7 @@ async function main() {
     "- "+primary.length+" Prüfungen der "+library.length+" Lese-IDs in vier Oberflächensprachen. "+(readings.length-primary.length)+" weitere Durchläufe öffnen die "+variants+" früheren Portalfassungen. In "+summary.readerCompletionsReopened+" von "+readings.length+" Fällen war der Abschluss über einen neu geöffneten Zugriff auf denselben Browserspeicher lesbar.",
     "- "+summary.replacementIDs+" Lese-IDs verwenden "+summary.replacementGroups+" gemeinsame defensive Ersatzinhalte. "+summary.primaryKindsByLanguage.de.model+" deutsche Leseeinstiege verwenden "+summary.distinctModelFamilies+" unterschiedliche Rechenmodelle. Beide Gruppen enthalten Wiederverwendung.",
     "- "+summary.coursePaths+" geführte Kurswege enthalten "+summary.courseSteps+" Aufgaben. "+summary.courseStepLanguageChecks+" positive und ebenso viele negative Eingaben wurden mit der Kursprüfung und Profilspeicherung verarbeitet. Die Reihenfolge blieb beim Wiederöffnen erhalten.",
-    "- "+summary.gameIDs+" Spielangebote mit "+summary.distinctGameQuestionIds+" unterschiedlichen Fragen-IDs. Für alle Fragen in vier Sprachen wurden Aufgabenwortlaut, Antwortschlüssel, Erklärung und die zwei Randzustände des Experiments geprüft. Bei "+summary.gamePathsWithChangedWorkbench+" von "+gameChecks.length+" routenbezogenen Browserläufen änderte sich die Anzeige nach Verstellen des Reglers. Pro Route und Sprache wurden eine falsche und eine richtige Antwort an der ersten Frage bedient und die gespeicherte Marke in einem frisch geöffneten Profil geprüft.",
+    "- "+summary.gameIDs+" Spielangebote mit "+summary.distinctGameQuestionIds+" unterschiedlichen Fragen-IDs. Die Materialprüfung erfasst Aufgabenwortlaut, Lösung und Erklärung in vier Sprachen. Bei Auswahlfragen prüft sie zusätzlich die beiden Randzustände des Experiments. Bei "+summary.gamePathsWithChangedWorkbench+" von "+gameChecks.length+" routenbezogenen Browserläufen änderte sich die Anzeige nach Bedienung des Experiments. Pro Route und Sprache wurden eine falsche und eine richtige Antwort an der ersten Frage bedient und die gespeicherte Marke in einem frisch geöffneten Profil geprüft.",
     "- Die zusätzlichen Browserpfade umfassen den regulären Einstieg in eine Leselektion, drei Labore, fünf Stationen des alten Bash-Kapitels, den Dateiaustausch und drei eingebettete Werkstätten. Je Sprache öffnet ein ungültiges Austauschpaket den Fehlerpfad. Die Messübungen und der Fragenbudgetversuch wurden bedient und wieder eingelesen. Im alten Bash-Kapitel bleibt die letzte Station als Lesezeichen erhalten.", "",
     "## Art der Handlung pro regulärer Lese-ID", "",
     "| Sprache | Quellenfrage | Berechnung | HTML-Vorschau | Ausgabe vorhersagen | Eigenbeobachtung | Diagramm | Deutscher Text in der Leseausgabe |",

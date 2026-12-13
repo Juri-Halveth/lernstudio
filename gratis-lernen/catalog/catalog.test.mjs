@@ -11,7 +11,7 @@ function checkText(t) {
     assert.doesNotMatch(t[l],/undefined|\{\w+\}/);
   }
 }
-test('all generated tasks are distinct, fully localised, and have one answer',()=>{
+test('all tasks are distinct, fully localised, and have one answer',()=>{
   const ids=new Set(), sourceIds=new Set(sources.map(s=>s.id));
   assert.equal(sourceIds.size,sources.length);
   for(const s of sources) checkText(s.title);
@@ -22,7 +22,17 @@ test('all generated tasks are distinct, fully localised, and have one answer',()
     const positions=new Set();
     for (const q of lesson.questions) {
       assert.ok(!ids.has(q.id));ids.add(q.id);
-      checkText(q.prompt);checkText(q.explanation);q.choices.forEach(checkText);
+      checkText(q.prompt);checkText(q.explanation);
+      if(lesson.workshop){
+        assert.equal(lesson.questions.length,1);
+        assert.equal(q.id,lesson.id+'-'+lesson.workshop);
+        assert.doesNotMatch(q.id,/-\d{3}$/);
+        assert.ok(Number.isInteger(q.answer));
+        assert.ok(!('choices' in q));
+        checkText(q.hint);checkText(lesson.task);checkText(lesson.insight);
+        continue;
+      }
+      q.choices.forEach(checkText);
       assert.ok(Number.isInteger(q.correct)&&q.correct>=0&&q.correct<q.choices.length);
       for(const l of langs) {
         assert.ok(!prompts[l].has(q.prompt[l]),'Duplicate prompt '+lesson.id+' '+l);
@@ -33,73 +43,25 @@ test('all generated tasks are distinct, fully localised, and have one answer',()
     }
     if(lesson.questions.length>1) assert.ok(positions.size>1);
   }
-  assert.equal(ids.size,1248+33+4);
+  assert.equal(ids.size,13+33+4);
 });
-test('a separate oracle solves every task, including endpoints, carries and shortest paths',()=>{
-  // Exhaust both values for each A and B family as all-on or not-all-on and
-  // weight each class by its multiplicity. For the smallest cases also
-  // enumerate all concrete Boolean assignments.
-  function joker(m,n) {
-    let total=0;
-    for(const aOn of [0,1]) for(const bOn of [0,1]) for(const t of [0,1]) {
-      if(!(t||aOn||bOn)) continue;
-      total+=(aOn?1:2**m-1)*(bOn?1:2**n-1);
-    }
-    if(m+n<=9) {
-      let brute=0;
-      for(let bits=0;bits<2**(m+n+1);bits++) {
-        let ok=true;
-        for(let i=0;i<m;i++) for(let j=0;j<n;j++)
-          if(!((bits>>i&1)||(bits>>(m+j)&1)||(bits>>(m+n)&1))) ok=false;
-        brute+=Number(ok);
-      }
-      assert.equal(total,brute);
-    }
-    return total;
-  }
-  for(const lesson of lessons.filter(l=>l.topic!=='research')) for(const q of lesson.questions) {
-    const p=q.params;let expected;
-    switch(lesson.id) {
-      case 'binary': expected=parseInt(p.bits,2);break;
-      case 'percent': expected=p.base*p.rate/100;break;
-      case 'area': expected=Array.from({length:p.h},()=>p.w).reduce((a,b)=>a+b);break;
-      case 'interval': {
-        const [a,b]=JSON.parse(p.early), [c,d]=JSON.parse(p.late), signs=new Set();
-        for(let x=a;x<=b;x++) for(let y=c;y<=d;y++) signs.add(y>x);
-        expected=signs.size===2?'Possible, undecided':signs.has(true)?'Forced':'Impossible';
-        break;
-      }
-      case 'rotation': {
-        expected=p.start;
-        for(let i=0;i<p.steps;i++) expected=expected+1===p.m?0:expected+1;
-        break;
-      }
-      case 'distance': expected=[...p.left].filter((c,i)=>c!==p.right[i]).length;break;
-      case 'arrays': expected=JSON.parse(p.items)[p.position];break;
-      case 'time': {
-        expected=0;
-        while(expected*p.speed<p.distance) expected++;
-        assert.equal(expected*p.speed,p.distance);
-        break;
-      }
-      case 'sets': {
-        const a=Array.from({length:p.a},(_,i)=>i);
-        const b=Array.from({length:p.b},(_,i)=>i+p.a-p.overlap);
-        expected=new Set([...a,...b]).size;break;
-      }
-      case 'paths': expected=[p.a+p.b,p.c+p.d].sort((a,b)=>a-b)[0];break;
-      case 'bytes': expected=Buffer.alloc(p.w*p.h*(p.format==='RGB8'?3:4)).byteLength;break;
-      case 'query': {
-        expected=0;
-        for(let size=p.count;size>1;size=Math.ceil(size/2)) expected++;
-        break;
-      }
-      case 'joker': expected=joker(p.m,p.n);break;
-      default: assert.fail('Missing answer oracle '+lesson.id);
-    }
-    assert.equal(q.choices[q.correct].en,String(expected),q.id);
+test('each workshop has its own goal and a separately computed transfer result',()=>{
+  const workshops=lessons.filter(lesson=>lesson.workshop);
+  const expected={
+    area:8*(24/2-8), binary:0b10010, percent:(90-60)/60*100, interval:23-26,
+    rotation:(1-28+36)%12, distance:(0b11001001^0b10101101).toString(2).replaceAll('0','').length,
+    arrays:[6,4,9,13,2].filter((_,i)=>i!==1)[2], time:90/5+7, sets:12+9-2*5,
+    paths:Math.min(2+8,6+2), bytes:120*100*(4-3), query:Math.ceil(Math.log2(17)),
+    joker:[0,1,2,3,4,5,6,7].filter(n=>(n&3)&&(n&5)).length
+  };
+  assert.deepEqual(Object.fromEntries(workshops.map(w=>[w.id,w.questions[0].answer])),expected);
+  assert.equal(new Set(workshops.map(w=>w.workshop)).size,13);
+  for(const lang of langs){
+    assert.equal(new Set(workshops.map(w=>w.task[lang])).size,13);
+    assert.equal(new Set(workshops.map(w=>w.questions[0].prompt[lang])).size,13);
   }
 });
+
 test('all declared research paths and both portal experiments open a playable local exercise',()=>{
   assert.equal(researchLessons.length,inventory.researchPaths+2);
   const resolved=new Set();
