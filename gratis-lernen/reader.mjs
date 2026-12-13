@@ -1,3 +1,4 @@
+import { literalOutputs } from "./reading-outputs.mjs";
 import { replacementFor } from "./catalog/index.mjs";
 import { mountPlot } from "./plot-desk.mjs";
 import { makeReadingTask, mountReadingLab } from "./reading-lab.mjs";
@@ -44,7 +45,7 @@ async function load(track){
   }
   return packs.get(track);
 }
-function translatedPart(term, lang, id) {
+export function translatedPart(term, lang, id) {
   return {de:term[0],en:term[1],ru:term[2],ar:arabicTextByLesson[id]?.[term[0]] ?? arabicText[term[0]]}[lang];
 }
 
@@ -58,7 +59,7 @@ export async function readingPreview(entry, lang) {
     return question ? {text:question,lang,caption:"sampleQuestion"} : {text:edition.intro,lang,caption:"samplePassage"};
   }
   const pack = await load(entry.track);
-  const blocks = pack.entries[entry.id] || [];
+  const blocks = literalOutputs(entry.id,pack.entries[entry.id] || [],pack.words,lang);
   const question = blocks.find(block => block.question)?.question;
   const parts = question || blocks.find(block => block.check?.length)?.check[0] || blocks.find(block => block.text?.length)?.text;
   if (!parts) return null;
@@ -68,7 +69,7 @@ export async function readingPreview(entry, lang) {
   return {lang:language,text,caption:question ? "sampleQuestion" : "samplePassage"};
 }
 // The reader and the station notebook use identical blocks, answer keys and source indices.
-export async function readingEdition(entry, {lang, original = false, arabic = lang === "ar", local = value => value[lang]}) {
+export async function readingEdition(entry, {lang, original = false, arabic = lang === "ar", local = value => value[lang], readTrack = load}) {
   const replacement = replacementFor(entry.id);
   const ar = arabic && !original && arabicEditions[entry.id];
   let blocks, words = [];
@@ -78,14 +79,15 @@ export async function readingEdition(entry, {lang, original = false, arabic = la
   }else if(ar){
     blocks=[{text:[{literal:ar.intro}]},...ar.sections.map(x=>x.text?{text:[{literal:x.text}]}:{question:[{literal:x.question}],choices:x.choices.map(c=>[{literal:c}]),correct:x.correct,explanation:[{literal:x.explanation}],quizSlot:x.quizSlot})];
     if(entry.track==="matheanfassen"){
-      const plots=(await load(entry.track)).entries[entry.id].filter(b=>b.plot);
+      const plots=(await readTrack(entry.track)).entries[entry.id].filter(b=>b.plot);
       blocks.push(...plots);
     }
   }else{
-    const data=await load(entry.track);
+    const data=await readTrack(entry.track);
     words=data.words;
     blocks=data.entries[entry.id+(original?"/portal":"")];
     if(!blocks?.length) throw Error("ENTRY");
+    if(!original)blocks=literalOutputs(entry.id,blocks,words,lang);
   }
   if(entry.id==="py-0-1" && !original){
     // The pinned reading source mentions a remote Python runtime that this
@@ -102,7 +104,8 @@ export async function readingEdition(entry, {lang, original = false, arabic = la
 export function readLesson(container,entry,variant,{el,button,link,t,local,lang,profile,focus,projection}){
   const L=key=>rows[key][["de","en","ar","ru"].indexOf(lang)];
   const replacement=replacementFor(entry.id);
-  const original=variant==="portal"&&entry.variant;
+  const original=(variant==="portal"||variant==="portal-frei")&&entry.variant;
+  const browse=variant==="frei"||variant==="portal-frei";
   const root=el("article",{class:"reader"});container.append(root);
   let de=false, generation=0, stepIndex=0;
   async function display(){
@@ -110,7 +113,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     root.replaceChildren(el("p",{role:"status"},L("pending")));
     let blocks, words, editionId;
     try{
-      ({blocks, words, editionId} = await readingEdition(entry, {lang, original, arabic:!de && lang==="ar", local}));
+      ({blocks, words, editionId} = await readingEdition(entry, {lang:de?"de":lang, original, arabic:!de && lang==="ar", local}));
     }catch{
       if(root.isConnected)root.replaceChildren(el("p",{role:"alert"},L("fail")),button(L("retry"),display));
       return;
@@ -154,7 +157,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     const msg=el("p",{class:"subtle",role:"status"});
     let issuing=false;
     const finish=button(L(readingOnly?"readComplete":"complete"),async()=>{
-      if(issuing||!required.every(i=>passed.has(i)))return;
+      if(browse||issuing||!required.every(i=>passed.has(i)))return;
       issuing=true;finish.disabled=true;
       try{
         if(skill)await profile.earnSkillOnce(skill);
@@ -168,7 +171,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       const ready=required.every(i=>passed.has(i)), earned=done();
       finish.disabled=issuing||earned||!ready;finish.textContent=earned?L(readingOnly?"readDone":"done"):L(readingOnly?"readComplete":"complete");
       msg.textContent=earned||ready?"":L("lock");
-      if(jumpOpen)jumpOpen.hidden=stepIndex!==steps.length-1||ready||earned;
+      if(jumpOpen)jumpOpen.hidden=browse || stepIndex!==steps.length-1||ready||earned;
       updateNavigation();
     }
     refresh();
@@ -176,6 +179,14 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     root.classList.add("lesson-flow");
     root.classList.remove("reading-lab-active");
     root.replaceChildren(link("← "+t("library"),"#atlas/library","back"),el("p",{class:"eyeline dark"},local(entry.trackTitle)+" · "+flavour),h);
+    const route="#read/"+encodeURIComponent(entry.id);
+    const tools=el("nav",{class:"read-freedom"},
+      link(browse?word(["Mit Übungen","Practise","مع التمارين","С упражнениями"],lang):
+        word(["Frei lesen","Read freely","قراءة حرة","Свободное чтение"],lang),
+        route+(browse?(original?"/portal":""):(original?"/portal-frei":"/frei")),"reading-mode"),
+      link(word(["Wissensatlas","Discovery atlas","أطلس المعرفة","Атлас знаний"],lang),"#wissen","reading-mode"));
+    if(browse)tools.append(el("small",{},word(["Alle Abschnitte frei wählbar · ohne Wertung","Choose any section · no scoring","اختر أي قسم دون تقييم","Любой раздел без оценки"],lang)));
+    root.append(tools);
     if(!replacement&&lang!=="de"){
       const bar=el("div",{class:"edition-switch"});
       if(!ar&&!de&&!(lang==="ar"&&!original&&Array.from(completeArabicLessons).includes(entry.id)))bar.append(el("span",{},L("partial")));
@@ -185,7 +196,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     const marker=i=>"read-view-v1-"+editionId+"-"+entry.revision+"-"+i;
     const known=new Set([0]);
     let frontier=0;
-    if(projection){
+    if(projection && !browse){
       while(frontier+1<pages.length && profile.readingPageVisited(lessonKey,marker(frontier+1)))known.add(++frontier);
     }
     const stage=el("div",{class:"lesson-stage"});
@@ -202,12 +213,18 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       step.append(el("p",{class:"lesson-step-kind"},stepName(block)));
       steps.push(step);stage.append(step);
       if(block.text)step.append(parts(block.text,"p"));
+      else if(browse && block.question){
+        step.append(parts(block.question,"h2"),el("details",{class:"read-solution"},
+          el("summary",{},word(["Lösung entdecken","Reveal reasoning","اكتشف الحل","Посмотреть решение"],lang)),
+          parts(block.choices[block.correct],"strong"),parts(block.explanation??[],"p")));
+      }
       else if(block.pythonPractice){
         const key="python/py-0-1-v1", saved=profile.getAttempt(key);
         if(saved)known.add(blockIndex);
         if(saved?.passed)passed.add(blockIndex);
         const slot=el("div",{class:"python-slot"});step.append(slot);
         mountPythonDesk(slot,{lang,initialSource:saved?.source,initialPassed:saved?.passed,onStatus:status=>{
+          if(browse)return;
           try {
             profile.saveAttempt(key,{source:status.source,passed:status.passed});
             if(status.passed)passed.add(blockIndex);else passed.delete(blockIndex);
@@ -229,7 +246,9 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
         step.append(slot);
         const key="plot/"+entry.id+"-"+block.plot.id+"-v1";
         if(profile.getAttempt(key))known.add(blockIndex);
-        const get=mountPlot(slot,block.plot,{lang,read:()=>profile.getAttempt(key),write:value=>profile.saveAttempt(key,value),
+        let temporary;
+        const get=mountPlot(slot,block.plot,{lang,read:()=>browse?temporary:profile.getAttempt(key),
+          write:value=>browse?(temporary=value):profile.saveAttempt(key,value),
           onStatus:ok=>{if(ok)passed.add(blockIndex);else passed.delete(blockIndex);refresh();}});
         actionContext(step,slot,get);
       }
@@ -241,7 +260,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
           const check=el("input",{type:"checkbox"});
           check.checked=savedChecks.has(itemId);
           if(check.checked)known.add(blockIndex);
-          check.addEventListener("change",()=>profile.setItemChecked(lessonKey,itemId,check.checked));
+          if(!browse)check.addEventListener("change",()=>profile.setItemChecked(lessonKey,itemId,check.checked));
           list.append(el("label",{},check,parts(field)));
         });
         step.append(list);
@@ -279,7 +298,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     const next=button(L("next"),()=>{
       if(!canAdvance())return;
       const index=stepIndex+1;
-      if(projection && index===frontier+1){
+      if(projection && !browse && index===frontier+1){
         profile.readingPageVisited(lessonKey,marker(index),true);
         frontier=index;known.add(index);
       }
@@ -291,17 +310,17 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
     const practice = device => readingPractice(entry,lang,device,replacement,blocks);
     let labContext, transferControl, transferHome;
     const guide = practice();
-    if (guide) {
+    if (guide && !browse) {
       const {opener,dialog} = makePracticeDialog(el,lang,local(entry.title),practice);
       transferControl=opener;
       transferHome=el("div",{class:"practice-context"},el("p",{},guide.why),opener);
       root.append(transferHome,dialog);
     }
     const selectStation=projection?.navigation({el,nav,counter,steps,go:showStep,lang});
-    function canVisit(i){return !projection||done()||known.has(i);}
+    function canVisit(i){return browse||!projection||done()||known.has(i);}
     function canAdvance(){
       if(stepIndex+1>=steps.length)return false;
-      if(!projection||done())return true;
+      if(browse||!projection||done())return true;
       if(required.includes(stepIndex)&&!passed.has(stepIndex))return false;
       if(canVisit(stepIndex+1))return true;
       return stepIndex===frontier && required.every(i=>i>stepIndex||passed.has(i));
@@ -310,7 +329,7 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       selectStation?.(stepIndex,steps.flatMap((_,i)=>canVisit(i)?[i]:[]));
       next.disabled=!canAdvance();
       const locked=Boolean(projection) && required.includes(stepIndex) && !passed.has(stepIndex) && !done();
-      msg.hidden=stepIndex!==steps.length-1 && !locked;
+      msg.hidden=browse || stepIndex!==steps.length-1 && !locked;
     };
     function showStep(index,moveFocus=true){
       const target=Math.max(0,Math.min(index,steps.length-1));
@@ -322,18 +341,24 @@ export function readLesson(container,entry,variant,{el,button,link,t,local,lang,
       counter.textContent=L("step")+" "+(stepIndex+1)+" / "+steps.length;
       previous.disabled=stepIndex===0;
       next.hidden=stepIndex===steps.length-1;
-      finish.hidden=stepIndex!==steps.length-1;
-      jumpOpen.hidden=stepIndex!==steps.length-1||required.every(i=>passed.has(i))||done();
+      finish.hidden=browse || stepIndex!==steps.length-1;
+      jumpOpen.hidden=browse || stepIndex!==steps.length-1||required.every(i=>passed.has(i))||done();
       updateNavigation();
       stage.scrollTop=0;
       if(moveFocus)steps[stepIndex]?.focus({preventScroll:true});
     }
     refresh();showStep(projection?frontier:stepIndex,false);
-    if (projection) {
+    if (projection && !browse) {
       const labLang = de ? "de" : lang;
       const taskForRound=round=>makeReadingTask(entry,blocks,values=>parts(values).textContent,labLang,round);
       const firstTask=taskForRound(0);
       if (firstTask) {
+        if(firstTask.model?.shared)tools.append(el("small",{},word([
+          "Diese Übung kommt in mehreren Kapiteln vor. „Frei lesen“ führt direkt zum Thema.",
+          "This exercise appears in several chapters. Choose “Read freely” to explore the topic directly.",
+          "يظهر هذا التمرين في فصول متعددة. اختر «قراءة حرة» لاستكشاف الموضوع مباشرة.",
+          "Это упражнение встречается в нескольких главах. «Свободное чтение» открывает саму тему."
+        ],lang)));
         let lab,round=0;
         const showSource=()=>{
           if (transferHome) transferHome.append(transferControl);

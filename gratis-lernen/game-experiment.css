@@ -59,7 +59,7 @@
 .math-bench .bench-reset { color:#cbede4; }
 .math-bench .bench-insight { margin:0; color:#e7fff5; line-height:1.45; }
 .bench-insight:empty { display:none; }
-.math-bench + .game-answer:disabled { background:transparent; color:var(--muted); box-shadow:none; border:1px dashed currentColor; }
+.math-bench ~ .game-answer:disabled { background:transparent; color:var(--muted); box-shadow:none; border:1px dashed currentColor; }
 .solved .bench-state { color:#8ff6cc; font-weight:700; }
 .bench-controls button {
   flex:1 0 auto; padding:.55rem; min-width:2.6rem; min-height:46px; font:700 1rem/1.2 system-ui;

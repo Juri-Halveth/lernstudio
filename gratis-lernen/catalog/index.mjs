@@ -209,6 +209,17 @@ export const library = lessonRows.map(([id,track,de,en,ru,variant])=>{
 });
 export const archive = library;
 
+// Group only authored, identical replacements. Similar questions or shared
+// tools alone are insufficient. Keep the first published ID as the entry point.
+const replacements=new Map();
+for(const entry of library){
+  if(!entry.replacement)continue;
+  if(!replacements.has(entry.replacement))replacements.set(entry.replacement,[]);
+  replacements.get(entry.replacement).push(entry);
+}
+export const earlierStations=[...replacements.values()].filter(group=>group.length>1);
+export const earlierIds=new Set(earlierStations.flatMap(group=>group.slice(1).map(entry=>entry.id)));
+
 const labels = {
   'system-essence-detector':['Compare two directory trees','مقارنة شجرتي ملفات','Сравнение двух деревьев файлов'],
   'genesis-state-lab':['GENESIS · States and events','GENESIS · الحالات والأحداث','GENESIS · Состояния и события'],

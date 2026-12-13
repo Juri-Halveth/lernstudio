@@ -166,10 +166,13 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
     panel.append(status,button(w("previous"),()=>{draft.phase="example";lookAt(1);},"quest-text-link quest-revisit"));
     help(local(lesson.situation)+" "+prompt,"answer");
   }
+  function transferReason(step) {
+    return el("p",{class:"observation-solution"},observationCues(step.id,lang).solution);
+  }
   function log() {
     if (replay.active && draft.phase==="solved") {
       panel.append(el("p",{role:"status"},replay.success),el("samp",{class:"quest-output",dir:"auto"},draft.answer),
-        replay.back("quest-button quest-primary"));
+        transferReason(current.step),replay.back("quest-button quest-primary"));
       return;
     }
     const packet=progress();
@@ -181,6 +184,7 @@ export function mountObservationRoom(container,{el, button, link, lang, profile,
       panel.append(el("p",{class:"quest-save-state",role:"status"},t("saved")+(profile.snapshot().persistent ? "" : " "+t("notPersistent"))),
         el("div",{class:"observation-earned"},el("span",{"aria-hidden":"true"},"✓"),el("div",{},el("small",{},w("own")),
           el("samp",{dir:"auto"},packet.answers[index].answer))));
+      panel.append(transferReason(lesson));
       if (stageDone) panel.append(el("p",{class:"quest-stage-complete"},w("stageDone")+" · "+journey.title));
       panel.append(primary(w(upcoming ? (stageDone ? "fly" : "next") : "finish"),next),replay.again(lesson.id));
       const resources = el("details",{class:"quest-lesson-tools"},el("summary",{},w("tools")));

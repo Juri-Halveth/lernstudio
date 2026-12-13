@@ -1,3 +1,4 @@
+import { observationCues } from "../observation-cues.mjs";
 import { strict as assert } from 'node:assert';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -79,4 +80,21 @@ test('transfer answers follow the stated cases and reject changed values', () =>
   assert.equal(checkCourseAnswer('stage-05-b', '05  red'), false);
   assert.equal(checkCourseAnswer('stage-01-a', "printf 'ok\\n'"), false);
   assert.equal(checkCourseAnswer('stage-99-a', 'anything'), false);
+});
+
+test("Observation and transfer explain their own quantities in every language",()=>{
+  for (const lang of ["de","en","ar","ru"]) {
+    for(const step of COURSE_STAGES.flatMap(stage=>stage.lessons)) {
+      const {solution,insight}=observationCues(step.id,lang);
+      assert.ok(solution.trim() && solution!==insight);
+    }
+    const division=observationCues("stage-03-a",lang);
+    const layers=observationCues("stage-04-b",lang);
+    assert.ok(division.solution.includes("4 × 3 + 2 = 14"));
+    assert.ok(layers.solution.includes("5000 ÷ 4 = 1250 µm"));
+    assert.doesNotMatch(layers.solution,/1[.,]5\s*mm/);
+    assert.equal(checkCourseAnswer("stage-03-a",[Math.floor(14/4),14%4].join(" ")),true);
+    assert.equal(checkCourseAnswer("stage-04-b",String(5*1000/(2**2))),true);
+    assert.equal(checkCourseAnswer("stage-04-b","1500"),false);
+  }
 });
