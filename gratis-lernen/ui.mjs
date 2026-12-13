@@ -25,6 +25,7 @@ import { mountQuestPortal } from "./quest-portal.mjs";
 import { lessonSound } from "./lesson-sound.mjs";
 import { mountWorkshopEntry } from "./workshop-entry.mjs";
 import { checkpointTrail, setCheckpoint, sentences } from "./lesson-checkpoints.mjs";
+import { accepts, createBench, models, workshopRequirements } from "./workshop-models.mjs";
 import { gameSpecimen, gameWorkbench } from "./game-experiment.mjs";
 
 
@@ -32,8 +33,10 @@ const main = document.querySelector("#content");
 const chooser = document.querySelector("#lang");
 const sounds = lessonSound(document);
 const lessons = [...catalogLessons,arrival,...practical];
+const gameRequirements = lessons.map(lesson=>lesson.workshop ? workshopRequirements(lesson) :
+  {id:"game/"+lesson.id,required:lesson.questions.map(q=>q.id)});
 const profile = createProfile({workbench:workbenchRecords,lessonRequirements:[
-  ...lessons.map(lesson=>({id:"game/"+lesson.id,required:lesson.questions.map(q=>q.id)})),
+  ...gameRequirements,
   ...library.map(entry=>({id:"read/"+entry.id,required:[entry.id]}))
 ]});
 const localWorkshops = [
@@ -44,7 +47,7 @@ const localWorkshops = [
 const workshops = [...localWorkshops, ...sources];
 const libraryIds = library.map(item => item.id);
 const roomTaskIds=new Set([...terminalTaskIds,signalCircuitTaskId]);
-const validIds = new Set([...roomTaskIds, ...libraryIds, ...lessons.flatMap(item => item.questions.map(q => q.id))]);
+const validIds = new Set([...roomTaskIds, ...libraryIds, ...gameRequirements.flatMap(r=>r.required.concat(r.previousRequired??[]))]);
 const setIds = new Set(libraryIds);
 
 let round = null;
@@ -299,7 +302,7 @@ function game(container,lesson) {
     return;
   }
   const q=round.questions[round.at];
-  const prompt = sentences(local(q.prompt),lang);
+  const prompt = lesson.workshop ? [local(q.prompt)] : sentences(local(q.prompt),lang);
   const sceneFacts = prompt.slice(0,-2).join(" ");
   const question = prompt.slice(-2).join(" ");
   const explanation = sentences(local(q.explanation),lang);
@@ -312,10 +315,10 @@ function game(container,lesson) {
   const section=el("section",{class:"stage game-checkpoints","data-question":q.id});
   const body=el("div",{class:"game-focus","data-checkpoint-surface":""});
   const heading=el("h1",{tabindex:"-1"});
-  const chip=el("span",{class:"game-position"},number(round.at+1)+" / "+number(round.questions.length));
+  const chip=lesson.workshop ? null : el("span",{class:"game-position"},number(round.at+1)+" / "+number(round.questions.length));
   const tools=el("details",{class:"game-tools"},el("summary",{},word(["Werkzeuge","Tools","أدوات","Инструменты"],lang)));
   mountCopy(tools,{lang,goal:local(lesson.title),getContext:()=>({task:local(q.prompt),
-    attempt:[...round.wrong,...(round.checkpoint===3?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
+    attempt:lesson.workshop ? round.attempt??"" : [...round.wrong,...(round.checkpoint===3?[q.correct]:[])].map(i=>local(q.choices[i])).join(" · ")})});
   const related=({"botany":"botany-lab","lab-lucinet-core-rust":"rust","query":"fragenbudget","lab-next-action-navigator":"fragenbudget","lab-security-research-hub":"fragenbudget"})[lesson.id];
   const lab=labEntries.find(entry=>entry.id===related);
   if(lab) tools.append(link(local(lab.title),"#room/"+lab.id,"text-link"));
@@ -333,16 +336,43 @@ function game(container,lesson) {
     body.replaceChildren(heading);
     if(index===0) {
       if(sceneFacts) body.append(el("p",{class:"game-scene-facts"},sceneFacts));
-      body.append(gameSpecimen(lesson,q,lang,el),button(word(["Versuch starten","Start experiment","ابدأ التجربة","Начать опыт"],lang),
+      if(lesson.workshop) {
+        const model=models[lesson.id];
+        const example=model.draw?.(model.initial,el)??el("samp",{},model.read(model.initial).join("   ·   "));
+        body.append(el("p",{class:"game-scene-facts"},local(lesson.intro)),
+          el("div",{class:"bench-preview",dir:"ltr"},example));
+      } else body.append(gameSpecimen(lesson,q,lang,el));
+      body.append(button(word(["Versuch starten","Start experiment","ابدأ التجربة","Начать опыт"],lang),
         ()=>goTo(1),"button violet game-start"));
     } else if(index===1) {
       const answer=button(word(["Frage beantworten","Answer the question","أجب عن السؤال","Ответить на вопрос"],lang),
         ()=>goTo(2),"button violet game-answer");
-      answer.disabled=!round.explored;
-      body.append(gameWorkbench(lesson,q,lang,el,{value:round.sample,onMove:value=>{
-        if (value!==round.sample) round.explored=true;
-        round.sample=value; answer.disabled=!round.explored;
-      }}),answer);
+      if(lesson.workshop) {
+        body.append(createBench(lesson,lang,el,round.bench??={},ok=>answer.disabled=!ok),answer);
+      } else {
+        answer.disabled=!round.explored;
+        body.append(gameWorkbench(lesson,q,lang,el,{value:round.sample,onMove:value=>{
+          if (value!==round.sample) round.explored=true;
+          round.sample=value; answer.disabled=!round.explored;
+        }}),answer);
+      }
+    } else if(index===2 && lesson.workshop) {
+      const field=el("input",{type:"text",inputmode:lesson.id==="interval"?"text":"numeric",
+        dir:"ltr",autocomplete:"off","aria-label":word(["Dein Ergebnis","Your result","نتيجتك","Твой ответ"],lang)});
+      const status=el("p",{class:"feedback",role:"status"});
+      const form=el("form",{class:"bench-transfer"},field,el("button",{type:"submit",class:"button violet"},
+        word(["Prüfen","Check","تحقق","Проверить"],lang)),status);
+      form.addEventListener("submit",event=>{
+        event.preventDefault();
+        if(round.checkpoint!==2)return;
+        round.attempt=field.value.trim();
+        if(accepts(q,round.attempt)){profile.complete(q.id);goTo(3);return;}
+        field.setAttribute("aria-invalid","true");
+        status.textContent=round.attempt ? t("wrong")+" "+local(q.hint) :
+          word(["Gib eine ganze Zahl ein.","Enter an integer.","أدخل عددًا صحيحًا.","Введи целое число."],lang);
+        field.focus();field.select();
+      });
+      body.append(form,button(phaseNames[1],()=>goTo(1),"text-link game-retry"));
     } else if(index===2) {
       const options=el("div",{class:"choices",role:"group","aria-label":t("opts")});
       const status=el("p",{class:"feedback",role:"status"},round.wrong.size?t("wrong"):"");
@@ -365,9 +395,9 @@ function game(container,lesson) {
         round.checkpoint=0;round.sample=0;round.explored=false;round.wrong.clear();
         render(true);
       },"button violet");
-      body.append(el("p",{class:"game-result-answer"},local(q.choices[q.correct])),
-        el("div",{class:"feedback"},el("p",{},explanation[0]),
-          explanation.length>1 ? el("details",{class:"game-reason"},el("summary",{},word(["Warum?","Why?","لماذا؟","Почему?"],lang)),el("p",{},explanation.slice(1).join(" "))) : null,next));
+      body.append(el("p",{class:"game-result-answer"},lesson.workshop ? number(q.answer) : local(q.choices[q.correct])),
+        el("div",{class:"feedback"},el("p",{},lesson.workshop ? local(q.explanation) : explanation[0]),
+          !lesson.workshop && explanation.length>1 ? el("details",{class:"game-reason"},el("summary",{},word(["Warum?","Why?","لماذا؟","Почему?"],lang)),el("p",{},explanation.slice(1).join(" "))) : null,next));
     }
     setCheckpoint(section,index);
     if(focus) heading.focus({preventScroll:true});
@@ -507,7 +537,7 @@ function atlas() {
       if (item.level) details.push(t(item.level));
       if (item.questions?.length) {
         const done = progressOf(item);
-        details.push(done ? number(done)+" / "+number(item.questions.length)+" "+t("solved") : number(item.questions.length)+" "+t("questions"));
+        details.push(done ? number(done)+" / "+number(item.questions.length)+" "+t("solved") : item.workshop ? word(["Experiment und eigene Lösung","Experiment and solve","تجربة وحلّ","Опыт и решение"],lang) : number(item.questions.length)+" "+t("questions"));
       }
       const stationId=format==="courses" ? "course/"+item.id : learningStation(item,item.tool ? "lab" : "game").id;
       return atlasRow(local(item.title),item.url || "#room/"+encodeURIComponent(item.id),details.join(" · "),desc ? el("p",{},desc) : null,stationId);

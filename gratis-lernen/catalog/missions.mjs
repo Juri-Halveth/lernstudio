@@ -1,192 +1,116 @@
-import { parseDecimal, parsePercent, portion, formatDecimal } from './exact-percent.mjs';
-
-// All four presentations share one question identity, dataset and answer key.
-const T = (de, en, ar, ru) => ({ de, en, ar, ru });
-const digits = value => String(value);
-const scalar = value => T(...Array(4).fill(digits(value)));
-const languages = ['de', 'en', 'ar', 'ru'];
-
-// Keep formulas and code in reading order when embedded in an Arabic sentence.
-function fill(template, fields) {
-  return Object.fromEntries(languages.map(lang => [lang, template[lang].replace(/\{(\w+)\}/g, (_, key) => {
-    if (!Object.hasOwn(fields, key)) throw new Error('Undefined question field ' + key);
-    const text = digits(fields[key]);
-    return lang === 'ar' ? '\u2066' + text + '\u2069' : text;
-  })]));
+// A station keeps its URL. Only the new transfer task earns the new mark.
+const T = (de,en,ar,ru) => ({de,en,ar,ru});
+function lesson(id, goal, level, sourceIds, title, intro, task, insight, prompt, answer, hint, explanation) {
+  return {id, level, sourceIds, title, intro, topic:id, workshop:goal, task, insight,
+    questions:[{id:id+"-"+goal, prompt, answer, hint, explanation}]};
 }
 
-const specs = [
-  {
-    id: 'binary', level: 'beginner', sourceIds: ['curriculum-machine', 'curriculum-math'],
-    title: T('Binärzahlen in Dezimalzahlen umrechnen', 'Convert binary numbers to decimal', 'تحويل الأعداد الثنائية إلى أعداد عشرية', 'Переводить двоичные числа в десятичные'),
-    intro: T('Lies von rechts nach links. Die Stellen haben die Werte 1, 2, 4, 8 und so weiter. Zähle die eingeschalteten Stellen zusammen.', 'Start on the right. The places are worth 1, 2, 4, 8 and so on. Add the places with a 1.', 'ابدأ من اليمين. قيم الخانات هي 1 ثم 2 ثم 4 ثم 8 وهكذا. اجمع قيم الخانات التي تحمل الرقم 1.', 'Справа налево веса разрядов равны 1, 2, 4, 8 и так далее. Сложи веса разрядов, в которых стоит единица.'),
-    prompt: T('Welchen Dezimalwert sendet das Byte {bits}?', 'What decimal value does the byte {bits} carry?', 'ما القيمة العشرية للبايت {bits}؟', 'Какое десятичное значение передаёт байт {bits}?'),
-    explain: T('Die gesetzten Stellen ergeben {sum} = {value}.', 'The set bits give {sum} = {value}.', 'مجموع قيم الخانات المفعّلة هو {sum} = {value}.', 'Сумма весов единичных разрядов: {sum} = {value}.'),
-    make(n) {
-      const value = n + 5, bits = value.toString(2).padStart(8, '0');
-      const sum = Array.from(bits, (bit, i) => bit === '1' ? 2 ** (7 - i) : 0).filter(Boolean).join(' + ');
-      return numeric(value, { bits, sum, value }, [value + 1, value - 1, value + 8]);
-    }
-  },
-  {
-    id: 'percent', level: 'beginner', sourceIds: ['exact-percent-kernel'],
-    title: T('Prozentanteile einer Menge berechnen', 'Calculate a percentage of a quantity', 'حساب نسبة مئوية من كمية', 'Вычислять процент от количества'),
-    intro: T('Ein Prozent ist ein Hundertstel. Teile die Grundmenge durch 100 und multipliziere mit dem Prozentsatz.', 'One percent is one hundredth. Divide the total by 100 and multiply by the percentage.', 'الواحد في المئة هو جزء من مئة. اقسم العدد الكلي على 100 واضربه في النسبة المطلوبة.', 'Один процент — одна сотая. Раздели исходное количество на 100 и умножь на число процентов.'),
-    prompt: T('Ein Lager enthält {base} Teile. Wie viele sind {rate} % davon?', 'A store holds {base} parts. How many parts are {rate}% of the total?', 'يوجد في المخزن {base} قطعة. كم قطعة تمثّل نسبة {rate} بالمئة منها؟', 'На складе {base} деталей. Сколько деталей составляют {rate} % от запаса?'),
-    explain: T('{base} × {rate} ÷ 100 ergibt genau {value} Teile.', '{base} × {rate} ÷ 100 gives exactly {value} parts.', 'الحساب {base} × {rate} ÷ 100 يعطي {value} قطعة بالضبط.', 'Получаем ровно {value} деталей: {base} × {rate} ÷ 100.'),
-    make(n) {
-      const base = 100 + 20 * (n % 12), rate = 5 * (1 + Math.floor(n / 12));
-      const value = Number(formatDecimal(portion(parseDecimal(String(base)), parsePercent(String(rate)))));
-      return numeric(value, { base, rate, value }, [value + 5, value - 1, value * 2]);
-    }
-  },
-  {
-    id: 'area', level: 'beginner', sourceIds: ['curriculum-matheanfassen'],
-    title: T('Plättchen in einem Rechteck zählen', 'Count the tiles in a rectangle', 'حساب عدد البلاطات في مستطيل', 'Посчитать плитки в прямоугольнике'),
-    intro: T('In jeder Reihe liegen gleich viele Plättchen. Multipliziere Reihen und Spalten, um die ganze Fläche abzudecken.', 'Each row holds the same number of tiles. Multiply rows by columns to cover the rectangle.', 'في كل صف العدد نفسه من البلاطات. اضرب عدد الصفوف في عدد الأعمدة لتغطية المستطيل.', 'В каждом ряду одинаковое число плиток. Умножь число рядов на число столбцов, чтобы покрыть весь прямоугольник.'),
-    prompt: T('Ein Rechteck hat {h} Reihen und {w} Spalten. Wie viele Plättchen brauchst du?', 'A rectangle has {h} rows and {w} columns. How many tiles do you need?', 'للمستطيل {h} صفوف و{w} أعمدة. كم بلاطة تحتاج؟', 'В прямоугольнике {h} рядов и {w} столбцов. Сколько плиток нужно?'),
-    explain: T('Insgesamt {h} × {w} = {value} Plättchen.', 'There are {h} × {w} = {value} tiles altogether.', 'العدد الكلي للبلاطات هو {h} × {w} = {value}.', 'Всего {h} × {w} = {value} плиток.'),
-    make(n) {
-      const h = 2 + Math.floor(n / 12), w = h + 1 + n % 12, value = h * w;
-      return numeric(value, { h, w, value }, [h + w, h * (w - 1), value + 1]);
-    }
-  },
-  {
-    id: 'interval', level: 'advanced', sourceIds: ['banana-transition-field', 'curriculum-math'],
-    title: T('Messintervalle auf einen Anstieg prüfen', 'Use measurement intervals to check for an increase', 'استخدام مجالات القياس للتحقق من حدوث زيادة', 'Проверить по интервалам измерений, был ли рост'),
-    intro: T('Ein Intervall enthält beide Endpunkte. Prüfe, ob bei jeder Wahl beider Werte ein Anstieg folgt, bei keiner Wahl oder nur bei manchen.', 'Both endpoints belong to each interval. Decide whether the later value is larger for every pair, for no pair, or only for some.', 'يشمل كل مجال طرفيه. هل القيمة اللاحقة أكبر في جميع أزواج القيم، أم في بعضها، أم لا في أي منها؟', 'Оба конца входят в интервал. Позднее значение может быть больше раннего во всех парах, ни в одной или только в некоторых.'),
-    prompt: T('Früher {early}, später {late}. Was folgt für einen strikten Anstieg?', 'Earlier {early}, later {late}. What follows about a strict increase?', 'المجال السابق {early} واللاحق {late}. ماذا نستنتج عن الزيادة الصارمة؟', 'Сначала {early}, затем {late}. Что следует о строгом росте?'),
-    explain: T('Vergleiche die Grenzen. {comparison}.', 'Compare the endpoints. {comparison}.', 'قارن الأطراف: {comparison}.', 'Сравни границы: {comparison}.'),
-    make(n) {
-      const a = n + 1, b = a + 2, offset = [[3,5],[-2,0],[1,3],[2,4],[0,2],[-3,-1]][n % 6];
-      const c = a + offset[0], d = a + offset[1], ix = c > b ? 0 : d <= a ? 1 : 2;
-      const comparison = ix === 0 ? c+' > '+b : ix === 1 ? d+' ≤ '+a : c+' ≤ '+b+', '+d+' > '+a;
-      return { params: { early: '['+a+', '+b+']', late: '['+c+', '+d+']', comparison },
-        answer: ix, choices: [T('Zwingend','Forced','حتمي','Обязателен'), T('Ausgeschlossen','Impossible','مستحيل','Исключён'), T('Möglich, aber offen','Possible, undecided','ممكن وغير محسوم','Возможен, но не гарантирован')] };
-    }
-  },
-  {
-    id: 'rotation', level: 'intermediate', sourceIds: ['1001-doors', 'curriculum-math'],
-    title: T('Endposition nach Schritten im Kreis bestimmen', 'Find the final position after moving around a ring', 'تحديد الموضع النهائي بعد التحرك في حلقة', 'Найти конечную позицию после шагов по кругу'),
-    intro: T('Zustände sind von 0 bis m − 1 nummeriert. Bei jedem Schritt vorwärts folgt auf den letzten Zustand wieder die 0.', 'States are numbered from 0 to m − 1. Each forward step after the last state returns to 0.', 'تُرقّم الحالات من 0 إلى m − 1. بعد آخر حالة تعود الخطوة التالية إلى 0.', 'Состояния пронумерованы от 0 до m − 1. Следующий шаг после последнего состояния возвращает в 0.'),
-    prompt: T('Ring mit {m} Zuständen. Start {start}, dann {steps} Schritte vorwärts. Wo landest du?', 'A ring has {m} states. Start at {start} and move forward {steps} steps. Where do you land?', 'تضم الحلقة {m} حالات. ابدأ من {start} وتقدّم {steps} خطوة. ما الحالة الأخيرة؟', 'В кольце {m} состояний. Старт в {start}, затем {steps} шагов вперёд. В каком состоянии окажешься?'),
-    explain: T('Der Rest von ({start} + {steps}) ÷ {m} ist {value}.', 'The remainder of ({start} + {steps}) divided by {m} is {value}.', 'باقي قسمة ({start} + {steps}) على {m} يساوي {value}.', 'Остаток от деления ({start} + {steps}) на {m} равен {value}.'),
-    make(n) {
-      const m = 5 + Math.floor(n / 12), start = n % m, steps = m + n % 12 + 1, value = (start + steps) % m;
-      return numeric(value, { m, start, steps, value }, [1,2,3].map(d => (value+d)%m));
-    }
-  },
-  {
-    id: 'distance', level: 'intermediate', sourceIds: ['curriculum-math', 'network-candidate'],
-    title: T('Unterschiede zwischen zwei Bitmustern zählen', 'Count differing bits in two bit patterns', 'عدّ البتّات المختلفة بين سلسلتين', 'Посчитать различающиеся биты в двух строках'),
-    intro: T('Der Hamming-Abstand zählt Stellen, an denen sich zwei gleich lange Wörter unterscheiden. Vergleiche jede Spalte einzeln.', 'Hamming distance counts positions where two equal-length words differ. Compare one column at a time.', 'تعدّ مسافة هامينغ المواضع المختلفة بين سلسلتين متساويتي الطول. قارِن خانة بخانة.', 'Расстояние Хэмминга равно числу несовпадающих позиций двух строк одинаковой длины. Сравнивай по одному разряду.'),
-    prompt: T('Wie viele Stellen unterscheiden sich in {left} und {right}?', 'How many positions differ between {left} and {right}?', 'في كم موضع تختلف {left} عن {right}؟', 'В скольких разрядах различаются {left} и {right}?'),
-    explain: T('Die 1en in der Differenzmaske {mask} markieren genau {value} Stellen.', 'The 1s in the difference mask {mask} mark exactly {value} positions.', 'تشير الخانات ذات القيمة 1 في قناع الاختلاف {mask} إلى {value} مواضع.', 'Единицы в маске различий {mask} отмечают ровно {value} позиций.'),
-    make(n) {
-      const bits = x => x.toString(2).padStart(8,'0'), left = bits(n+16), mask = bits((n*73+18)%255+1), right = bits((n+16)^parseInt(mask,2));
-      const value = [...mask].filter(c=>c==='1').length;
-      return numeric(value, { left, right, mask, value }, [(value+1)%9,(value+3)%9,(value+6)%9]);
-    }
-  },
-  {
-    id: 'arrays', level: 'beginner', sourceIds: ['curriculum-js', 'curriculum-python'],
-    title: T('Listeneinträge am Index ablesen', 'Look up a list item by its index', 'العثور على عنصر قائمة باستخدام فهرسه', 'Найти элемент списка по индексу'),
-    intro: T('Python und JavaScript beginnen beim Index 0. Der Eintrag mit Index 1 steht deshalb an zweiter Stelle.', 'Python and JavaScript start indexing at 0, so index 1 selects the second item.', 'يبدأ ترقيم العناصر في بايثون وجافاسكربت من الصفر. لذا يشير الفهرس 1 إلى العنصر الثاني.', 'В Python и JavaScript индексы начинаются с нуля. Индекс 1 указывает на второй элемент.'),
-    prompt: T('Die Liste ist {items}. Welchen Wert hat der Eintrag am Index {position}?', 'The list is {items}. Which value is stored at index {position}?', 'لدينا القائمة {items}. ما القيمة الموجودة عند الفهرس {position}؟', 'Дан список {items}. Какое значение находится по индексу {position}?'),
-    explain: T('Vom Index 0 aus ist {value} der Eintrag an Position {ordinal} (von 1 gezählt).', 'Starting at index 0, value {value} is item number {ordinal} when counting from 1.', 'بدءًا من الفهرس 0، نجد القيمة {value} في الموضع رقم {ordinal} عند العدّ من 1.', 'При индексации с нуля значение {value} стоит на месте {ordinal}, если считать с единицы.'),
-    make(n) {
-      const values = [1,6,3,9].map(v=>n*3+v), position = n%4;
-      return numeric(values[position], { items:'['+values.join(', ')+']', position, ordinal:position+1, value:values[position] }, values);
-    }
-  },
-  {
-    id: 'time', level: 'beginner', sourceIds: ['curriculum-math', 'temporal-clock'],
-    title: T('Fahrzeit aus Strecke und Geschwindigkeit berechnen', 'Calculate travel time from distance and speed', 'حساب زمن الرحلة من المسافة والسرعة', 'Вычислить время пути по расстоянию и скорости'),
-    intro: T('Bei konstanter Geschwindigkeit gilt Zeit = Strecke ÷ Geschwindigkeit. Meter geteilt durch Meter pro Sekunde ergeben Sekunden.', 'At constant speed, time equals distance divided by speed. Metres divided by metres per second give seconds.', 'عند ثبات السرعة، يساوي الزمن المسافة مقسومة على السرعة. قسمة الأمتار على أمتار لكل ثانية تعطي ثواني.', 'При постоянной скорости время равно расстоянию, делённому на скорость. Метры, делённые на метры в секунду, дают секунды.'),
-    prompt: T('Ein Wagen fährt {distance} m gleichmäßig mit {speed} m/s. Wie viele Sekunden dauert das?', 'A cart travels {distance} m at a constant {speed} m/s. How many seconds does it take?', 'تقطع عربة {distance} مترًا بسرعة ثابتة قدرها {speed} م/ث. كم ثانية تستغرق؟', 'Тележка проходит {distance} м с постоянной скоростью {speed} м/с. Сколько секунд это занимает?'),
-    explain: T('{distance} ÷ {speed} = {value} Sekunden.', '{distance} ÷ {speed} = {value} seconds.', '{distance} ÷ {speed} = {value} ثانية.', '{distance} ÷ {speed} = {value} с.'),
-    make(n) {
-      const speed = 2+n%12, value = 3+Math.floor(n/12), distance = speed*value;
-      return numeric(value, { speed, value, distance }, [value+1,2*value,value-1]);
-    }
-  },
-  {
-    id: 'sets', level: 'intermediate', sourceIds: ['curriculum-math', 'bounded-knowledge-reuse-inventory'],
-    title: T('Mitglieder zweier Gruppen ohne Doppelzählung zählen', 'Count members of two groups without counting anyone twice', 'عدّ أفراد مجموعتين من دون تكرار', 'Посчитать участников двух групп без повторов'),
-    intro: T('Wenn zwei Gruppen Mitglieder teilen, zählt die Summe ihrer Größen diese Mitglieder doppelt. Ziehe die Größe der Schnittmenge einmal ab.', 'When two groups overlap, their size sum counts shared members twice. Subtract the size of the intersection once.', 'عند جمع حجمي مجموعتين تُحسب العناصر المشتركة مرتين. اطرح حجم التقاطع مرة واحدة.', 'При сложении размеров двух групп общие участники учитываются дважды. Один раз вычти размер пересечения.'),
-    prompt: T('Im Leseklub sind {a} Personen, im Schachklub {b}. Genau {overlap} sind in beiden. Wie viele verschiedene Personen sind in mindestens einem Klub?', 'There are {a} readers and {b} chess players. Exactly {overlap} belong to both clubs. How many people belong to at least one?', 'في نادي القراءة {a} شخصًا وفي نادي الشطرنج {b}. يشترك {overlap} أشخاص في الناديين. كم شخصًا يشترك في نادٍ واحد على الأقل؟', 'В книжном клубе {a} человек, в шахматном {b}. Ровно {overlap} состоят в обоих. Сколько разных людей состоит хотя бы в одном клубе?'),
-    explain: T('{a} + {b} − {overlap} = {value} Personen.', '{a} + {b} − {overlap} = {value} people.', 'عدد الأشخاص هو {a} + {b} − {overlap} = {value}.', '{a} + {b} − {overlap} = {value} человек.'),
-    make(n) {
-      const a=12+Math.floor(n/12), b=20+n%12, overlap=1+n%6, value=a+b-overlap;
-      return numeric(value, {a,b,overlap,value}, [a+b,value-overlap,overlap]);
-    }
-  },
-  {
-    id: 'paths', level: 'intermediate', sourceIds: ['three-actor-fork', 'curriculum-math'],
-    title: T('Die schnellste Fahrzeit für zwei Wege berechnen', 'Find the fastest travel time across two routes', 'حساب أقصر زمن للرحلة بين مسارين', 'Найти наименьшее время поездки по двум маршрутам'),
-    intro: T('Die Zeit eines Weges ist die Summe seiner Teilstreckenzeiten. Berechne beide Summen, bevor du den schnelleren Weg wählst.', 'A route takes the sum of its leg times. Calculate both totals before choosing the faster route.', 'زمن المسار يساوي مجموع أزمنة مراحله. احسب المجموعين ثم اختر الزمن الأقصر.', 'Время маршрута равно сумме времён его участков. Вычисли обе суммы и выбери меньшее время.'),
-    prompt: T('Weg A dauert {a} + {b} Minuten, Weg B dauert {c} + {d}. Wie viele Minuten braucht die schnellste Fahrt?', 'Route A takes {a} + {b} minutes and route B takes {c} + {d}. How many minutes does the fastest trip take?', 'يستغرق المسار A مدة {a} + {b} دقيقة والمسار B مدة {c} + {d}. كم دقيقة يستغرق المسار الأسرع؟', 'Маршрут A занимает {a} + {b} минут, маршрут B — {c} + {d}. Сколько минут занимает самый быстрый путь?'),
-    explain: T('Die beiden Summen sind {u} und {v} Minuten. Das Minimum ist {value}.', 'The two totals are {u} and {v} minutes. The minimum is {value}.', 'المجموعان هما {u} و{v} دقيقة. أصغر قيمة هي {value}.', 'Суммы равны {u} и {v} минутам. Минимум равен {value}.'),
-    make(n) {
-      const a=3+Math.floor(n/12), b=2+n%12, c=2+n%5, d=3+(n*7)%13, u=a+b, v=c+d, value=Math.min(u,v);
-      return numeric(value,{a,b,c,d,u,v,value},[Math.max(u,v),u+v,value-1,value+1]);
-    }
-  },
-  {
-    id: 'bytes', level: 'intermediate', sourceIds: ['pixel-region-change-observer', 'curriculum-machine'],
-    title: T('Speicherbedarf eines Pixelbildes berechnen', 'Calculate the memory needed for a pixel image', 'حساب الذاكرة اللازمة لصورة مكوّنة من بكسلات', 'Вычислить объём памяти для растрового изображения'),
-    intro: T('Jedes Pixel eines RGB8-Bilds braucht drei Bytes. Ein RGBA8-Bild reserviert ein viertes Byte für die Deckkraft. Hier zählen nur unkomprimierte Pixeldaten ohne Zusatzbytes.', 'An RGB8 pixel takes three bytes. RGBA8 adds one byte for opacity. Count only uncompressed pixel data with no overhead or padding.', 'يحتاج كل بكسل RGB8 إلى ثلاثة بايتات. يضيف RGBA8 بايتًا للعتامة. نعدّ فقط بيانات البكسلات غير المضغوطة من دون حشو أو بيانات إضافية.', 'Пиксель RGB8 занимает три байта. В RGBA8 добавляется байт непрозрачности. Считаем только несжатые пиксельные данные без заголовков и выравнивания.'),
-    prompt: T('Ein dicht gepacktes Bild im Format {format} misst {w} × {h} Pixel. Wie viele Bytes belegen die Pixel?', 'A tightly packed {format} image is {w} × {h} pixels. How many bytes do its pixels occupy?', 'صورة متراصة بتنسيق {format} أبعادها {w} × {h} بكسل. كم بايتًا تشغل البكسلات؟', 'Изображение {format} размером {w} × {h} пикселей хранится без пропусков. Сколько байтов занимают пиксели?'),
-    explain: T('{w} × {h} Pixel × {channels} Bytes pro Pixel = {value} Bytes.', '{w} × {h} pixels × {channels} bytes per pixel = {value} bytes.', '{w} × {h} بكسل × {channels} بايتات لكل بكسل = {value} بايت.', '{w} × {h} пикселей × {channels} байт на пиксель = {value} байт.'),
-    make(n) {
-      const w=5+n%12,h=8+Math.floor(n/12),channels=n%2===0?3:4,value=w*h*channels;
-      return numeric(value,{w,h,channels,format:channels===3?'RGB8':'RGBA8',value},[w*h,(channels-1)*w*h,(channels+1)*w*h]);
-    }
-  },
-  {
-    id: 'query', level: 'advanced', sourceIds: ['1001-doors', 'curriculum-math'],
-    title: T('Wie viele Ja/Nein-Fragen reichen aus?', 'How many yes-or-no questions are enough?', 'كم سؤالًا بإجابة نعم أو لا يكفي؟', 'Сколько вопросов с ответом «да» или «нет» достаточно?'),
-    intro: T('Ein System verbirgt genau eine Möglichkeit. Du darfst jede beliebige Teilmenge in einer ehrlichen Ja/Nein-Frage testen. Mit k Antworten gibt es höchstens 2ᵏ verschiedene Antwortfolgen.', 'Exactly one possibility is hidden. You may ask a truthful yes/no question about any subset. With k answers there are at most 2ᵏ answer sequences.', 'يوجد احتمال خفي واحد بالضبط. يمكنك السؤال بصدق بنعم أو لا عن أي مجموعة جزئية. تعطي k إجابات على الأكثر 2ᵏ سلاسل مختلفة.', 'Скрыт ровно один вариант. Можно задавать вопрос о принадлежности любому подмножеству с правдивым ответом да или нет. После k ответов возможны не более 2ᵏ цепочек.'),
-    prompt: T('Bei {count} Möglichkeiten, wie viele Ja/Nein-Fragen genügen im schlimmsten Fall mindestens?', 'With {count} possibilities, what is the smallest worst-case number of yes/no questions?', 'إذا كان عدد الاحتمالات {count}، فما أقل عدد من أسئلة نعم أو لا يكفي حتى في أسوأ حالة؟', 'При {count} вариантах каково минимальное число вопросов с ответом да или нет в худшем случае?'),
-    explain: T('{lower} < {count} ≤ {upper}. Es reichen {value} Antworten durch möglichst gleich große Teilungen. Eine weniger bietet zu wenige Antwortfolgen.', '{lower} < {count} ≤ {upper}. Balanced splits need {value} answers. One fewer gives too few answer sequences.', '{lower} < {count} ≤ {upper}. يكفي {value} من الإجابات بتقسيم الاحتمالات بالتساوي قدر الإمكان. بإجابة أقل لا تكفي سلاسل الإجابات.', '{lower} < {count} ≤ {upper}. При равномерном делении достаточно {value} ответов. На один меньше — и цепочек ответов не хватит.'),
-    make(n) {
-      const count=3+n, value=Math.ceil(Math.log2(count));
-      return numeric(value,{count,value,lower:2**(value-1),upper:2**value},[value-1,value+1,value+2]);
-    }
-  },
-  {
-    id: 'joker', level: 'expert', sourceIds: ['curriculum-math'],
-    title: T('Gültige Schalterstellungen durch Fallunterscheidung zählen', 'Count valid switch settings by splitting into cases', 'عدّ أوضاع المفاتيح الصحيحة بتقسيم المسألة إلى حالات', 'Подсчитать допустимые комбинации переключателей разбором случаев'),
-    intro: T('Für jedes Paar (i,j) gilt eine Klausel Aᵢ ∨ Bⱼ ∨ T. Die Schalter sind boolesch. Zerlege nach T. Ist T aus, müssen alle A oder alle B eingeschaltet sein. Zähle ihre Überschneidung nur einmal.', 'For every pair (i,j) impose Aᵢ ∨ Bⱼ ∨ T. All switches are Boolean. Split on T. When T is off, all A or all B must be on. Count the overlap only once.', 'لكل زوج (i,j) نطلب تحقق Aᵢ ∨ Bⱼ ∨ T. كل المتغيرات ثنائية. افصل حالتي T. إذا كانت T تساوي صفرًا فيجب أن تكون كل A أو كل B مفعّلة. احسب التقاطع مرة واحدة.', 'Для каждой пары (i,j) задано условие Aᵢ ∨ Bⱼ ∨ T. Все переключатели двоичные. Разбери два случая T. При T=0 все A или все B должны быть включены. Пересечение посчитай один раз.'),
-    prompt: T('Die Formel umfasst {m} A-Schalter, {n} B-Schalter und T. Wie viele vollständige Belegungen erfüllen alle Klauseln?', 'The formula uses {m} A switches, {n} B switches and T. How many complete assignments satisfy every clause?', 'تضم الصيغة {m} متغيرات من المجموعة A و{n} من B إضافةً إلى T. كم تعيينًا كاملًا يحقق جميع الشروط؟', 'В формуле {m} переключателей A, {n} переключателей B и T. Сколько полных наборов значений удовлетворяют всем условиям?'),
-    explain: T('Für T=1 gibt es {open} Möglichkeiten. Für T=0 bleiben {aa} + {bb} − 1. Zusammen sind das {value}.', 'T=1 allows {open} assignments. T=0 allows {aa} + {bb} − 1. Their sum is {value}.', 'عندما T=1 يوجد {open} تعيينًا. وعندما T=0 يوجد {aa} + {bb} − 1. المجموع {value}.', 'При T=1 возможны {open} наборов. При T=0 остаются {aa} + {bb} − 1. Всего {value}.'),
-    make(index) {
-      const m=1+Math.floor(index/12), n=m+index%12, open=2**(m+n), aa=2**m, bb=2**n, value=open+aa+bb-1;
-      return numeric(value,{m,n,open,aa,bb,value},[open,open+aa+bb,aa+bb-1]);
-    }
-  }
+export const lessons = [
+  lesson("area","fence","beginner",["curriculum-matheanfassen"],
+    T("Wie viel Garten passt in 20 m Zaun?","How much garden fits inside 20 m of fence?","ما أكبر حديقة يحيط بها سياج طوله 20 م؟","Какой сад можно оградить забором длиной 20 м?"),
+    T("Der Zaun begrenzt den Umfang. Die Fläche entscheidet, wie viel du bepflanzen kannst. Bei 20 m Zaun ergeben Länge und Breite zusammen 10 m.",
+      "The fence fixes the perimeter. The area tells you how much you can plant. With 20 m of fence, length and width add up to 10 m.",
+      "يثبّت السياج المحيط، وتحدّد المساحة ما يمكنك زراعته. بطول 20 م يكون مجموع الطول والعرض 10 م.",
+      "Забор задаёт периметр. От площади зависит, сколько можно посадить. При периметре 20 м сумма длины и ширины равна 10 м."),
+    T("Verändere die Breite. Bei welcher Form ist die Fläche am größten?","Adjust the width. Find the largest area with the same fence.","غيّر العرض لتحصل على أكبر مساحة بالسياج نفسه.","Измени ширину. Найди наибольшую площадь при том же периметре."),
+    T("Aus 4 × 6 werden 5 × 5. Der Umfang bleibt gleich, die Fläche wächst von 24 auf 25 m². Bei gleicher Seitensumme ist das Quadrat am größten.","Compare 4 × 6 with 5 × 5. The same fence encloses 24 or 25 m². For a fixed sum of sides, the square has the greatest area.","قارن 4 × 6 مع 5 × 5. يحيط السياج نفسه بمساحة 24 أو 25 م². عند ثبات مجموع الطول والعرض يعطي المربع أكبر مساحة.","Сравни 4 × 6 и 5 × 5. При том же периметре площадь выросла с 24 до 25 м². При заданном периметре она максимальна у квадрата."),
+    T("Jetzt hast du 24 m Zaun. Eine Seite des Rechtecks ist 8 m lang. Wie viele m² kannst du bepflanzen?","Now you have 24 m of fence. One side is 8 m. How many m² can you plant?","لديك الآن سياج طوله 24 م. طول أحد أضلاع المستطيل 8 م. كم مترًا مربعًا تزرع؟","Теперь забор длиной 24 м. Одна сторона равна 8 м. Сколько м² можно засадить?"),32,
+    T("Ziehe zweimal 8 m ab. Der Rest reicht für zwei gleich lange Seiten.","Subtract 8 m twice. Split what remains between the other two sides.","اطرح 8 م مرتين واقسم الباقي بين الضلعين الآخرين.","Вычти по 8 м за две стороны. Раздели остаток поровну."),
+    T("Die Breite ist (24 − 16) ÷ 2 = 4 m. Die Fläche beträgt 8 × 4 = 32 m².","Width is (24 − 16) ÷ 2 = 4 m. Area is 8 × 4 = 32 m².","العرض 4 م بعد قسمة الباقي على اثنين. المساحة 8 × 4 = 32 م².","Ширина равна (24 − 16) ÷ 2 = 4 м. Площадь равна 8 × 4 = 32 м².")),
+  lesson("binary","encode","beginner",["curriculum-machine","curriculum-math"],
+    T("Eine Zahl mit Schaltern schreiben","Write a number with switches","اكتب عددًا بالمفاتيح","Запиши число переключателями"),
+    T("Jeder Schalter verdoppelt den Wert seines rechten Nachbarn. Nur eingeschaltete Stellen zählen.","Each switch is worth twice its neighbour to the right. Only active bits contribute.","قيمة كل مفتاح ضعف قيمة جاره الأيمن. تُحسب المفاتيح المفعّلة فقط.","Каждый разряд вдвое больше соседнего справа. Считаются только включённые разряды."),
+    T("Schalte die Stellen so, dass der Sender 13 meldet.","Set the switches to transmit 13.","اضبط المفاتيح لإرسال 13.","Передай переключателями число 13."),
+    T("13 besteht aus 8, 4 und 1. Die Null in 1101 hält den Platz für die 2 frei.","13 uses 8, 4 and 1. The zero in 1101 holds the place for 2.","يتكوّن 13 من 8 و4 و1. يحفظ الصفر في 1101 خانة العدد 2.","13 складывается из 8, 4 и 1. Ноль в 1101 занимает место двойки."),
+    T("Ein fünfter Schalter kommt links dazu. Welchen Dezimalwert hat 10010?","Add a fifth switch on the left. What is 10010 in decimal?","أضف مفتاحًا خامسًا يسارًا. ما القيمة العشرية للعدد 10010؟","Слева добавили пятый разряд. Чему равно 10010 в десятичной системе?"),18,
+    T("Beginne rechts bei 1 und verdopple viermal.","Start at 1 on the right and double four times.","ابدأ من 1 يمينًا وضاعف أربع مرات.","Начни справа с 1 и удвой четыре раза."),
+    T("Die beiden Einsen stehen für 16 und 2. Zusammen ergeben sie 18.","The two ones stand for 16 and 2. Together they make 18.","الواحدان يمثّلان 16 و2 ومجموعهما 18.","Две единицы означают 16 и 2. Получается 18.")),
+  lesson("percent","restore","beginner",["exact-percent-kernel"],
+    T("Den Rabatt rückgängig machen","Undo a discount","اعكس التخفيض","Верни исходную цену"),
+    T("Ein Rucksack kostet 80 €. Nach 20 % Rabatt bleiben 64 €. Bei der Preiserhöhung ist der kleinere Betrag die neue Basis.","A backpack drops from €80 to €64 after a 20% discount. The increase starts from the lower price.","انخفض سعر حقيبة من 80 إلى 64 يورو بعد خصم 20٪. تبدأ الزيادة من السعر الجديد.","Рюкзак стоил 80 €. После скидки 20 % осталось 64 €. При повышении цены база уже меньше."),
+    T("Stelle die Erhöhung ein, die den Preis wieder auf 80 € bringt.","Set the increase that restores €80.","اضبط الزيادة ليعود السعر إلى 80 يورو.","Подбери повышение, которое вернёт цену 80 €."),
+    T("Die 16 € Unterschied sind ein Fünftel von 80 €, aber ein Viertel von 64 €. Darum brauchst du 25 % Aufschlag.","The €16 difference is one fifth of €80 and one quarter of €64. That is why the increase takes 25%.","الفرق 16 يورو يساوي خُمس 80 وربع 64. لذا تحتاج إلى زيادة 25٪.","Разница в 16 € составляет пятую часть от 80 € и четверть от 64 €. Значит, нужна прибавка 25 %."),
+    T("Eine Jacke fällt von 90 € auf 60 €. Um wie viel Prozent muss sie wieder steigen?","A jacket falls from €90 to €60. What percentage increase restores the price?","انخفض سعر سترة من 90 إلى 60 يورو. ما نسبة الزيادة اللازمة للعودة؟","Куртка подешевела с 90 до 60 €. На сколько процентов надо поднять цену, чтобы её вернуть?"),50,
+    T("Teile die fehlenden 30 € durch den aktuellen Preis.","Divide the missing €30 by the current price.","اقسم الـ30 يورو الناقصة على السعر الحالي.","Раздели недостающие 30 € на текущую цену."),
+    T("30 € sind die Hälfte von 60 €. Der Preis muss um 50 % steigen.","€30 is half of €60. The price must rise by 50%.","30 نصف 60. الزيادة المطلوبة 50٪.","30 € составляют половину от 60 €. Нужно прибавить 50 %.")),
+  lesson("interval","counterexample","advanced",["banana-transition-field","curriculum-math"],
+    T("Ist der Anstieg sicher?","Is the increase certain?","هل الارتفاع مؤكّد؟","Рост неизбежен?"),
+    T("Der erste Messwert liegt zwischen 10 und 14, der zweite zwischen 12 und 16. Ein Gegenbeispiel genügt, um einen sicheren Anstieg zu widerlegen.","The first reading is between 10 and 14, the second between 12 and 16. A single counterexample disproves a guaranteed rise.","القراءة الأولى بين 10 و14، والثانية بين 12 و16. يكفي مثال مضاد لنفي حتمية الارتفاع.","Первый замер от 10 до 14, второй от 12 до 16. Для опровержения неизбежного роста достаточно одного контрпримера."),
+    T("Stelle das Wertepaar mit dem stärksten Rückgang ein.","Set the pair with the steepest drop.","اختر القيمتين اللتين تعطيان أكبر انخفاض.","Найди пару с самым большим спадом."),
+    T("Beide Werte sind erlaubt. Schon der mögliche Rückgang von 14 auf 12 widerlegt einen sicheren Anstieg.","Both values are allowed. A possible fall from 14 to 12 disproves a guaranteed rise.","القيمتان مسموحتان. إمكان الانخفاض من 14 إلى 12 ينفي ضمان الزيادة.","Оба значения допустимы. Возможное падение с 14 до 12 опровергает неизбежность роста."),
+    T("Früher 20 bis 26, später 23 bis 29. Was ist die kleinste mögliche Differenz später minus früher?","Earlier 20 to 26, later 23 to 29. What is the smallest possible later minus earlier value?","السابق بين 20 و26 واللاحق بين 23 و29. ما أصغر فرق للّاحق ناقص السابق؟","Было от 20 до 26, стало от 23 до 29. Какова минимальная разность второго и первого значений?"),-3,
+    T("Kombiniere das spätere Minimum mit dem früheren Maximum.","Pair the later minimum with the earlier maximum.","اجمع أصغر قيمة لاحقة مع أكبر قيمة سابقة.","Возьми поздний минимум и ранний максимум."),
+    T("23 − 26 = −3. Die Messbereiche lassen auch einen Rückgang zu.","23 − 26 = −3. The ranges permit a drop.","23 − 26 = −3. المجالان يسمحان بالانخفاض.","23 − 26 = −3. При таких диапазонах возможен спад.")),
+  lesson("rotation","reverse","intermediate",["1001-doors","curriculum-math"],
+    T("Rückwärts über die Null","Backwards past zero","إلى الخلف عبر الصفر","Назад через ноль"),
+    T("Der Ring hat zwölf Plätze von 0 bis 11. Ein Schritt zurück von 0 führt auf 11.","The ring has twelve positions, 0 to 11. One step back from 0 lands on 11.","للحلقة 12 موضعًا من 0 إلى 11. قبل 0 يأتي 11.","В кольце двенадцать позиций от 0 до 11. Шаг назад из 0 ведёт на 11."),
+    T("Gehe von 2 auf dem kürzesten Weg zu 10. Setze bei einem Umweg zurück.","Take the shortest route from 2 to 10. Reset after a detour.","اسلك أقصر طريق من 2 إلى 10. أعد الضبط إذا ابتعدت.","Пройди кратчайшим путём от 2 до 10. При лишнем шаге начни заново."),
+    T("Rückwärts brauchst du vier Schritte, vorwärts acht. Zwölf Schritte in dieselbe Richtung ändern die Endposition nicht.","It takes four steps back or eight forward. A full turn of twelve leaves the position unchanged.","تحتاج إلى أربع خطوات للخلف أو ثمانٍ للأمام. تعيدك دورة من اثنتي عشرة خطوة إلى موضعك.","Нужно четыре шага назад или восемь вперёд. Полный круг из двенадцати шагов возвращает на исходное место."),
+    T("Du startest bei 1 und gehst 28 Schritte zurück. Auf welcher Zahl landest du?","Start at 1 and go back 28 steps. Where do you land?","ابدأ من 1 وتراجع 28 خطوة. أين تصل؟","Начни с 1 и сделай 28 шагов назад. Где окажешься?"),9,
+    T("Zwei ganze Runden bringen dich zum Start zurück.","Two full turns bring you back to the start.","دورتان كاملتان تعيدانك إلى البداية.","Два полных оборота вернут тебя на старт."),
+    T("Nach 24 Schritten bist du bei 1. Vier weitere führen über 0, 11 und 10 auf 9.","After 24 steps you are at 1. Four more take you past 0, 11 and 10 to 9.","بعد 24 خطوة تعود إلى 1. أربع أخرى تمرّ بـ0 و11 و10 لتصل إلى 9.","Через 24 шага ты снова на 1. Ещё четыре шага через 0, 11 и 10 ведут на 9.")),
+  lesson("distance","repair","intermediate",["curriculum-math","network-candidate"],
+    T("Ein beschädigtes Signal reparieren","Repair a damaged signal","أصلح إشارة تالفة","Исправь повреждённый сигнал"),
+    T("Der Hamming-Abstand zählt unterschiedliche Stellen gleich langer Wörter. Jeder Bitwechsel kann genau eine davon reparieren.","Hamming distance counts differing positions in equal-length words. One flip can fix one position.","مسافة هامنغ تعدّ المواضع المختلفة في كلمتين متساويتي الطول. قلب بت يصلح موضعًا واحدًا.","Расстояние Хэмминга равно числу несовпадающих позиций в словах одной длины. Одно переключение исправляет один бит."),
+    T("Korrigiere unten nur die abweichenden Bits. Oben steht das Original.","Fix the differing bits below. The original is on top.","صحّح البتات المختلفة في الأسفل. الأصل في الأعلى.","Сверху оригинал. Исправь отличающиеся биты внизу."),
+    T("Zuerst waren die Stellen 3 und 4 verschieden. Zwei Bitwechsel genügen und jeder davon ist nötig.","Positions 3 and 4 differed. Two flips suffice and both are necessary.","اختلفت الخانتان 3 و4. يكفي قلب بتّين وكلاهما ضروري.","Различались позиции 3 и 4. Двух переключений достаточно, и оба необходимы."),
+    T("Wie viele Bitwechsel brauchst du mindestens, um 11001001 in 10101101 zu verwandeln?","How many flips at minimum turn 11001001 into 10101101?","ما أقل عدد من البتات التي تقلبها لتحويل 11001001 إلى 10101101؟","Сколько минимум битов нужно изменить, чтобы превратить 11001001 в 10101101?"),3,
+    T("Vergleiche von links immer nur dieselbe Position.","Compare matching positions from the left.","قارن كل موضع بنظيره من اليسار.","Сравнивай одинаковые позиции слева."),
+    T("Die Stellen 2, 3 und 6 weichen ab. Ein Wechsel pro Stelle genügt.","Positions 2, 3 and 6 differ. One flip per position suffices.","المواضع 2 و3 و6 مختلفة. تكفي قلبة لكل موضع.","Различаются позиции 2, 3 и 6. Для каждой достаточно одной замены.")),
+  lesson("arrays","swap","beginner",["curriculum-js","curriculum-python"],
+    T("Werte tauschen, Plätze behalten","Swap values, keep indices","بدّل القيم وأبقِ الفهارس","Меняй значения, сохраняя индексы"),
+    T("Ein Index benennt den Platz. Die Zählung beginnt bei 0. Beim Tauschen ändern die Werte ihren Platz, die Indizes bleiben stehen.","An index names a slot. Counting starts at 0. Swapping moves values between fixed slots.","الفهرس يحدّد المكان ويبدأ من 0. عند التبديل تنتقل القيم وتبقى الفهارس.","Индекс обозначает место и начинается с 0. При обмене меняются значения, а индексы остаются."),
+    T("Tausche zwei Werte durch Antippen, bis die Liste aufsteigend sortiert ist.","Tap two values to swap them. Put the list in ascending order.","انقر قيمتين لتبديلهما ورتّب القائمة تصاعديًا.","Нажимай на пары значений для обмена. Расположи их по возрастанию."),
+    T("11 steht jetzt an Index 1 und 24 an Index 3. Beim Vertauschen behält die Liste ihre Länge.","11 is now at index 1 and 24 at index 3. A swap preserves the length.","أصبح 11 عند الفهرس 1 و24 عند الفهرس 3. التبديل يحفظ طول القائمة.","Теперь 11 стоит на позиции 1, а 24 на позиции 3. При обмене длина списка сохраняется."),
+    T("Entferne aus [6, 4, 9, 13, 2] den Wert an Index 1. Welcher Wert steht danach an Index 2?","Delete the item at index 1 from [6, 4, 9, 13, 2]. What value is now at index 2?","احذف العنصر ذا الفهرس 1 من [6, 4, 9, 13, 2]. ما القيمة الآن عند الفهرس 2؟","Удали элемент с индексом 1 из [6, 4, 9, 13, 2]. Какое значение теперь на позиции с индексом 2?"),13,
+    T("Nach dem Löschen rücken alle folgenden Werte einen Platz nach links.","After deletion, later items shift one slot left.","بعد الحذف تتحرك العناصر التالية موضعًا لليسار.","После удаления остальные элементы сдвигаются на место влево."),
+    T("Es bleibt [6, 9, 13, 2]. Der dritte Wert hat Index 2.","That leaves [6, 9, 13, 2]. The third item has index 2.","تبقى [6, 9, 13, 2]. فهرس العنصر الثالث هو 2.","Остаётся [6, 9, 13, 2]. Индекс третьего значения равен 2.")),
+  lesson("time","delay","beginner",["curriculum-math","temporal-clock"],
+    T("Zwei Läufer, ein Zieleinlauf","Two runners, one finish","عدّاءان يصلان معًا","Два бегуна на одном финише"),
+    T("Für 36 m braucht A bei 4 m/s neun Sekunden. B läuft 6 m/s. Zur Laufzeit kommt die Wartezeit am Start.","A covers 36 m at 4 m/s in nine seconds. B runs at 6 m/s. Add any start delay to the running time.","يقطع A مسافة 36 م بسرعة 4 م/ث في تسع ثوانٍ. سرعة B هي 6 م/ث. أضف الانتظار إلى زمن الجري.","А пробегает 36 м со скоростью 4 м/с за девять секунд. Б бежит со скоростью 6 м/с. К времени бега прибавь ожидание."),
+    T("Verzögere den Start von B, bis beide gleichzeitig ankommen.","Delay B until both finish together.","أخّر انطلاق B حتى يصلا معًا.","Задержи старт Б, чтобы оба финишировали одновременно."),
+    T("B spart beim Laufen drei Sekunden. Genau diese drei Sekunden wartet B am Start.","B runs the distance three seconds faster. Those three seconds become the wait at the start.","يوفر B ثلاث ثوانٍ في الجري، فينتظرها عند البداية.","Б бежит на три секунды быстрее. Столько же времени можно подождать на старте."),
+    T("Ein Wagen fährt 90 m mit 5 m/s und steht unterwegs 7 s still. Wie viele Sekunden vergehen insgesamt?","A cart travels 90 m at 5 m/s and stops for 7 s. How many seconds elapse in total?","تقطع عربة 90 م بسرعة 5 م/ث وتتوقف 7 ثوانٍ. كم ثانية تستغرق الرحلة؟","Тележка проходит 90 м со скоростью 5 м/с и стоит 7 с. Сколько секунд прошло всего?"),25,
+    T("Berechne zuerst die reine Fahrzeit.","Find the moving time first.","احسب زمن الحركة أولًا.","Сначала вычисли время движения."),
+    T("90 ÷ 5 ergibt 18 Sekunden Fahrt. Mit der Pause sind es 25 Sekunden.","90 ÷ 5 gives 18 seconds of motion. The stop brings it to 25.","الحركة تستغرق 18 ثانية. مع التوقف يصبح المجموع 25 ثانية.","90 ÷ 5 даёт 18 секунд движения. Вместе с остановкой получается 25.")),
+  lesson("sets","exclusive","intermediate",["curriculum-math","bounded-knowledge-reuse-inventory"],
+    T("Genau eine Gruppe","Exactly one group","مجموعة واحدة فقط","Ровно одна группа"),
+    T("Zwei Listen teilen sich einige Namen. Wer in beiden steht, gehört zur Schnittmenge.","Two lists share some names. Anyone on both belongs to the intersection.","تشترك قائمتان في أسماء. من يظهر في كلتيهما ينتمي إلى التقاطع.","В двух списках есть общие имена. Они образуют пересечение."),
+    T("Markiere alle Namen, die auf genau einer Liste stehen.","Mark the names on exactly one list.","حدّد الأسماء الواردة في قائمة واحدة فقط.","Отметь имена, которые есть только в одном списке."),
+    T("Sam und Noa gehören zu beiden Gruppen. Übrig bleiben Mia aus A sowie Ali und Kim aus B.","Sam and Noa belong to both groups. That leaves Mia from A and Ali and Kim from B.","ينتمي Sam وNoa إلى المجموعتين. تبقى Mia من A وAli وKim من B.","Sam и Noa входят в обе группы. Остаются Mia из A, Ali и Kim из B."),
+    T("12 Menschen singen, 9 tanzen, 5 tun beides. Wie viele machen genau eines davon?","12 people sing, 9 dance, and 5 do both. How many do exactly one?","يغني 12 شخصًا ويرقص 9، ويفعل 5 كليهما. كم شخصًا يفعل شيئًا واحدًا فقط؟","12 человек поют, 9 танцуют, 5 делают и то и другое. Сколько занимаются только чем-то одним?"),11,
+    T("Entferne die gemeinsamen Namen aus jeder Liste.","Remove shared names from each list.","احذف المشتركين من كل قائمة.","Удали общие имена из каждого списка."),
+    T("7 singen nur, 4 tanzen nur. Zusammen sind das 11.","7 only sing and 4 only dance. Together that makes 11.","7 يغنون فقط و4 يرقصون فقط. المجموع 11.","7 только поют, 4 только танцуют. Всего 11.")),
+  lesson("paths","detour","intermediate",["three-actor-fork","curriculum-math"],
+    T("Wenn eine Abkürzung gesperrt ist","When a shortcut closes","عند إغلاق الطريق المختصر","Когда короткий путь закрыт"),
+    T("Die Zahlen an den Pfeilen sind Minuten. Addiere die Zeiten entlang eines Wegs. Mehr Abschnitte können schneller sein.","Arrows show minutes. Add the times along a route. More legs can be faster.","تمثّل الأرقام على الأسهم دقائق. اجمع زمن المقاطع. قد يكون الطريق الأكثر مقاطع أسرع.","На стрелках указаны минуты. Сложи времена на маршруте. Большее число участков иногда экономит время."),
+    T("Baue ab A den schnellsten Weg nach D. Überprüfe auch die Verbindung B → C.","Build the fastest route from A to D. Consider the link B → C.","ابنِ أسرع طريق من A إلى D وجرّب الوصلة B → C.","Проложи самый быстрый путь из A в D. Учти переход B → C."),
+    T("Über B und C brauchst du 2 + 3 + 2 = 7 Minuten. Der Weg über C allein dauert 8 Minuten.","Via B and C it takes 2 + 3 + 2 = 7 minutes. Via C alone it takes 8.","عبر B وC تستغرق الرحلة 2 + 3 + 2 = 7 دقائق، وعبر C وحدها 8 دقائق.","Через B и C путь занимает 2 + 3 + 2 = 7 минут. Только через C нужно 8 минут."),
+    T("B → C ist gesperrt. Über B brauchst du 2 + 8 Minuten, über C 6 + 2. Wie lange dauert der schnellste offene Weg in Minuten?","B → C is closed. Going via B takes 2 + 8 minutes, via C takes 6 + 2. How many minutes for the fastest open route?","أُغلقت B → C. الطريق عبر B يستغرق 2 + 8 دقائق وعبر C يستغرق 6 + 2. كم دقيقة لأسرع مسار متاح؟","B → C закрыт. Через B нужно 2 + 8 минут, через C — 6 + 2. Сколько минут займёт самый быстрый доступный путь?"),8,
+    T("Vergleiche die vollständigen Wege bis D.","Compare the complete routes to D.","قارن الطريقين حتى D.","Сравни маршруты целиком до D."),
+    T("A → C → D dauert 8 Minuten. Die Sperre kostet dich eine Minute.","A → C → D takes 8 minutes. The closure costs one minute.","المسار A → C → D يستغرق 8 دقائق. كلّفك الإغلاق دقيقة.","A → C → D занимает 8 минут. Из-за закрытия потеряна минута.")),
+  lesson("bytes","resolution","intermediate",["pixel-region-change-observer","curriculum-machine"],
+    T("Ein Bild im Speicherbudget","Fit an image in memory","صورة ضمن سعة الذاكرة","Умести изображение в память"),
+    T("Ein RGBA-Bild braucht vier Bytes pro Pixel. Verdoppelst du Breite und Höhe, vervierfacht sich die Pixelzahl. Wir rechnen ohne Kompression und Zusatzdaten.","RGBA uses four bytes per pixel. Doubling both dimensions quadruples the pixels. Ignore compression and overhead.","تحتاج صورة RGBA إلى أربعة بايتات لكل بكسل. مضاعفة البعدين تضاعف عدد البكسلات أربع مرات. نهمل الضغط والبيانات الإضافية.","RGBA занимает четыре байта на пиксель. Удвоение обеих сторон увеличивает число пикселей вчетверо. Сжатие и служебные данные не учитываем."),
+    T("Wähle die größte angebotene RGBA-Auflösung unter 80 000 Bytes.","Choose the largest available RGBA resolution under 80,000 bytes.","اختر أكبر دقّة RGBA متاحة دون 80000 بايت.","Выбери наибольшее разрешение RGBA, занимающее менее 80 000 байт."),
+    T("160 × 120 × 4 ergibt 76 800 Bytes. Bei 240 × 180 wären es schon 172 800 Bytes.","160 × 120 × 4 gives 76,800 bytes. At 240 × 180 you would need 172,800.","ينتج عن 160 × 120 × 4 حجم 76 800 بايت. تحتاج عند 240 × 180 إلى 172 800 بايت.","160 × 120 × 4 даёт 76 800 байт. При 240 × 180 понадобилось бы 172 800 байт."),
+    T("Ein Bild misst 120 × 100 Pixel. Wie viele Bytes sparst du beim Wechsel von vier auf drei Bytes pro Pixel?","An image is 120 × 100 pixels. How many bytes do you save switching from four to three bytes per pixel?","صورة بحجم 120 × 100 بكسل. كم بايت توفر عند الانتقال من أربعة إلى ثلاثة بايتات لكل بكسل؟","Изображение имеет размер 120 × 100 пикселей. Сколько байтов сэкономит переход с четырёх на три байта на пиксель?"),12000,
+    T("Pro Pixel entfällt ein Byte.","Each pixel saves one byte.","توفّر بايتًا لكل بكسل.","На каждом пикселе экономится один байт."),
+    T("12 000 Pixel sparen je ein Byte. Aus 48 000 Bytes werden 36 000.","12,000 pixels save one byte each. 48,000 bytes become 36,000.","كل من 12000 بكسل يوفّر بايتًا واحدًا. ينخفض الحجم من 48000 إلى 36000.","12 000 пикселей экономят по байту. Вместо 48 000 байтов нужно 36 000.")),
+  lesson("query","bisect","advanced",["1001-doors","curriculum-math"],
+    T("Die beste erste Ja-Nein-Frage","The best first yes/no question","أفضل سؤال أول بنعم أو لا","Первый вопрос с ответом да или нет"),
+    T("Eine Zahl von 1 bis 10 ist geheim. Die Frage „Ist sie höchstens x?“ teilt die Kandidaten. Im ungünstigsten Fall bleibt die größere Gruppe.","A hidden number is between 1 and 10. Asking whether it is at most x splits the candidates. The larger group is the worst case.","عدد مخفي من 1 إلى 10. سؤال هل العدد أصغر من أو يساوي x يقسم الاحتمالات. المجموعة الأكبر هي أسوأ حالة.","Спрятано число от 1 до 10. Вопрос «Число не больше x?» делит варианты. В худшем случае остаётся большая группа."),
+    T("Setze die Grenze so, dass die größere Gruppe möglichst klein ist.","Place the boundary to minimise the larger group.","ضع الحدّ لتصغير المجموعة الأكبر قدر الإمكان.","Перемести границу так, чтобы большая группа стала как можно меньше."),
+    T("Jede Antwort lässt genau fünf Zahlen übrig. Bei jeder anderen Grenze bleiben in einem Fall mindestens sechs.","Either answer leaves five numbers. Any other cut leaves at least six for one answer.","تترك كل إجابة خمسة أعداد. أي حد آخر يترك ستة على الأقل في إحدى الحالتين.","При любом ответе останется пять чисел. Любая другая граница оставит хотя бы в одном случае шесть или больше."),
+    T("Du darfst beliebige Ja-Nein-Fragen stellen. Wie viele brauchst du mindestens, um eine von 17 Möglichkeiten sicher zu bestimmen?","You can ask any yes/no questions. What is the minimum that guarantees finding one of 17 possibilities?","يمكنك طرح أي أسئلة بنعم أو لا. ما أقل عدد يضمن تحديد احتمال واحد من 17؟","Можно задавать любые вопросы с ответом да или нет. Сколько их нужно как минимум, чтобы наверняка определить один из 17 вариантов?"),5,
+    T("Mit jeder Frage verdoppelt sich die Zahl möglicher Antwortfolgen.","Each question doubles the possible answer sequences.","كل سؤال يضاعف عدد سلاسل الإجابات.","Каждый вопрос удваивает число возможных последовательностей ответов."),
+    T("Vier Fragen unterscheiden höchstens 16 Fälle. Fünf reichen durch wiederholtes Halbieren.","Four questions distinguish at most 16 cases. Five suffice by repeated halving.","أربعة أسئلة تميّز 16 حالة فقط. خمسة تكفي بالتنصيف المتكرر.","Четыре вопроса различают до 16 случаев. Пяти достаточно при делении пополам.")),
+  lesson("joker","clauses","expert",["curriculum-math"],
+    T("Ein Schalter für zwei Bedingungen","One switch for two conditions","مفتاح لشرطين","Один переключатель для двух условий"),
+    T("Bei ODER genügt ein eingeschalteter Eingang. A und T wirken auf beide Lampen. B und C versorgen je eine.","An OR gate needs one active input. A and T affect both lamps. B and C each feed one.","يكفي مدخل فعّال لبوابة أو. يؤثر A وT في المصباحين، وB وC في مصباح لكل منهما.","Для ИЛИ достаточно одного активного входа. A и T влияют на обе лампы, B и C — на одну каждый."),
+    T("Schalte beide Lampen ein. Am Ende müssen A und T aus sein.","Light both lamps with A and T off at the end.","أضئ المصباحين مع إطفاء A وT في النهاية.","Зажги обе лампы так, чтобы в конце A и T были выключены."),
+    T("Sind A und T aus, versorgt nur B die erste Lampe und nur C die zweite. Beide müssen an sein.","With A and T off, only B powers the first lamp and only C powers the second. Both must be on.","عند إطفاء A وT يضيء B وحده المصباح الأول وC وحده الثاني. يجب تشغيل كليهما.","Когда A и T выключены, первую лампу питает только B, а вторую только C. Нужно включить оба."),
+    T("T bleibt aus. Wie viele Belegungen von A, B und C erfüllen gleichzeitig (A ∨ B) und (A ∨ C)?","T stays off. How many assignments of A, B and C satisfy both (A ∨ B) and (A ∨ C)?","يبقى T مطفأ. كم حالة لـ A وB وC تحقق (A ∨ B) و(A ∨ C) معًا؟","T выключен. Сколько наборов A, B и C одновременно удовлетворяют (A ∨ B) и (A ∨ C)?"),5,
+    T("Trenne die Fälle A an und A aus.","Consider A on and A off separately.","افصل بين حالتي تشغيل A وإطفائه.","Разбери отдельно случаи с включённым и выключенным A."),
+    T("Mit A an sind alle vier Paare für B und C möglich. Mit A aus bleibt nur das Paar (1,1). Das ergibt fünf.","With A on, all four B and C pairs work. With A off, only (1,1) works. That makes five.","عند تشغيل A تصلح الأزواج الأربعة. عند إطفائه يصلح (1,1) وحده. المجموع خمسة.","При включённом A подходят все четыре пары B и C. При выключенном подходит только (1,1). Итого пять."))
 ];
-
-function numeric(answer, params, distractors) {
-  const values = [...new Set([answer,...distractors])].slice(0,4);
-  while (values.length < 4) {
-    let alternative = answer + 2;
-    while (values.includes(alternative)) alternative++;
-    values.push(alternative);
-  }
-  return { params, choices: values.map(scalar), answer: 0 };
-}
-
-export const lessons = specs.map(({make, prompt, explain, ...lesson}, family) => {
-  const questions = Array.from({length:96}, (_,i) => {
-    const {params, choices, answer} = make(i);
-    const shift = (family*3 + i + Math.floor(i/4)) % choices.length;
-    return {
-      id:lesson.id+'-'+String(i+1).padStart(3,'0'), params,
-      prompt:fill(prompt,params), explanation:fill(explain,params),
-      choices:[...choices.slice(shift), ...choices.slice(0,shift)],
-      correct:(answer-shift+choices.length)%choices.length
-    };
-  });
-  return {...lesson, topic:lesson.id, questions};
-});

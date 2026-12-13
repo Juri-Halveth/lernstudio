@@ -218,11 +218,23 @@ export function createProfile(options = {}) {
   const pendingMeta = new Set();
   const corruptMeta = new Set();
   const requirements = new Map();
+  // Routes and notes keep their station IDs. A replaced course gets its own certificate key.
+  const certificateRequirements = new Map();
+  const certificateFor = new Map();
+  const stationFor = new Map();
   const lessonsByMark = new Map();
-  for (const {id, required} of options.lessonRequirements ?? []) {
+  for (const {id, required, previousRequired, credentialId=id} of options.lessonRequirements ?? []) {
     if (!validId(id) || requirements.has(id) || !Array.isArray(required) ||
         !required.length || !required.every(validId)) throw notebookError();
     const unique = [...new Set(required)];
+    if (!validId(credentialId) || certificateRequirements.has(id) || certificateRequirements.has(credentialId)) throw notebookError();
+    if (credentialId !== id) {
+      if (!Array.isArray(previousRequired) || !previousRequired.length || !previousRequired.every(validId)) throw notebookError();
+      certificateRequirements.set(id, previousRequired);
+      certificateFor.set(id, credentialId);
+      stationFor.set(credentialId, id);
+    }
+    certificateRequirements.set(credentialId, unique);
     requirements.set(id, unique);
     for (const mark of unique) {
       if (!lessonsByMark.has(mark)) lessonsByMark.set(mark, []);
@@ -323,7 +335,8 @@ export function createProfile(options = {}) {
       return;
     }
     if (kind === "credential") {
-      credentials[id] = Object.freeze({...value});
+      if (certificateFor.has(id)) return; // historical credential remains in the notebook and in exports
+      credentials[stationFor.get(id) ?? id] = Object.freeze({...value});
       credentialSnapshot = undefined;
       return;
     }
@@ -490,7 +503,7 @@ export function createProfile(options = {}) {
     if (!lessons) return;
     writeNotebook("earned|" + mark, true);
     for (const id of lessons) {
-      const key = "credential|" + id;
+      const key = "credential|" + (certificateFor.get(id) ?? id);
       if (notebook.has(key)) continue;
       // Pick up answers earned in a second tab before checking the last requirement.
       for (const other of remainingRequirements(id)) {
@@ -722,7 +735,7 @@ export function createProfile(options = {}) {
       identity = checkedIdentity(data.identity);
       incoming = checkedArchive(data.legacy);
       ids = data.completed;
-      if (data.notebook !== undefined) restoredNotebook = checkedNotebook(data.notebook, requirements, new Set(ids), workbench);
+      if (data.notebook !== undefined) restoredNotebook = checkedNotebook(data.notebook, certificateRequirements, new Set(ids), workbench);
     } else if (data?.schema === schema && Array.isArray(data.completed)) {
       ids = data.completed;
     } else if(text.length<=128000 && recognizedLegacy(text)) {

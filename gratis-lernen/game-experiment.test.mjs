@@ -5,10 +5,12 @@ import { arrival } from "./arrival.mjs";
 import { practical } from "./practical.mjs";
 import { gameExperiment } from "./game-experiment.mjs";
 
-const games=[...lessons,arrival,...practical];
+import { models, accepts } from "./workshop-models.mjs";
+
+const games=[...lessons.filter(l=>!l.workshop),arrival,...practical];
 const byId=new Map(games.flatMap(lesson=>lesson.questions.map(q=>[q.id,{id:lesson.id,q}])));
 
-test("Every playable question supplies a localized, bounded experiment with distinguishable observations",()=>{
+test("Every choice question supplies a localized, bounded experiment with distinguishable observations",()=>{
   for (const [questionId,{id,q}] of byId) {
     for (const lang of ["de","en","ar","ru"]) {
       const experiment=gameExperiment(id,q,lang);
@@ -26,32 +28,23 @@ test("Every playable question supplies a localized, bounded experiment with dist
   }
 });
 
-test("Calculated measurements retain the answer of the individual numeric question",()=>{
-  const numberOf=v=>Number(String(v).split(" ")[0]);
-  for(const {id,q} of byId.values()) {
-    if(!q.params || id==="interval") continue;
-    const trial=gameExperiment(id,q,"en");
-    const at=i=>trial.sample(i)[1];
-    let actual;
-    switch(id) {
-      case "binary":case "percent":case "area":case "distance":case "sets":actual=Number(at(trial.max));break;
-      case "arrays":actual=Number(at(q.params.position).split("=")[1]);break;
-      case "bytes":actual=numberOf(at(trial.max));break;
-      case "paths":actual=Math.min(...[0,1].map(n=>numberOf(at(n).split("= ")[1])));break;
-      case "joker":actual=[0,1].reduce((sum,n)=>sum+Number(at(n).split("= ")[1]),0);break;
-      case "rotation":actual=at(trial.max);break;
-      case "time":assert.equal(numberOf(at(trial.max)),q.params.distance);actual=trial.max;break;
-      case "query":assert.ok(numberOf(at(trial.max))>=q.params.count);assert.ok(numberOf(at(trial.max-1))<q.params.count);actual=trial.max;break;
-      default:assert.fail("Unknown numerical model "+id);
+test("Each experiment requires a specific action and each transfer requires an integer",()=>{
+  const moves={"area":[[0,5]],"binary":[0,1,3],"percent":[[0,25]],"interval":[[0,14],[1,12]],"rotation":[0,0,0,0],"distance":[2,3],"arrays":[1,3],"time":[[0,3]],"sets":[0,3,4],"paths":[0,0,0],"bytes":[1],"query":[[0,5]],"joker":[0,1,2]};
+  assert.deepEqual(Object.keys(models).sort(),Object.keys(moves).sort());
+  for(const lesson of lessons.filter(l=>l.workshop)){
+    const m=models[lesson.id],q=lesson.questions[0];
+    let state=m.initial;
+    for(const action of moves[lesson.id]){
+      assert.equal(m.solved(state),false,lesson.id);
+      const old=m.read(state);
+      state=m.move(state,...(Array.isArray(action)?action:[action]));
+      assert.notDeepEqual(m.read(state),old,lesson.id);
     }
-    assert.equal(actual,Number(q.choices[q.correct].en),q.id);
+    assert.equal(m.solved(state),true,lesson.id);
+    for(const bad of [""," ",String(q.answer+1),q.answer+".0",q.answer+"e0","0x20"])assert.equal(accepts(q,bad),false,q.id);
+    assert.ok(accepts(q," "+q.answer+" "));
   }
-  for(const q of games.find(g=>g.id==="interval").questions) {
-    const trial=gameExperiment("interval",q,"en"), signs=[];
-    for(let n=0;n<=trial.max;n++)signs.push(Number(trial.sample(n)[1].split(" = ")[1])>0);
-    const verdict=signs.every(Boolean)?"Forced":signs.some(Boolean)?"Possible, undecided":"Impossible";
-    assert.equal(q.choices[q.correct].en,verdict,q.id);
-  }
+  assert.ok(accepts({answer:-3},"−٣"));
 });
 
 test("Model probes reuse the geometry, percentage and scale behavior of the original tasks",()=>{

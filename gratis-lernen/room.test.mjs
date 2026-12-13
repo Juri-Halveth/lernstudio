@@ -3,45 +3,30 @@ import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
 import {circuitSignal,evaluateRoomCommand,moveInRoom,renderRoom,roomCanvasSize,terminalTaskIds} from './room.mjs';
 import {lessons as calculationLessons} from './catalog/missions.mjs';
-import {intervalBounds,intervalConclusion} from './room-scenarios.mjs';
 
-test('mosaic room lays actual lesson rows before showing the multiplication',()=>{
-  const {window}=new JSDOM('<main></main>');
-  try{
-    const main=window.document.querySelector('main'),entry=calculationLessons.find(x=>x.id==='area');
-    let entered=0;
-    const room=renderRoom(main,{lang:'en',entry,onScreen:()=>entered++,onExit:()=>{}});
-    assert.equal(main.querySelector('.room-airlock'),null);
-    assert.match(main.querySelector('.scenario-task').textContent,/2 rows and 3 columns/);
-    const lay=[...main.querySelectorAll('.scenario-stage button')].find(x=>x.textContent==='Lay one row');
-    lay.click();assert.match(main.querySelector('.scenario-feedback').textContent,/3 \/ 6/);
-    lay.click();assert.match(main.querySelector('.scenario-feedback').textContent,/2 × 3 = 6/);
-    assert.equal(main.querySelectorAll('.mosaic-tile.is-placed').length,6);
-    main.querySelector('.scenario-actions button').click();assert.equal(entered,1);
-    room.hide();assert.equal(main.querySelector('.scenario-room').hidden,true);
-    room.show();room.dispose();assert.equal(main.children.length,0);
-  }finally{window.close();}
-});
-
-test('interval room needs both extremal pairs and keeps the model classification',()=>{
-  const {window}=new JSDOM('<main></main>');
-  try{
-    const main=window.document.querySelector('main'),entry=calculationLessons.find(x=>x.id==='interval');
-    const bounds=intervalBounds(entry.questions[2].params);
-    assert.equal(intervalConclusion(bounds),'possible');
-    const room=renderRoom(main,{lang:'de',entry,onScreen:()=>{},onExit:()=>{}});
-    const checks=main.querySelectorAll('.scenario-pair-actions button');
-    assert.equal(checks.length,2);
-    checks[0].click();assert.match(main.querySelector('.scenario-sample').textContent,/≤/);
-    assert.equal(main.querySelector('.scenario-feedback').dataset.result,undefined);
-    checks[1].click();assert.match(main.querySelector('.scenario-sample').textContent,/>/);
-    assert.equal(main.querySelector('.scenario-feedback').dataset.result,'possible');
-    assert.match(main.querySelector('.scenario-feedback').textContent,/Ergebnis/);
-    assert.equal(typeof room,'function');
-    room();
-    assert.throws(()=>intervalBounds({early:'[4, 2]',late:'[1, 3]'}),TypeError);
-  }finally{window.close();}
-});
+for(const [id,values,reading] of [['area',[5],'25 m²'],['interval',[14,12],'Δ = 12 − 14 = -2']]){
+  test(id+' room reuses the lesson model, resets and keeps navigation',()=>{
+    const {window}=new JSDOM('<main></main>');
+    try{
+      const main=window.document.querySelector('main'),entry=calculationLessons.find(x=>x.id===id);
+      let entered=0;
+      const room=renderRoom(main,{lang:'en',entry,onScreen:()=>entered++,onExit:()=>{}});
+      const sliders=main.querySelectorAll('.bench-controls input');
+      assert.equal(sliders.length,values.length);
+      sliders.forEach((input,i)=>{
+        assert.equal(main.querySelector('.solved'),null);
+        input.value=values[i];
+        input.dispatchEvent(new window.Event('input'));
+      });
+      assert.ok(main.querySelector('.solved .bench-read').textContent.includes(reading));
+      main.querySelector('.bench-reset').click();
+      assert.equal(main.querySelector('.solved'),null);
+      main.querySelector('.scenario-actions button').click();assert.equal(entered,1);
+      room.hide();assert.equal(main.querySelector('.scenario-room').hidden,true);
+      room.show();room.dispose();assert.equal(main.children.length,0);
+    }finally{window.close();}
+  });
+}
 
 test('lessons without a dedicated experiment use an honest direct entrance',()=>{
   const {window}=new JSDOM('<main></main>');

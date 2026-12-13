@@ -1,3 +1,5 @@
+import { workshopRequirements } from "./workshop-models.mjs";
+import { lessons as workshops } from "./catalog/missions.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { EventEmitter } from "node:events";
@@ -324,4 +326,28 @@ test("when a Pages edition has an additional ID, import known progress and archi
   assert.deepEqual(JSON.parse(target.legacyArchive()[0]),{format:"gratis-lernen.archived-completions.v1",completed:["retired-game-stage"]});
   target.importProgress(target.exportProgress(),{validIds});
   assert.equal(target.legacyArchive().length,1);
+});
+
+test("A retired series survives backup and restore without completing the replacement",()=>{
+  const requirements=workshops.map(workshopRequirements);
+  const {id,previousRequired,credentialId,required}=requirements.find(row=>row.id==="game/area");
+  const old=setup({lessonRequirements:[{id,required:previousRequired}]}).profile;
+  old.setNote(id,"My garden");
+  previousRequired.forEach(mark=>old.complete(mark));
+  assert.ok(old.snapshot().credentials[id]);
+  const validIds=new Set([...previousRequired,...required]);
+  const target=setup({lessonRequirements:requirements}).profile;
+  target.importProgress(old.exportProgress(),{validIds});
+  assert.equal(target.snapshot().credentials[id],undefined);
+  assert.deepEqual(target.lessonProgress(id),{done:0,total:1});
+  assert.match(target.exportProgress(),/My garden/);
+  target.complete(required[0]);
+  const backup=target.exportProgress();
+  const keys=JSON.parse(backup).notebook.records.map(([key])=>key);
+  for(const key of [id,credentialId])assert.ok(keys.includes("credential|"+key));
+  const reopened=setup({lessonRequirements:requirements}).profile;
+  reopened.importProgress(backup,{validIds});
+  assert.ok(reopened.snapshot().credentials[id]);
+  assert.deepEqual(reopened.lessonProgress(id),{done:1,total:1});
+  assert.equal(reopened.snapshot().completed.length,97);
 });

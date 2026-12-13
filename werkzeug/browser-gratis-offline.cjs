@@ -198,18 +198,17 @@ async function check(browser, canonical) {
     }
     await page.goto(offlineURL.replace("#home","#room/binary"));await page.locator("canvas").first().waitFor({state:"attached"});
     await page.goto(offlineURL.replace("#home","#room/area"));
-    await page.getByRole("button",{name:"Lay one row"}).click();
-    await page.getByRole("button",{name:"Lay one row"}).click();
-    assert.match(await page.locator(".scenario-feedback").innerText(),/6 \/ 6/);
+    await page.locator(".scenario-stage input").fill("5");
+    assert.match(await page.locator(".solved .bench-read").innerText(),/25 m²/);
     await page.locator(".scenario-top button").first().click();
     assert.equal(new URL(page.url()).hash,"#atlas");
     await page.locator(".atlas-search-toggle").waitFor();
     assert.equal(await page.locator(".atlas-search-toggle").getAttribute("aria-expanded"),"false");
     assert.equal(await page.locator(".atlas-quick-search").isVisible(),false);
     await page.goto(offlineURL.replace("#home","#room/interval"));
-    await page.locator(".scenario-pair-actions button").first().click();
-    await page.locator(".scenario-pair-actions button").last().click();
-    assert(await page.locator(".scenario-feedback[data-result]").count());
+    await page.locator(".scenario-stage input").first().fill("14");
+    await page.locator(".scenario-stage input").last().fill("12");
+    assert.match(await page.locator(".solved .bench-read").innerText(),/12 − 14 = -2/);
     await page.goto(offlineURL.replace("#home","#room/py-0-1"));
     assert.equal(await page.locator(".room-entrance").count(),1);
     await page.goto(offlineURL.replace("#home","#play/arrival"));await page.locator(".game-start").click();
