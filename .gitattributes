@@ -7,3 +7,7 @@ gratis-lernen/quest-frames.mjs text eol=lf
 gratis-lernen/inventar-quellen/* text eol=lf
 gratis-lernen/inventar-regel.mjs text eol=lf
 werkzeug/render-lesson-sound.sh text eol=lf
+
+gratis-lernen/vendor/satellite* text eol=lf -whitespace
+gratis-lernen/planet/** text eol=lf
+gratis-lernen/vendor/satellite-LICENSE.txt -text -whitespace
