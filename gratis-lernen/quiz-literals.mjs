@@ -68,3 +68,48 @@ export function restoreQuizText(id,blocks,lang){
     return revised;
   });
 }
+
+// The review asks learners to apply the earlier idea. Keep the existing
+// answer positions and option count so old attempts can still be read.
+const reviews={
+  "machine-2-quiz":[2,0,
+    ["Zwei Speicherzellen enthalten eine 7. Wie kannst du genau die zweite Zelle auswählen?","Two memory cells hold 7. How do you select just the second cell?","خليّتان في الذاكرة تحملان 7. كيف تختار الثانية فقط؟","В двух ячейках хранится 7. Как выбрать только вторую?"],
+    ["Der Wert ist gleich, die Adressen unterscheiden sich.","The values match but the addresses differ.","القيم متساوية والعناوين مختلفة.","Значения равны, а адреса различаются."]],
+  "machine-master-quiz":[0,1,
+    ["Erst verdoppeln und dann 3 addieren ergibt für 4 den Wert 11. Wie merkt sich der Rechner die Reihenfolge?","Double 4 and then add 3 to get 11. How does the computer remember the order?","ضاعف 4 ثم أضف 3 لتحصل على 11. كيف يتذكر الحاسوب الترتيب؟","Удвой 4 и прибавь 3, чтобы получить 11. Как компьютер запоминает порядок?"],
+    ["Vertausche die Anweisungen. Aus (4 + 3) × 2 wird 14.","Swap the instructions. (4 + 3) × 2 gives 14.","اعكس التعليمات. النتيجة (4 + 3) × 2 = 14.","Поменяй команды местами. Получится (4 + 3) × 2 = 14."]],
+  "math-3-quiz":[2,1,
+    ["Deine Zahlenkarten sind aufgebraucht. Womit kannst du trotzdem jede nächste natürliche Zahl bauen?","You are out of number cards. What lets you keep building natural numbers?","نفدت بطاقات الأعداد. كيف يمكنك بناء الأعداد الطبيعية التالية؟","Карточки с числами кончились. Как продолжить построение натуральных чисел?"],
+    ["Beginne mit 0 und wende immer wieder dieselbe Nachfolgerregel an.","Start at 0 and keep applying the successor rule.","ابدأ من الصفر وكرّر قاعدة الانتقال إلى العدد التالي.","Начни с 0 и повторяй правило перехода к следующему числу."]],
+  "mktg-7-quiz":[1,1,
+    ["Ein Newsletter nutzt Double-Opt-in. Was passiert nach dem Eintragen der Adresse?","A newsletter uses double opt-in. What happens after entering the address?","تستخدم نشرة تأكيدًا مزدوجًا. ماذا يحدث بعد إدخال العنوان؟","Рассылка использует двойное подтверждение. Что происходит после ввода адреса?"],
+    ["Bis zum Klick bleibt die Anmeldung in diesem Ablauf offen.","In this flow the subscription stays pending until the link is clicked.","يبقى الاشتراك معلّقًا هنا حتى الضغط على الرابط.","В этом примере подписка ждёт подтверждения по ссылке."]],
+  "mktg-9-quiz":[2,1,
+    ["Eine Anzeige kostet 8 € pro Bestellung. Welcher Weg spart die 8 €, wenn Wiederkäufe und Empfehlungen werbefrei bleiben?","An ad costs €8 per order. What saves €8 if repeat and referral orders are ad-free?","تكلفة الإعلان 8 يورو للطلب. أيّ مسار يوفّر 8 يورو إذا كانت الإحالات والطلبات المتكرّرة بلا إعلانات؟","Реклама стоит 8 € за заказ. Как сэкономить 8 €, если повторы и рекомендации обходятся без рекламы?"],
+    ["Wir vergleichen hier nur die Werbekosten je Bestellung. Andere Kosten bleiben offen.","This compares only ad costs per order. Other costs are unknown.","نقارن تكلفة الإعلان لكل طلب فقط. التكاليف الأخرى غير معروفة.","Сравниваем лишь рекламу на один заказ. Остальные расходы неизвестны."]],
+  "seo-10-quiz":[0,1,
+    ["Eine Bäckerei ist als Möbelgeschäft eingetragen. Welches Feld sollte sie berichtigen?","A bakery is listed as a furniture shop. Which field should it correct?","سُجّل مخبز كمتجر أثاث. أيّ حقل يحتاج إلى تصحيح؟","Пекарня указана как мебельный магазин. Какое поле исправить?"],
+    ["Die Hauptkategorie beschreibt die Art des Betriebs. Eine Platzierung lässt sich daraus allein nicht ableiten.","The main category describes the business type. It alone cannot predict rank.","تصف الفئة الأساسية نوع النشاط ولا تحدّد الترتيب بمفردها.","Основная категория описывает вид деятельности. По ней одной нельзя предсказать позицию."]],
+  "seo-11-quiz":[3,1,
+    ["Zwei Anleitungen widersprechen sich. Wobei helfen dir die Namen und Veröffentlichungsdaten?","Two guides disagree. How can author names and publication dates help?","دليلان متناقضان. كيف تفيدك أسماء المؤلفين وتواريخ النشر؟","Две инструкции противоречат друг другу. Чем помогут имена авторов и даты публикаций?"],
+    ["Du kannst nachsehen, wer wann welche Version beschrieben hat. Auch eine neue Anleitung kann Fehler enthalten.","Check who described which version and when. A recent guide can still contain mistakes.","يمكنك تبيّن من وصف أيّ إصدار ومتى. قد يخطئ دليل حديث أيضًا.","Можно проверить, кто и когда описал каждую версию. Даже новая инструкция может содержать ошибки."],
+    ["Sie zeigen, wer wann geschrieben hat.","They show who wrote each guide and when.","تبيّن مَن كتب كلّ دليل ومتى.","Показывают, кто и когда написал каждую инструкцию."]],
+  "srv-5-quiz":[3,1,
+    ["Eine Wetterseite gibt ihren gesamten Browsercode an die Besucher aus. Wo bleibt der geheime Dienstschlüssel der Seite?","A weather site sends all its browser code to visitors. Where does its secret service key stay?","يرسل موقع طقس شيفرة المتصفح كاملة إلى الزوّار. أين يبقى مفتاح الخدمة السرّي؟","Сайт погоды отправляет посетителям весь браузерный код. Где оставить секретный ключ сервиса?"],
+    ["Der Server holt die Wetterdaten und liefert dem Browser nur das Ergebnis.","The server fetches the weather and sends the browser only the result.","يجلب الخادم بيانات الطقس ويرسل النتيجة فقط إلى المتصفّح.","Сервер получает данные о погоде и отправляет браузеру только результат."]]
+};
+
+export function reviewScenario(id,blocks,lang){
+  if(!Object.hasOwn(reviews,id))return blocks;
+  const [index,answer,prompt,reason,correct]=reviews[id],block=blocks[index];
+  if(!block?.question || block.correct!==answer)throw new Error("Source quiz position changed in "+id);
+  const local=values=>[{literal:values[{de:0,en:1,ar:2,ru:3}[lang]]}];
+  const revised={...block,question:local(prompt),explanation:local(reason)};
+  if(correct){
+    revised.choices=block.choices.slice();
+    revised.choices[answer]=local(correct);
+  }
+  const next=blocks.slice();
+  next[index]=revised;
+  return next;
+}

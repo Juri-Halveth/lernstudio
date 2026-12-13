@@ -248,3 +248,30 @@ test("quiz operands survive as inert text with unchanged answer positions",async
     }
   }
 });
+
+test("current chapter questions do not repeat verbatim in a second chapter or review",async()=>{
+  const {readFile}=await import("node:fs/promises");
+  const {library,earlierIds}=await import("./catalog/index.mjs");
+  const {readingEdition,translatedPart}=await import("./reader.mjs");
+  const packs=new Map();
+  async function readTrack(track){
+    if(!packs.has(track))packs.set(track,JSON.parse(await readFile(new URL("./reading/"+track+".json",import.meta.url))));
+    return packs.get(track);
+  }
+  for(const lang of ["de","en","ar","ru"]){
+    const first=new Map();
+    for(const entry of library){
+      if(earlierIds.has(entry.id))continue;
+      const {blocks,words}=await readingEdition(entry,{lang,readTrack});
+      for(const block of blocks){
+        if(!block.question)continue;
+        const text=block.question.map(p=>typeof p==="number"?
+          translatedPart(words[p],lang,entry.id)||words[p][0] : p.code??p.literal??p)
+          .join(" ").normalize("NFC").replace(/\s+/gu," ").trim();
+        assert(text && !first.has(text),lang+" · "+entry.id+" / "+first.get(text));
+        first.set(text,entry.id);
+      }
+    }
+    assert(first.size>1200);
+  }
+});
