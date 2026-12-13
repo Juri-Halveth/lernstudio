@@ -15,7 +15,7 @@
 .observation-bench button {cursor:pointer; touch-action:manipulation}
 .observation-bench button:focus-visible {outline:3px solid #ffe58d;outline-offset:2px;z-index:1}
 .observation-bench button:disabled {opacity:.55;cursor:default}
-.observation-model-reset {position:absolute;inset-block-start:5px;inset-inline-end:3px;width:36px;height:36px;text-align:center;border:0;background:transparent;color:#cdeddf;font:1.38rem/1 sans-serif}
+.observation-model-reset {position:absolute;inset-block-start:4px;inset-inline-end:6px;width:44px;height:44px;text-align:center;border:0;background:transparent;color:#cdeddf;font:1.38rem/1 sans-serif}
 .observation-model-controls {display:flex;flex-wrap:wrap;gap:.28rem .4rem}
 .observation-model-controls>button,.obs-object[type=button] {
   border:1px solid #567a78; border-radius:5px; background:#183842; color:#e5fff2;
@@ -123,7 +123,9 @@ button.obs-token {width:36px;height:36px;font-weight:800;font-size:1.15rem}
 .quest-room[data-track=beobachtung] .quest-console :is(.quest-revisit, .quest-button) {margin-inline:auto}
 .quest-room[data-track=beobachtung] .quest-console [hidden] {display:none!important}
 .quest-room[data-track=beobachtung] .observation-bench {
-  padding:1.9rem .65rem 1rem;
+  /* The 44px reset control has its own strip, even when focused objects
+     gain a stacking layer or a narrow RTL layout wraps the instruments. */
+  padding:52px .65rem 1rem;
   background:radial-gradient(ellipse at 50% 30%,#174554,#0b2531 85%);border:0;
   border-radius:1.2rem;margin-block:1rem;
 }
@@ -164,7 +166,7 @@ button.obs-token {width:36px;height:36px;font-weight:800;font-size:1.15rem}
 .obs-rail input:focus-visible {outline:2px solid #ffdc7f;outline-offset:1px}
 .observation-model-board meter {height:1.45rem;width:min(17rem,85%)}
 @media (max-width:540px),(max-height:600px){
-  .quest-room[data-track=beobachtung] .observation-bench {padding:1.45rem .45rem .75rem;margin:.5rem auto}
+  .quest-room[data-track=beobachtung] .observation-bench {padding:52px .45rem .75rem;margin:.5rem auto}
   .quest-room[data-track=beobachtung] .observation-model-board {min-height:5.75rem;gap:.35rem}
   .quest-room[data-track=beobachtung] .obs-object-label {font-size:.88rem}
   .quest-room[data-track=beobachtung] .observation-model-controls button {font-size:.94rem;padding:.45rem .72rem}

@@ -98,6 +98,15 @@ try {
         await first.focus();
         await page.keyboard.press(await first.evaluate(el=>el.matches("input")?"ArrowRight":"Enter"));
         assert.equal(await reset.isEnabled(),true,lesson.id);
+        assert.equal(await bench.evaluate(node=>{
+          const button=node.querySelector(".observation-model-reset");
+          const box=button.getBoundingClientRect();
+          return box.width>=44 && box.height>=44 && [...node.querySelectorAll("button,input")].every(part=>{
+            if(part===button || !part.getClientRects().length)return true;
+            const rect=part.getBoundingClientRect();
+            return rect.top>=box.bottom || rect.bottom<=box.top || rect.left>=box.right || rect.right<=box.left;
+          });
+        }),true,lesson.id+" reset overlaps "+lang);
         assert.notDeepEqual(await snapshot(),initial,lesson.id);
         assert.equal(await bench.evaluate(node => node.scrollWidth<=node.clientWidth+1),true,lesson.id+" layout "+lang);
         if(process.env.QUEST_MODEL_SCREENSHOTS && lesson.id==="stage-03-b" && await room.getAttribute("data-view")==="2") {
