@@ -24,7 +24,7 @@
   .reader-station-select {max-width:46%;font-size:.84rem;padding-inline:.15rem}
 }
 .reader .reading-lab {display:none}
-.reader.reading-lab-active > :not(h1,.reading-lab,.practice-dialog,.context-copy) {display:none}
+.reader.reading-lab-active > :not(h1,.reading-lab,.practice-dialog,.context-copy,.read-freedom) {display:none}
 .reader.reading-lab-active > .practice-context > p {display:none}
 .reader.reading-lab-active > .reading-lab {
   display:grid;gap:clamp(.65rem,2vh,1.25rem);align-content:center;
@@ -126,3 +126,7 @@
 .reading-transfer-trace {display:flex;align-items:baseline;gap:.45rem .8rem;flex-wrap:wrap}
 .reading-transfer-setup {list-style:none;margin:0;padding:0;display:flex;gap:.3rem .9rem;flex-wrap:wrap;font-size:.95rem}
 .reading-lab-reopen-round {border:1px solid #80969c;background:#152a32;color:#e3f3f5;border-radius:.4rem;padding:.5rem .85rem;min-height:44px;font:inherit;cursor:pointer}
+
+.reader .read-freedom {display:flex;flex-wrap:wrap;gap:.45rem 1rem;align-items:center;margin:.45rem 0 1rem}
+.read-freedom a {display:inline-flex;align-items:center;min-height:40px;color:var(--ink);font-weight:650;font-size:.92rem;text-decoration:underline;text-underline-offset:.2rem}
+.read-solution summary {cursor:pointer;padding-block:.85rem;font-weight:650}

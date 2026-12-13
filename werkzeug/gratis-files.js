@@ -3,6 +3,7 @@ const tracks = ["atelier","einstieg","html","ideenwerkstatt","js","ki","machine"
 // Only vetted educational documents, browser data, rendering modules and applicable notices.
 module.exports = Object.freeze([
   "expedition.js", "gratis-lernen/arrival.mjs",
+  "gratis-lernen/discoveries.css", "gratis-lernen/discoveries.mjs", "gratis-lernen/discovery-models.mjs", "gratis-lernen/catalog/discoveries.mjs",
   "gratis-lernen/index.html", "gratis-lernen/atlas.css", "gratis-lernen/ui.mjs", "gratis-lernen/copy.mjs",
   "gratis-lernen/course-room.mjs", "gratis-lernen/course-copy.mjs", "gratis-lernen/course-practice.mjs", "gratis-lernen/catalog/course.mjs",
   "gratis-lernen/course-chapter.mjs",
@@ -21,6 +22,7 @@ module.exports = Object.freeze([
   "gratis-lernen/game-experiment.css", "gratis-lernen/game-cases.mjs",
   "gratis-lernen/lesson-practice.mjs", "gratis-lernen/catalog/praxis-computer.mjs",
   "gratis-lernen/catalog/praxis-weitere.mjs", "gratis-lernen/catalog/praxis-lesen.mjs",
+  "gratis-lernen/catalog/chapter-experiments.mjs",
   "gratis-lernen/workshop-entry.mjs", "gratis-lernen/quest-workshop.mjs", "gratis-lernen/quest-workshop.css",
   "gratis-lernen/quest-observation-models.mjs", "gratis-lernen/quest-observation-models.css",
   "gratis-lernen/quest-reader.mjs", "gratis-lernen/quest-reader.css",
@@ -30,7 +32,7 @@ module.exports = Object.freeze([
   "gratis-lernen/catalog/quest-fusion.mjs", "gratis-lernen/catalog/quest-computer.mjs",
   "ath/quest/animation.sh", "ath/quest/werkstatt.sh", "ath/quest/README.md",
   "ath/kursanfang/leviathan-klasse.sh", "ath/kursanfang/README.md", "ath/lernkurs.sh", "ath/lernkurs.mjs", "learning-packets.js",
-  "gratis-lernen/reader.mjs", "gratis-lernen/reader-flow.css", "gratis-lernen/python-desk.mjs", "gratis-lernen/python-desk.css", "gratis-lernen/arabic-archive.mjs", "gratis-lernen/practical.mjs",
+  "gratis-lernen/reader.mjs", "gratis-lernen/reading-outputs.mjs", "gratis-lernen/reader-flow.css", "gratis-lernen/python-desk.mjs", "gratis-lernen/python-desk.css", "gratis-lernen/arabic-archive.mjs", "gratis-lernen/practical.mjs",
   "gratis-lernen/catalog/endeck/model.mjs", "gratis-lernen/catalog/endeck/learning.mjs", "gratis-lernen/catalog/endeck/LICENSE.txt",
   "gratis-lernen/catalog/protection.mjs", "gratis-lernen/catalog/research.mjs",
   "gratis-lernen/room.mjs", "gratis-lernen/room.css", "gratis-lernen/room-scenarios.mjs",

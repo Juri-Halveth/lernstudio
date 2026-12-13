@@ -165,6 +165,9 @@ try {
         assert.equal(await room.getAttribute("data-view"),"3");
         assert.equal(await room.getAttribute("data-phase"),"solved");
         await expectCheckpoint(3);
+        assert.equal(await panel.locator(".observation-solution").count(),1);
+        if(lesson.id==="stage-03-a")assert.match(await panel.locator(".observation-solution").innerText(),/4 × 3 \+ 2 = 14/);
+        if(lesson.id==="stage-04-b")assert.match(await panel.locator(".observation-solution").innerText(),/5000 ÷ 4 = 1250 µm/);
         const answer = rehearsing ? ".quest-output" : ".observation-earned samp";
         assert.equal(await panel.locator(answer).textContent(),lesson.transfer.expected);
         assert.equal(await room.getAttribute("data-journey"),"landed");

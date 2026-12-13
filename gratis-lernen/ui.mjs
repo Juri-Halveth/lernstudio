@@ -1,4 +1,6 @@
-import { lessons as catalogLessons, library, sources, readingSubjects } from "./catalog/index.mjs";
+import { mountDiscovery, showArchive, atlasName, archiveName } from "./discoveries.mjs";
+import { topics, topicForWorkshop } from "./catalog/discoveries.mjs";
+import { lessons as catalogLessons, library, sources, readingSubjects, earlierStations, earlierIds } from "./catalog/index.mjs";
 import { readingPreview } from "./reader.mjs";
 import { courseText } from "./course-copy.mjs";
 import { practical } from "./practical.mjs";
@@ -59,7 +61,7 @@ let limit = 4;
 let toast = "";
 let busy = false;
 let disposeView;
-let activeFlight;
+let activeFlight, previousAlias;
 let previousFlightLocation;
 let classroom;
 let classroomKey;
@@ -148,6 +150,9 @@ function setChrome() {
       "aria-controls":"atlas-quick-search","aria-expanded":"false"},title),
       link(gateName,"#home"),link(forumLabel,"https://github.com/Juri-Halveth/lernstudio/discussions"));
   }
+  const knowledge=link(local(atlasName),"#wissen",view==="wissen"?"active":"");
+  if(view==="wissen")knowledge.setAttribute("aria-current","page");
+  nav.insertBefore(knowledge,nav.lastElementChild);
   const account=document.querySelector("#profile-link");
   account.textContent=t("profile");account.classList.toggle("active",view==="profile");
   const foot=document.querySelector("#foot-nav");
@@ -302,6 +307,9 @@ function game(container,lesson) {
     return;
   }
   const q=round.questions[round.at];
+  const nextIdea=topics.get(topicForWorkshop[lesson.id]);
+  const discover=()=>link(word(["Weiterforschen","Keep exploring","تابع الاستكشاف","Исследовать дальше"],lang)
+    +" · "+local(nextIdea.title),"#wissen/"+nextIdea.id,"idea-exit");
   const prompt = lesson.workshop ? [local(q.prompt)] : sentences(local(q.prompt),lang);
   const sceneFacts = prompt.slice(0,-2).join(" ");
   const question = prompt.slice(-2).join(" ");
@@ -348,7 +356,8 @@ function game(container,lesson) {
       const answer=button(word(["Frage beantworten","Answer the question","أجب عن السؤال","Ответить на вопрос"],lang),
         ()=>goTo(2),"button violet game-answer");
       if(lesson.workshop) {
-        body.append(createBench(lesson,lang,el,round.bench??={},ok=>answer.disabled=!ok),answer);
+        answer.textContent=word(["Freiwillige Übung für die Urkunde","Optional certificate task","تمرين اختياري للشهادة","Задание на сертификат по желанию"],lang);
+        body.append(createBench(lesson,lang,el,round.bench??={},ok=>answer.disabled=!ok),discover(),answer);
       } else {
         answer.disabled=!round.explored;
         body.append(gameWorkbench(lesson,q,lang,el,{value:round.sample,onMove:value=>{
@@ -399,6 +408,7 @@ function game(container,lesson) {
         el("div",{class:"feedback"},el("p",{},lesson.workshop ? local(q.explanation) : explanation[0]),
           !lesson.workshop && explanation.length>1 ? el("details",{class:"game-reason"},el("summary",{},word(["Warum?","Why?","لماذا؟","Почему?"],lang)),el("p",{},explanation.slice(1).join(" "))) : null,next));
     }
+    if(nextIdea && index!==1)body.append(discover());
     setCheckpoint(section,index);
     if(focus) heading.focus({preventScroll:true});
   }
@@ -444,7 +454,7 @@ function libraryRow(item) {
   return row;
 }
 
-function flightGroups(courses) {
+function flightGroups(courses,visible=()=>true) {
   return [
     {id:"courses",title:t("courses"),stations:courses.map(course=>({
       id:"course/"+course.id,title:local(course.title),detail:local(course.intro),href:course.url
@@ -455,7 +465,7 @@ function flightGroups(courses) {
       ...localWorkshops.map(item=>learningStation(item,"workshop"))
     ]},
     ...readingSubjects.flatMap(group=>group.tracks.map(([track,title])=>({
-      id:track,title:local(title),stations:orderedReadings.filter(item=>item.track===track)
+      id:track,title:local(title),stations:orderedReadings.filter(item=>item.track===track && visible(item))
         .map(item=>learningStation(item,"read"))
     })))
   ];
@@ -469,11 +479,19 @@ function atlasCourses() {
     searchNames:(course.stages || []).flatMap(stage => [stage.title,...stage.steps.map(step=>step.title)].map(title=>({[lang]:title})))
   }));
 }
+function archivedStation(stationId) {
+  const reading=stationId?.startsWith("read/")?stationId.slice(5):null;
+  return earlierIds.has(reading)?reading:null;
+}
 function mountFlightRoute(stationId) {
   const section=el("section",{class:"atlas-flight"},
     el("h1",{class:"sr"},word(["Lernuniversum","Learning universe","كون التعلّم","Учебная вселенная"],lang)));
   main.append(section);
-  activeFlight=mountLearningSpace(section,{el,lang,groups:flightGroups(atlasCourses()),profile,
+  // A historical station retains its own notebook and URL. Only render that
+  // extra marker when it has been explicitly opened. Profile lookup uses all IDs.
+  previousAlias=archivedStation(stationId);
+  const visible=item=>!earlierIds.has(item.id)||previousAlias===item.id;
+  activeFlight=mountLearningSpace(section,{el,lang,groups:flightGroups(atlasCourses(),visible),profile,
     trigger:document.querySelector(".atlas-search-toggle"),remembered:previousFlightLocation,announce});
   activeFlight.syncRoute(stationId,true);
   disposeView=()=>{
@@ -537,7 +555,7 @@ function atlas() {
       if (item.level) details.push(t(item.level));
       if (item.questions?.length) {
         const done = progressOf(item);
-        details.push(done ? number(done)+" / "+number(item.questions.length)+" "+t("solved") : item.workshop ? word(["Experiment und eigene Lösung","Experiment and solve","تجربة وحلّ","Опыт и решение"],lang) : number(item.questions.length)+" "+t("questions"));
+        details.push(done ? number(done)+" / "+number(item.questions.length)+" "+t("solved") : item.workshop ? word(["Experiment mit freiwilliger Übung","Experiment with optional practice","تجربة وتدريب اختياري","Опыт с заданием по желанию"],lang) : number(item.questions.length)+" "+t("questions"));
       }
       const stationId=format==="courses" ? "course/"+item.id : learningStation(item,item.tool ? "lab" : "game").id;
       return atlasRow(local(item.title),item.url || "#room/"+encodeURIComponent(item.id),details.join(" · "),desc ? el("p",{},desc) : null,stationId);
@@ -562,7 +580,7 @@ function atlas() {
     el("div",{class:"atlas-explore-body"},el("label",{class:"search"},el("span",{"aria-hidden":"true"},"⌕"),input),filters,result,fieldLinks()));
   const section=el("section",{class:"section atlas"},el("h1",{},t("atlas")),
     link(word(["Zum Lernuniversum","Explore the universe","إلى كون التعلّم","В учебную вселенную"],lang),"#atlas","text-link"),
-    explore);
+    explore,link(local(archiveName),"#archiv","idea-old"));
   main.append(section);
   draw();
 }
@@ -721,7 +739,7 @@ async function render(focus=false) {
   const version = ++renderVersion;
   const [page,id,sub]=route();
   const inFlight=(!page || page==="atlas") && (!id || id==="station");
-  if (inFlight && activeFlight?.lang===lang && activeFlight.profileId===profile.snapshot().identity.id) {
+  if (inFlight && archivedStation(sub)===previousAlias && activeFlight?.lang===lang && activeFlight.profileId===profile.snapshot().identity.id) {
     activeFlight.syncRoute(id==="station" ? sub : null,focus);
     return;
   }
@@ -759,6 +777,10 @@ async function render(focus=false) {
   }
   if(inFlight) {
     mountFlightRoute(id==="station" ? sub : null);
+  } else if(view==="wissen") {
+    disposeView=mountDiscovery(main,{el,button,link,lang,library,id});
+  } else if(view==="archiv") {
+    showArchive(main,{el,link,lang,groups:earlierStations});
   } else if(view==="atlas") {
     selectedTab=["courses","game","library","workshop"].includes(id)?id:"all";
     trackFilter=selectedTab==="library"&&library.some(x=>x.track===sub)?sub:"";

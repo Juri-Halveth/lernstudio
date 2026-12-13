@@ -4,6 +4,16 @@ This is the curated public source of the existing free Lernstudio. Preserve
 the focused learning flow, existing lessons, account separation and licenses.
 The learner starts with one task. The connections view is optional.
 
+## What counts as a lesson
+
+Count a new lesson only for a distinct, defensible insight, skill, relation or
+perspective. Identify what the learner can now explain or try in a new situation.
+Group translations, changed numbers, shared practice and reviews with the goal
+they serve. Keep discovery and reading open without a score. Preserve original
+IDs, records and access to earlier editions. Check technical behavior, factual
+support, instructional independence and measured learning separately. See
+`docs/WISSENSATLAS.md` for the editorial review and its limits.
+
 ## Smallest Useful Context
 
 1. Inspect `git status --short` and preserve changes already present.

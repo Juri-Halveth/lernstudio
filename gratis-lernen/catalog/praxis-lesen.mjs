@@ -1,5 +1,6 @@
 import { computerPractice } from "./praxis-computer.mjs";
 import { otherPractice } from "./praxis-weitere.mjs";
+import { chapterExperiment } from "./chapter-experiments.mjs";
 
 // These short practicals can accompany several chapters on the same skill.
 // The mapping below selects the subject, including the actual defensive edition.
@@ -397,6 +398,8 @@ function traceGuide(entry, lang, chapter, blocks) {
 
 export function readingPractice(entry, lang, device, edition, blocks = []) {
   if (!Object.hasOwn(activities.number,lang)) return;
+  const experiment=!edition && chapterExperiment(entry.id,lang);
+  if(experiment)return experiment;
   const [subject,chapter,section] = entry.id.split("-");
   let key = edition ? defenses[edition.canonicalId] : undefined;
   key ??= specific[entry.id] || specific[entry.id.replace(/-quiz$/,"")] || specific[subject+"-"+chapter];

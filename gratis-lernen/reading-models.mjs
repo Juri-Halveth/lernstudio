@@ -372,7 +372,7 @@ export function readingModel(entry, lang) {
     percent:new Intl.NumberFormat(lang,{style:"percent",...commonFormat}).format
   };
   return {
-    key:model.key, prompt:model.prompt[position], parameters,
+    key:model.key, shared:model.lessons.length>1, prompt:model.prompt[position], parameters,
     outputLabel:model.output[position], explanation:model.explanation[position],
     evaluate(values) {
       const valid = parameters.every(({id,min,max,step}) => {

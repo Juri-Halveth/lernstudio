@@ -91,7 +91,8 @@ function checkCourses() {
         assert(text.trim() && Array.from(sentences.segment(text)).length<=2,step.id+" "+lang+" checkpoint copy");
       }
       row.languages[lang] = {instruction:cues.transfer, feedbackRetry:step.transfer.hint[lang],
-        explanation:cues.insight,positive:true,negative:true};
+        answer, explanation:cues.solution, example:{instruction:cues.explore, insight:cues.insight},positive:true,negative:true};
+      assert.notEqual(cues.solution,cues.insight);
       assert(row.languages[lang].instruction && row.languages[lang].feedbackRetry && row.languages[lang].explanation);
       courses.set(key,row);
     }
