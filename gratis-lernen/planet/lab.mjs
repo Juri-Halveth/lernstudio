@@ -4,10 +4,28 @@ import { lessons } from "./lessons.mjs";
 import { RHINE, FRA, station, records, clamp, version } from "./orbit.mjs";
 import { receipt, verify, digest } from "./network.mjs";
 import { feeds, normalize, freshness, website } from "./sources.mjs";
-const session = { settings: defaults(), observation: null };
-const key = "planet.evidence.v1";
+// Keep settings across lab tabs only while the same learner remains active.
+const sessions = new WeakMap();
+function sessionFor(profile) {
+  const scope = profile.storageScope();
+  const previous = sessions.get(profile);
+  if (previous?.scope === scope) return previous;
+  const session = { scope, settings: defaults(), observation: null };
+  sessions.set(profile, session);
+  const unsubscribe = profile.subscribe(() => {
+    if (profile.storageScope() === scope) return;
+    if (sessions.get(profile) === session) sessions.delete(profile);
+    unsubscribe();
+  });
+  return session;
+}
 const iso = (ms) => new Date(ms).toISOString().slice(0, 19).replace("T", " ") + " UTC";
-export function mountPlanet(host, { el: h, button, link, lang, id }) {
+export function mountPlanet(host, { el: h, button, link, lang, id, profile }) {
+  const session = sessionFor(profile);
+  // The unscoped v1 journal has no trustworthy owner. Leave it untouched.
+  const key = "planet.evidence.v2:" + session.scope;
+  const current = () =>
+    !destroyed && sessions.get(profile) === session && profile.storageScope() === session.scope;
   const i = ["de", "en", "ar", "ru"].indexOf(lang);
   const w = (...values) => values[i],
     mode = ["orbit", "radio", "net"].includes(id) ? id : "orbit";
@@ -183,6 +201,7 @@ export function mountPlanet(host, { el: h, button, link, lang, id }) {
         const bytes = new Uint8Array(await file.arrayBuffer()),
           raw = new TextDecoder("utf-8", { fatal: true }).decode(bytes),
           rawHash = await digest(bytes);
+        if (!current()) return;
         if (orbit) {
           const rows = records(raw);
           if (rows.length !== 1) throw Error();
@@ -661,21 +680,22 @@ export function mountPlanet(host, { el: h, button, link, lang, id }) {
   }
   let saving = false;
   async function log(exportType) {
-    if (saving || !state) return;
+    if (saving || !state || !current()) return;
     saving = true;
     try {
+      // Capture the simulated state and inputs together before the first await.
+      const settings = { ...q };
+      const sample = state;
+      const observation = net && q.measured ? session.observation : null;
+      const now = Date.now();
       const raw = localStorage.getItem(key),
         rows = JSON.parse(raw ?? "[]");
       if (!(await verify(rows))) throw Error("SHA-256");
+      if (!current()) return;
       if (!exportType) {
-        const { input, meta, result } = await inspect(
-          mode,
-          q,
-          state,
-          Date.now(),
-          net && q.measured ? session.observation : null,
-        );
+        const { input, meta, result } = await inspect(mode, settings, sample, now, observation);
         rows.push(await receipt(rows, input, result, meta));
+        if (!current()) return;
         if (localStorage.getItem(key) !== raw) throw Error("conflict");
         localStorage.setItem(key, JSON.stringify(rows));
         notes.textContent =

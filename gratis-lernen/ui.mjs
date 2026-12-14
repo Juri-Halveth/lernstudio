@@ -779,7 +779,7 @@ async function render(focus=false) {
   if(inFlight) {
     mountFlightRoute(id==="station" ? sub : null);
   } else if(view==="planet") {
-    disposeView=mountPlanet(main,{el,button,link,lang,id});
+    disposeView=mountPlanet(main,{el,button,link,lang,id,profile});
   } else if(view==="wissen") {
     disposeView=mountDiscovery(main,{el,button,link,lang,library,id});
   } else if(view==="archiv") {
@@ -886,13 +886,12 @@ chooser.addEventListener("change",()=>{
   try{localStorage.setItem("halveth-gratis-lernen-language",lang);}catch{}
   const url=new URL(location.href);url.searchParams.set("lang",lang);history.replaceState(null,"",url);toast="";render(false);
 });
-let previousKind=profile.snapshot().kind;
-let previousProfileId=profile.snapshot().identity.id;
-profile.subscribe(state=>{
+let previousScope=profile.storageScope();
+profile.subscribe(()=>{
   profileEpoch++;
-  const changed=previousKind!==state.kind || previousProfileId!==state.identity.id;
-  previousKind=state.kind;
-  previousProfileId=state.identity.id;
+  const scope=profile.storageScope();
+  const changed=previousScope!==scope;
+  previousScope=scope;
   if(changed){round=null;toast="";previousFlightLocation=null;if(!busy)render(false);}
 });
 window.addEventListener("hashchange",()=>{toast="";limit=4;render(true);});

@@ -849,6 +849,8 @@ export function createProfile(options = {}) {
   events?.addEventListener("storage", onStorage);
   return {
     snapshot, complete: id => save([id], true), connect, disconnect, exportProgress, importProgress, legacyCompleted,
+    // A restored identity may also exist under a different local account.
+    storageScope: () => active + ":" + identities.get(active).id,
     coursePractice, mergeCoursePractice, questProgress, recordQuestStep, hasArrived, markArrival,
     remainingRequirements, getAttempt, saveAttempt, earnSkill, earnSkillOnce,
     readingPageVisited(id, marker, record = false) {
