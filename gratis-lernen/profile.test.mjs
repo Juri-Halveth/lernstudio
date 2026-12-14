@@ -351,3 +351,100 @@ test("A retired series survives backup and restore without completing the replac
   assert.deepEqual(reopened.lessonProgress(id),{done:1,total:1});
   assert.equal(reopened.snapshot().completed.length,97);
 });
+
+test("planet journals separate accounts even with identical local identity IDs", async () => {
+  const {profile, options} = setup();
+  const guest = profile.storageScope();
+  assert.equal(createProfile(options).storageScope(), guest);
+  const identity = profile.snapshot().identity.id;
+  await profile.connect("en");
+  assert.equal(profile.snapshot().identity.id, identity); // deterministic fixture
+  const wallet = profile.storageScope();
+  assert.notEqual(wallet, guest);
+  profile.disconnect();
+  assert.equal(profile.storageScope(), guest);
+  await profile.connect("en");
+  assert.equal(profile.storageScope(), wallet);
+  const other = setup({crypto:globalThis.crypto}).profile;
+  profile.importProgress(other.exportProgress());
+  assert.notEqual(profile.storageScope(), wallet);
+});
+
+test("planet save, export and settings follow the current learner", async (t) => {
+  const { JSDOM } = await import("jsdom");
+  const { mountPlanet } = await import("./planet/lab.mjs");
+  const { profile, options: {storage} } = setup();
+  const dom = new JSDOM("<main></main>");
+  const doc = dom.window.document;
+  t.after(() => dom.window.close());
+  const globals = {
+    document: doc, localStorage: storage, requestAnimationFrame: () => 1,
+    cancelAnimationFrame() {}, ResizeObserver: class { observe() {} disconnect() {} },
+  };
+  for (const [k,v] of Object.entries(globals)) {
+    const old = Object.getOwnPropertyDescriptor(globalThis,k);
+    Object.defineProperty(globalThis,k,{value:v,configurable:true});
+    t.after(() => old ? Object.defineProperty(globalThis,k,old) : delete globalThis[k]);
+  }
+  const el = (tag, attrs, ...children) => {
+    const node = doc.createElement(tag);
+    for (const [k,v] of Object.entries(attrs)) if (v != null) node.setAttribute(k,v);
+    node.append(...children);
+    return node;
+  };
+  const button = (text, fn) => Object.assign(el("button",{},text),{onclick:fn});
+  const link = (text,href) => el("a",{href},text);
+  const mount = () => mountPlanet(doc.querySelector("main"),{el,button,link,lang:"en",id:"net",profile});
+  const evidence = i => doc.querySelectorAll(".p-evidence button")[i].onclick();
+  const ttl = () => doc.querySelector('[data-field="ttl"]');
+  const downloads = [];
+  t.mock.method(URL,"createObjectURL",blob => { downloads.push(blob); return "blob:test"; });
+  t.mock.method(dom.window.HTMLAnchorElement.prototype,"click",() => {});
+  storage.setItem("planet.evidence.v1","[]");
+  let dispose = mount();
+  const file = doc.querySelector('.p-file input[type="file"]');
+  const source = JSON.stringify({status:"ok", data:{
+    resource:"193.0.14.0/24", timestamp:"2026-01-01T00:00:00Z",
+    bgp_state:[{target_prefix:"193.0.14.0/24",source_id:"01-test",path:[64512]}],
+  }});
+  const bytes = new TextEncoder().encode(source);
+  Object.defineProperty(file,"files",{value:[{size:bytes.length,arrayBuffer:async()=>bytes.buffer}]});
+  await file.onchange();
+  assert.match(doc.querySelector(".p-readout").textContent,/RRC01/);
+  ttl().value = "6";
+  ttl().oninput();
+  await evidence(0);
+  assert.match(doc.querySelector(".p-notes").textContent,/№ 1/);
+  dispose();
+  dispose = mount();
+  assert.equal(ttl().value,"6");
+  const pendingSave = evidence(0);
+  dispose();
+  await profile.connect("en");
+  await pendingSave;
+  dispose = mount();
+  await evidence(1);
+  assert.deepEqual(JSON.parse(await downloads.at(-1).text()),[]);
+  assert.equal(ttl().value,"3");
+  const pending = evidence(1);
+  dispose();
+  await pending;
+  assert.equal(downloads.length,1);
+  dispose = mount();
+  await evidence(0);
+  await evidence(2);
+  const saved = JSON.parse(await downloads.at(-1).text());
+  assert.equal(saved.input.ttl,3);
+  assert.equal(saved.input.observation,null);
+  dispose();
+  profile.disconnect();
+  dispose = mount();
+  assert.equal(ttl().value,"3");
+  await evidence(1);
+  const rows = JSON.parse(await downloads.at(-1).text());
+  assert.deepEqual(rows.map(row => row.input.ttl),[6]);
+  assert.equal(rows[0].input.observation.collector,"RRC01");
+  assert.doesNotMatch(doc.querySelector(".p-readout").textContent,/RRC01/);
+  assert.equal(storage.getItem("planet.evidence.v1"),"[]");
+  dispose();
+});

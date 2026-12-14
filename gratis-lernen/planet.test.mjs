@@ -341,3 +341,16 @@ test("GP exports only orbit fields and an explicit time series", async () => {
   assert.equal(result.series[1][0] - result.series[0][0], 20000);
   near(result.series[30][1], result.look.el);
 });
+
+test("packet uses the captured TTL while digest is pending", async () => {
+  const q = { ...defaults(), ttl: 3, delay: 4000 };
+  const pending = inspect("net", q, radioState(q), 1);
+  q.ttl = 8;
+  const { input, result } = await pending;
+  assert.equal(input.ttl, 3);
+  assert.equal(result.packet.ttl, 3000);
+  assert.equal(result.packet.status, "EXPIRED");
+  const later = await inspect("net", q, radioState(q), 2);
+  assert.equal(later.result.packet.ttl, 8000);
+  assert.equal(later.result.packet.status, "DELIVERED");
+});

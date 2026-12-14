@@ -212,7 +212,7 @@ export async function inspect(mode, q, state, now, observation = null) {
   const packet = await transmit(state.edges, "A", "B", {
     id: (await digest(input)).slice(0, 16),
     body: "0123456789ABCDEF",
-    ttl: 1000 * q.ttl,
+    ttl: 1000 * input.ttl,
     wait: true,
   });
   return {
