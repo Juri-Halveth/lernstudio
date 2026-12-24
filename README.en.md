@@ -1,16 +1,12 @@
 [Original / Deutsch](README.md) · [English](README.en.md) · [Русский](README.ru.md)
 
-# Lernstudio · interactive learning and personal learning paths
+# Lernstudio · Free browser exercises
 
-**Concise project guide · EN / RU**
+Write your first note, practise working with files in Bash or explore a satellite orbit in the planet lab. Start as a guest in German, English, Arabic or Russian. Progress stays on your device. You can also open a local profile with a wallet signature.
 
-Free lessons in German, English, Arabic and Russian. In the computer room you write and save a note. In the Bash course you work with commands and files. In Fusion you count plants and compare experiments. Guests can start immediately. An optional wallet signature opens a local learning profile.
+[**Start learning**](https://gratis-lernen.de/) · [Try the planet lab](https://gratis-lernen.de/#planet/orbit) · [Run locally](README.md#lokal-starten)
 
-[**Open Lernstudio directly**](https://gratis-lernen.de/) · [Original technical documentation](README.md) · [Source code](https://github.com/Juri-Halveth/lernstudio/tree/main)
-
-The repository connects the website, deployment tools, content contracts and technical checks. Historical ISC permissions and new protected HALVETH contributions have different recorded terms. Project work documentation remains distinct from institutional qualifications.
-
-This manually edited guide summarizes the audited source. The original technical documentation remains the reference for commands, build requirements, exact versions and detailed evidence.
+A project by Juri (HALVETH), developed with AI assistance. [info@halveth.de](mailto:info@halveth.de)
 
 ## Start with the sources
 
@@ -19,6 +15,5 @@ This manually edited guide summarizes the audited source. The original technical
 - [Deployment documentation](deploy/README.md)
 
 ## Rights and scope
-
 
 Use the original rights and licence notices for the relevant files and versions. This guide grants no additional licence.
