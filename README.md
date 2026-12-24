@@ -2,23 +2,17 @@
 [Original / Deutsch](README.md) · [English](README.en.md) · [Русский](README.ru.md)
 <!-- /HUB_LANGUAGES_V1 -->
 
-# Lernstudio – interaktiv lernen und eigene Lernwege entdecken
+# Lernstudio · Kostenlose Übungen im Browser
 
-Deutsch, English, العربية und Русский. Im Computerraum schreibst und speicherst du deine erste Notiz. Im Bash-Kurs arbeitest du mit Befehlen und Dateien. In Fusion zählst du Pflanzen und vergleichst Versuche. Weitere Themen findest du im Lernatlas. Als Gast kannst du sofort starten. Ein optionales Wallet-Profil wird per Signatur geöffnet. Dein Lernfortschritt liegt auf deinem Gerät.
+Schreibe im Computerraum deine erste Notiz, übe im Bash-Kurs den Umgang mit Dateien oder untersuche im Planetenlabor eine Satellitenbahn. Du kannst direkt als Gast anfangen. Dein Fortschritt bleibt auf deinem Gerät. Ein persönliches Lernprofil per Wallet-Signatur ist optional.
 
-[**Lernstudio direkt öffnen**](https://gratis-lernen.de/) · [Lokal starten](#lokal-starten) · [Quellcode](https://github.com/Juri-Halveth/lernstudio/tree/main)
+[**Lernstudio öffnen**](https://gratis-lernen.de/) · [Planetenlabor ausprobieren](https://gratis-lernen.de/#planet/orbit) · [Lokal starten](#lokal-starten)
 
-![Lernstudio: geöffnetes Buch mit einem Weg aus Lernstationen](HALVETH_NETZ_HERO.svg)
+Die Übungen gibt es auf Deutsch, Englisch, Arabisch und Russisch. [Компьютер — без паники](https://gratis-lernen.de/eltern/) führt auf Russisch durch alltägliche Aufgaben am Computer.
 
-[Starship Lab als optionaler HALVETH-Überblick](https://juri-halveth.github.io/universum/)
+Ein Projekt von Juri (HALVETH), entwickelt mit KI-Unterstützung. [info@halveth.de](mailto:info@halveth.de) · [Fragen im Forum](https://github.com/Juri-Halveth/lernstudio/discussions)
 
-**HALVETH authorship and participation:** Juri Janovski (Projekt HALVETH) claims the rights in original platform design, lesson selection and arrangement, original prose, models, diagrams and new code contributions. Evidence or teaching boundaries are not rights waivers. Historical ISC permissions remain effective; protected new HALVETH contributions require a written commercial license and participation agreement.
-
-- [Lernstudio öffnen](https://gratis-lernen.de/)
-- [Planetenlabor im Wissensatlas](https://gratis-lernen.de/#planet/orbit) · [Modelle und Quellen](SOURCES.md)
-- [Community](https://github.com/Juri-Halveth/lernstudio/discussions)
-- [EVE-Forschung](contracts/README.md)
-- [Öffentliche HALVETH-Forschungsbeispiele: Quellen und Entscheidungen](https://juri-halveth.github.io/halveth-forschungslabor/wissen/) — die früher verlinkte Archivnotiz wurde am 28.10.2026 als privat festgestellt; die öffentliche Übersicht ist keine Kopie davon.
+![Lernstudio mit einem Weg aus Lernstationen](HALVETH_NETZ_HERO.svg)
 
 ## Lokal starten
 
@@ -117,8 +111,17 @@ Dies ist eine neu zusammengestellte öffentliche Quellfassung. Private Forschung
 
 Für Lernende ist [gratis-lernen.de](https://gratis-lernen.de/) die gemeinsame Adresse. Dieses Repository enthält die Quellen und erzeugt das ALL-INKL-Paket. Die Veröffentlichung und der Umzug alter Lernstände sind in der [Hosting-Anleitung](deploy/README.md) beschrieben.
 
+## Weitere Projekte und Quellen
+
+- [Modelle und Quellen](SOURCES.md)
+- [Starship Lab als optionaler HALVETH-Überblick](https://juri-halveth.github.io/universum/)
+- [EVE-Forschung](contracts/README.md)
+- [Öffentliche HALVETH-Forschungsbeispiele: Quellen und Entscheidungen](https://juri-halveth.github.io/halveth-forschungslabor/wissen/) — die früher verlinkte Archivnotiz wurde am 28.10.2026 als privat festgestellt; die öffentliche Übersicht ist keine Kopie davon.
+
 ## Mitmachen und Lizenz
 
 [Projektleitung und Namenszuordnung](IDENTITY.md)
 
 Siehe [CONTRIBUTING.md](CONTRIBUTING.md), [LICENSES.md](LICENSES.md), [HALVETH-RIGHTS.md](HALVETH-RIGHTS.md) und [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt). Der historische Stand bis `48db86421040d47cc066953df53b61a23be7342e` bleibt unter ISC. Unterscheidbare neue HALVETH-Beiträge stehen unter der [HALVETH Public-Interest Research License 2.0](LICENSE-HALVETH-PIRL-2.0.md); ihre kommerzielle Nutzung erfordert eine vorherige schriftliche Lizenz und Beteiligungsvereinbarung. Die Lerninhalte bleiben für Lernende ohne Kauf, Abo oder Zahlungsdaten frei zugänglich. EVE und Drittbestandteile behalten ihren eigenen Geltungsbereich.
+
+**HALVETH authorship and participation:** Juri Janovski (Projekt HALVETH) claims the rights in original platform design, lesson selection and arrangement, original prose, models, diagrams and new code contributions. Evidence or teaching boundaries are not rights waivers. Historical ISC permissions remain effective; protected new HALVETH contributions require a written commercial license and participation agreement.

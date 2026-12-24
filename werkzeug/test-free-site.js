@@ -12,6 +12,14 @@ for(const file of files.filter(f=>f.endsWith(".html"))){
   const text=read(file),dom=new JSDOM(text),doc=dom.window.document;
   assert.equal(doc.documentElement.lang,file.startsWith('eltern/')?'ru':"de",file+": language");assert(doc.querySelector("title")?.textContent,file+": title");
   assert(doc.querySelector('meta[name="viewport"]'),file+": viewport");
+  if (["kontakt.html","impressum.html","datenschutz.html","widerruf.html","wissen.html"].includes(file)) {
+    const links = [...doc.querySelectorAll('a[href^="mailto:"]')];
+    assert(links.length, file + ": contact link missing");
+    for (const link of links) {
+      assert.equal(link.getAttribute('href').split('?')[0], 'mailto:info@halveth.de', file + ": contact address");
+      if (link.textContent.includes('@')) assert.equal(link.textContent.trim(), 'info@halveth.de', file + ": visible contact");
+    }
+  }
   for(const script of doc.querySelectorAll('script[type="application/ld+json"]'))JSON.parse(script.textContent);
   for(const element of doc.querySelectorAll("a[href],link[href],script[src],img[src]")){
     const value=element.getAttribute("href")||element.getAttribute("src");
